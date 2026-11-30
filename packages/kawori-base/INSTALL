@@ -3,7 +3,7 @@ post)
 	# OpenRC's devfs service expects the uucp group for /run/lock.
 	# It is not created by base-files or openrc.
 	command -v groupadd >/dev/null 2>&1 &&
-		(getent group uucp >/dev/null 2>&1 || groupadd -r -g 14 uucp) || true
+		(getent group uucp >/dev/null 2>&1 || groupadd -r uucp) || true
 
 	# XBPS runs this script with the target root as cwd.  These paths are
 	# owned by OpenRC, so we overwrite its defaults here instead of claiming

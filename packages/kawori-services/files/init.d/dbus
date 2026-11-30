@@ -14,7 +14,7 @@ depend() {
 }
 
 start_pre() {
-	checkpath -q -d -m 0755 -o dbus -g dbus /run/dbus 2>/dev/null ||
+	checkpath -q -d -m 0755 -o dbus:dbus /run/dbus 2>/dev/null ||
 		checkpath -q -d -m 0755 /run/dbus
 	/usr/bin/dbus-uuidgen --ensure=/etc/machine-id
 }

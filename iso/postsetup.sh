@@ -62,7 +62,7 @@ ensure_user() {
 
 # D-Bus is the critical one: without its account, every desktop service fails.
 log "ensuring core system accounts"
-ensure_group uucp 14
+ensure_group uucp
 ensure_group dbus 22
 ensure_user dbus dbus /var/empty 22
 ensure_group bluetooth
