@@ -12,11 +12,12 @@
 
 ## Phase 1 — First boot
 
-- Build `openrc`, `kawori-services`, `kawori-base`, `base-system`.
-- Produce a rootfs tarball or ISO that reaches an OpenRC getty.
-- Verify `openrc-init` is PID 1, `openrc-shutdown` works, and no runit files
-  remain.
-- Add an automated serial-console boot test.
+- [x] Build `openrc`, `kawori-services`, `kawori-base`, `base-system`.
+- [x] Produce an ISO that reaches an OpenRC getty.
+- [x] Verify `openrc-init` is `/sbin/init` and no runit files remain.
+- [x] Verify D-Bus, elogind, NetworkManager, BlueZ and branding in the live ISO.
+- [ ] Verify `openrc-shutdown` reboot/poweroff.
+- [ ] Add an automated serial-console boot test.
 
 ## Phase 2 — Core services
 

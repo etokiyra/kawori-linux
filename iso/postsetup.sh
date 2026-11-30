@@ -62,6 +62,7 @@ ensure_user() {
 
 # D-Bus is the critical one: without its account, every desktop service fails.
 log "ensuring core system accounts"
+ensure_group uucp 14
 ensure_group dbus 22
 ensure_user dbus dbus /var/empty 22
 ensure_group bluetooth
@@ -103,6 +104,13 @@ done
 for tty in 1 2 3 4 5 6; do
 	enable_service "agetty.tty${tty}" default
 done
+
+# QEMU and some RTC-less devices make hwclock wait ~50 seconds for an RTC
+# interrupt.  The kernel already reads the RTC at boot; skip the service on
+# the live image.  Installed systems can keep it enabled.
+log "disabling hwclock for the live image"
+"${CHROOT_ENV[@]}" chroot "$ROOTFS" rc-update del hwclock boot >/dev/null 2>&1 ||
+	log "hwclock was not in the boot runlevel"
 
 log "removing leftover runit dirs again (package post-install may recreate them)"
 rm -rf "$ROOTFS/etc/runit" "$ROOTFS/etc/sv" "$ROOTFS/var/service"

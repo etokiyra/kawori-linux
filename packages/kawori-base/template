@@ -39,6 +39,7 @@ conf_files="
  /etc/locale.conf
  /etc/vconsole.conf
  /etc/hostname
+ /etc/shells
  /etc/NetworkManager/conf.d/20-kawori.conf
 "
 
@@ -46,6 +47,7 @@ do_install() {
 	vinstall ${FILESDIR}/locale.conf 644 etc
 	vinstall ${FILESDIR}/vconsole.conf 644 etc
 	vinstall ${FILESDIR}/hostname 644 etc
+	vinstall ${FILESDIR}/shells 644 etc
 	vinstall ${FILESDIR}/NetworkManager/20-kawori.conf 644 etc/NetworkManager/conf.d
 
 	# Non-conflicting staging area for files owned by OpenRC.

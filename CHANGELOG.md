@@ -33,3 +33,12 @@ format may change before the first release.
 - Live ISO postsetup re-runs package configuration after all tools exist,
   explicitly applies branding/OpenRC defaults, and creates the D-Bus, BlueZ,
   polkit, seatd and chrony system accounts.
+
+### First boot
+
+- The Kawori live ISO boots on OpenRC 0.64.4 with Kawori branding.
+- `openrc-init` is `/sbin/init`; no runit files are present.
+- D-Bus, elogind, NetworkManager, BlueZ, chrony and cron start successfully.
+- NetworkManager reports a connected link in QEMU.
+- `/etc/shells` and the `uucp` group are present; live `hwclock` is skipped to
+  avoid the QEMU RTC timeout.
