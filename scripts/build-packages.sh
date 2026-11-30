@@ -53,8 +53,10 @@ for sig in "$VP"/hostdir/binpkgs/*.xbps.sig; do
 	[ -e "$sig" ] && cp -f "$sig" "$REPO"/
 done
 
-log "indexing $REPO"
-"$ROOT/vendor/xbps-static/usr/bin/xbps-rindex" -a "$REPO"/*.xbps
+log "indexing $REPO (forcing hash refresh)"
+# -f is required: rebuilt packages keep the same pkgver, and without it
+# xbps-rindex skips them, leaving stale filename-sha256 entries.
+"$ROOT/vendor/xbps-static/usr/bin/xbps-rindex" -a -f "$REPO"/*.xbps
 
 # XBPS ignores unsigned repositories, so even the dev repo must be signed.
 # Production should set KAWORI_SIGN_KEY to a passphrase-protected key.
