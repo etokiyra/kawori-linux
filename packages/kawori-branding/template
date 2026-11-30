@@ -5,7 +5,7 @@
 pkgname=kawori-branding
 version=0.1.0
 revision=1
-depends="base-files>=0.77"
+depends="base-files>=0.77 coreutils>=0"
 short_desc="Kawori Linux branding and os-release"
 maintainer="Kawori Linux <etokiyra@users.noreply.github.com>"
 license="CC0-1.0"

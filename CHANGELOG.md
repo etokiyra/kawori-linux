@@ -30,3 +30,6 @@ format may change before the first release.
   `replaces`; file ownership conflicts with `base-files`/`openrc` are gone.
 - A throwaway-root install of `base-files` + `kawori-branding` applies the
   Kawori `os-release` correctly.
+- Live ISO postsetup re-runs package configuration after all tools exist,
+  explicitly applies branding/OpenRC defaults, and creates the D-Bus, BlueZ,
+  polkit, seatd and chrony system accounts.

@@ -18,6 +18,67 @@ for pkg in runit-void runit; do
 	fi
 done
 
+# mklive installs with xbps-install -U (unpack-only) and then reconfigures.
+# Some INSTALL hooks/triggers run before coreutils/shadow are available, so
+# branding is not applied and system accounts are skipped.  Reconfigure once
+# more now that every package is unpacked and every tool is present.
+log "reconfiguring packages with the full tool set"
+"${CHROOT_ENV[@]}" chroot "$ROOTFS" xbps-reconfigure -a ||
+	log "warning: xbps-reconfigure -a failed; applying critical defaults manually"
+
+# Belt and braces: apply Kawori branding/config directly.  The package hooks
+# should have done this, but a live ISO must not depend on trigger ordering.
+apply_file() {
+	local src="$1" dst="$2" mode="$3"
+	[ -f "$ROOTFS/$src" ] || return 0
+	install -Dm"$mode" "$ROOTFS/$src" "$ROOTFS/$dst"
+}
+
+log "applying Kawori branding and OpenRC defaults"
+apply_file usr/share/kawori/os-release usr/lib/os-release 644
+ln -sf ../usr/lib/os-release "$ROOTFS/etc/os-release"
+apply_file usr/share/kawori/issue etc/issue 644
+apply_file usr/share/kawori/motd etc/motd 644
+apply_file usr/share/kawori/config/rc.conf etc/rc.conf 644
+apply_file usr/share/kawori/config/conf.d/keymaps etc/conf.d/keymaps 644
+apply_file usr/share/kawori/config/conf.d/hostname etc/conf.d/hostname 644
+apply_file usr/share/kawori/config/conf.d/hwclock etc/conf.d/hwclock 644
+
+ensure_group() {
+	local group="$1" gid="${2:-}"
+	"${CHROOT_ENV[@]}" chroot "$ROOTFS" getent group "$group" >/dev/null 2>&1 && return 0
+	"${CHROOT_ENV[@]}" chroot "$ROOTFS" groupadd -r ${gid:+-g "$gid"} "$group" ||
+		log "warning: could not create group $group"
+}
+
+ensure_user() {
+	local user="$1" group="$2" home="$3" gid="${4:-}"
+	"${CHROOT_ENV[@]}" chroot "$ROOTFS" getent passwd "$user" >/dev/null 2>&1 && return 0
+	ensure_group "$group" "$gid"
+	"${CHROOT_ENV[@]}" chroot "$ROOTFS" useradd -r ${gid:+-u "$gid"} \
+		-g "$group" -d "$home" -s /bin/false -c "$user" "$user" ||
+		log "warning: could not create user $user"
+}
+
+# D-Bus is the critical one: without its account, every desktop service fails.
+log "ensuring core system accounts"
+ensure_group dbus 22
+ensure_user dbus dbus /var/empty 22
+ensure_group bluetooth
+ensure_group polkitd
+ensure_user polkitd polkitd /var/lib/polkit-1
+ensure_group _seatd
+ensure_group chrony
+ensure_user chrony chrony /var/lib/chrony
+if [ -x "$ROOTFS/usr/bin/lightdm" ]; then
+	ensure_group lightdm
+	ensure_user lightdm lightdm /var/lib/lightdm
+fi
+if [ -x "$ROOTFS/usr/bin/sddm" ]; then
+	ensure_group sddm
+	ensure_user sddm sddm /var/lib/sddm
+fi
+
 log "setting live hostname"
 echo "kawori-live" > "$ROOTFS/etc/hostname"
 
