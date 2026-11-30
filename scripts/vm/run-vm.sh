@@ -1,0 +1,118 @@
+#!/usr/bin/env bash
+# Boot the newest Kawori ISO in QEMU/KVM.
+set -eu
+
+ROOT="$(cd "$(dirname "$(readlink -f "$0")")/../.." && pwd)"
+VM_DIR="$ROOT/build/vm"
+BIOS=0
+SERIAL=0
+ISO=""
+DISK="${KAWORI_VM_DISK:-$VM_DIR/kawori.qcow2}"
+MEMORY="${KAWORI_VM_MEMORY:-4096}"
+CPUS="${KAWORI_VM_CPUS:-4}"
+
+usage() {
+	cat <<'EOF'
+usage: run-vm.sh [options]
+
+  --bios           use SeaBIOS instead of UEFI/OVMF
+  --serial         attach serial console to stdio
+  --iso PATH       ISO to boot (default: newest out/*.iso)
+  --disk PATH      qcow2 disk (default: build/vm/kawori.qcow2)
+  --memory MiB     default: 4096
+  --cpus N         default: 4
+EOF
+}
+
+while [ "$#" -gt 0 ]; do
+	case "$1" in
+		--bios) BIOS=1; shift ;;
+		--serial) SERIAL=1; shift ;;
+		--iso) ISO="${2:-}"; shift 2 ;;
+		--disk) DISK="${2:-}"; shift 2 ;;
+		--memory) MEMORY="${2:-}"; shift 2 ;;
+		--cpus) CPUS="${2:-}"; shift 2 ;;
+		-h|--help) usage; exit 0 ;;
+		*) echo "unknown option: $1" >&2; usage >&2; exit 2 ;;
+	esac
+done
+
+command -v qemu-system-x86_64 >/dev/null 2>&1 || {
+	echo "qemu-system-x86_64 is missing; install qemu-desktop" >&2
+	exit 1
+}
+
+if [ -z "$ISO" ]; then
+	ISO="$(find "$ROOT/out" -maxdepth 1 -name '*.iso' -printf '%T@ %p\n' 2>/dev/null |
+		sort -nr | head -1 | cut -d' ' -f2-)"
+fi
+[ -n "$ISO" ] && [ -f "$ISO" ] || { echo "no ISO found; build one or use --iso" >&2; exit 1; }
+
+if [ ! -f "$DISK" ]; then
+	echo "==> no disk at $DISK; creating one"
+	KAWORI_VM_DISK="$DISK" "$ROOT/scripts/vm/create-vm.sh"
+fi
+
+mkdir -p "$VM_DIR"
+ACCEL=(-accel tcg -cpu max)
+if [ -e /dev/kvm ]; then
+	ACCEL=(-enable-kvm -cpu host)
+fi
+
+ARGS=(
+	-machine q35
+	"${ACCEL[@]}"
+	-m "$MEMORY"
+	-smp "$CPUS"
+	-name Kawori
+	-rtc base=utc
+	-drive "file=$DISK,if=virtio,format=qcow2"
+	-cdrom "$ISO"
+	-boot order=d,menu=on
+	-device virtio-vga
+	-usb -device usb-tablet
+	-nic user,model=virtio-net-pci
+	-display gtk
+)
+
+if [ "$BIOS" -eq 0 ]; then
+	OVMF_CODE=""
+	for f in \
+		/usr/share/edk2/x64/OVMF_CODE.4m.fd \
+		/usr/share/edk2/x64/OVMF_CODE.fd \
+		/usr/share/OVMF/OVMF_CODE.4m.fd \
+		/usr/share/OVMF/OVMF_CODE.fd \
+		/usr/share/edk2-ovmf/x64/OVMF_CODE.fd; do
+		[ -f "$f" ] && OVMF_CODE="$f" && break
+	done
+	OVMF_VARS_SRC=""
+	for f in \
+		/usr/share/edk2/x64/OVMF_VARS.4m.fd \
+		/usr/share/edk2/x64/OVMF_VARS.fd \
+		/usr/share/OVMF/OVMF_VARS.4m.fd \
+		/usr/share/OVMF/OVMF_VARS.fd \
+		/usr/share/edk2-ovmf/x64/OVMF_VARS.fd; do
+		[ -f "$f" ] && OVMF_VARS_SRC="$f" && break
+	done
+	if [ -z "$OVMF_CODE" ] || [ -z "$OVMF_VARS_SRC" ]; then
+		echo "OVMF firmware not found; install edk2-ovmf or use --bios" >&2
+		exit 1
+	fi
+	OVMF_VARS="$VM_DIR/OVMF_VARS.fd"
+	[ -f "$OVMF_VARS" ] || cp "$OVMF_VARS_SRC" "$OVMF_VARS"
+	ARGS+=(
+		-drive "if=pflash,format=raw,readonly=on,file=$OVMF_CODE"
+		-drive "if=pflash,format=raw,file=$OVMF_VARS"
+	)
+fi
+
+if [ "$SERIAL" -eq 1 ]; then
+	ARGS+=(-serial mon:stdio)
+else
+	ARGS+=(-serial "file:$VM_DIR/serial.log")
+fi
+
+echo "==> ISO:  $ISO"
+echo "==> disk: $DISK"
+echo "==> serial log: $VM_DIR/serial.log"
+exec qemu-system-x86_64 "${ARGS[@]}"

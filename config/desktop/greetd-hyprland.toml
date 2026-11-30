@@ -1,0 +1,7 @@
+# /etc/greetd/config.toml - Hyprland profile example (experimental)
+[terminal]
+vt = 1
+
+[default_session]
+command = "tuigreet --time --remember --cmd 'kawori-session Hyprland'"
+user = "greeter"

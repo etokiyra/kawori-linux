@@ -1,0 +1,37 @@
+#!/sbin/openrc-run
+# Kawori Linux: udev device manager.
+# Adapted from the Gentoo udev script via Artix (GPL-2.0).
+
+description="udev device manager"
+supervisor=supervise-daemon
+command=/usr/bin/udevd
+command_args="${udev_opts}"
+
+depend() {
+	need sysfs devfs
+	before checkfs fsck
+	keyword -containers
+}
+
+start_pre() {
+	if ! grep -qs devtmpfs /proc/filesystems; then
+		eerror "CONFIG_DEVTMPFS=y is required for udev."
+		return 1
+	fi
+
+	if ! mountinfo -q -f devtmpfs /dev; then
+		eerror "udev requires /dev to be a mounted devtmpfs."
+		return 1
+	fi
+
+	[ -e /proc/sys/kernel/hotplug ] && echo "" >/proc/sys/kernel/hotplug
+	return 0
+}
+
+stop() {
+	ebegin "Stopping udevd"
+	udevadm control --exit ||
+		start-stop-daemon --stop --exec "${command}"
+	eend $?
+	rm -f /run/udev/control
+}

@@ -1,0 +1,25 @@
+# Template file for 'kawori-desktop-xfce'
+pkgname=kawori-desktop-xfce
+version=0.1.0
+revision=1
+metapackage=yes
+depends="
+ kawori-desktop-common>=0.1.0
+ xorg-minimal
+ xfce4
+ xfce4-pulseaudio-plugin
+ xfce4-power-manager
+ xfce4-notifyd
+ xfce4-screenshooter
+ xfce4-terminal
+ Thunar
+ network-manager-applet
+ polkit-gnome
+ lightdm
+ lightdm-gtk-greeter
+ firefox
+"
+short_desc="Kawori XFCE desktop profile (X11, LightDM)"
+maintainer="Kawori Linux <etokiyra@users.noreply.github.com>"
+license="Public Domain"
+homepage="https://github.com/etokiyra/kawori-linux"

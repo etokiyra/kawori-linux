@@ -1,0 +1,19 @@
+# Stable packages built by default, in dependency order.
+openrc
+kawori-services
+kawori-branding
+kawori-session
+kawori-base
+base-system
+kawori-desktop-common
+kawori-desktop-xfce
+kawori-desktop-plasma
+kawori-desktop-cinnamon
+kawori-desktop-mate
+kawori-desktop-lxqt
+kawori-desktop-niri
+kawori-desktop-dwm
+
+# Experimental (require overlay packages that do not exist yet):
+# kawori-desktop-hyprland
+# kawori-desktop-dwl

@@ -1,0 +1,61 @@
+# Roadmap
+
+## Phase 0 — Scaffold (current)
+
+- [x] Decide overlay-on-Void architecture.
+- [x] Pin upstream sources and checksums.
+- [x] Add OpenRC, base, service, branding, session and desktop templates.
+- [x] Add installer skeleton with dry-run default.
+- [x] Add xbps-src/ISO/QEMU scripts.
+- [ ] Validate the OpenRC template build.
+- [ ] Boot a minimal Kawori rootfs in QEMU.
+
+## Phase 1 — First boot
+
+- Build `openrc`, `kawori-services`, `kawori-base`, `base-system`.
+- Produce a rootfs tarball or ISO that reaches an OpenRC getty.
+- Verify `openrc-init` is PID 1, `openrc-shutdown` works, and no runit files
+  remain.
+- Add an automated serial-console boot test.
+
+## Phase 2 — Core services
+
+- udev/udev-trigger/udev-settle ordering.
+- D-Bus + elogind + polkit.
+- NetworkManager with DHCP and Wi-Fi.
+- PipeWire/WirePlumber in a user session.
+- BlueZ + Blueman.
+- chrony/cronie/acpid.
+- Decide `iwd` vs `wpa_supplicant` backend long-term.
+
+## Phase 3 — Installer
+
+- Disk planning for UEFI and BIOS.
+- GPT + ESP + ext4 root + swapfile.
+- xbps bootstrap into the target, chroot configuration, initramfs, GRUB.
+- User, hostname, timezone, locale, keymap.
+- Profile package installation and display-manager/session wiring.
+- Optional LUKS (next), then LVM/btrfs.
+
+## Phase 4 — Desktops
+
+- XFCE (default), Plasma 6, Cinnamon, MATE, LXQt, niri, dwm.
+- Hyprland and dwl overlay packaging.
+- Per-profile configs, autologin, portals, audio, Bluetooth applets.
+- Screenshots and docs for each profile.
+
+## Phase 5 — ISO and release
+
+- Branded GRUB/Syslinux, splash, issue/motd.
+- Live user, autologin, serial/accessibility.
+- Signed repo and key shipping.
+- Release checksums, download page, changelog.
+- Installer rescue mode.
+
+## Phase 6 — Longer term
+
+- Optional full `void-packages` fork for package-level runit removal.
+- Secure boot.
+- Reproducible builds.
+- aarch64 (only after x86_64 is solid).
+- musl edition (explicitly out of scope for now).

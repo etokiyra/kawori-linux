@@ -1,0 +1,111 @@
+# Testing
+
+Kawori is only "working" when it boots in QEMU, reaches a shell, brings up the
+network, and starts a graphical session. Test in that order.
+
+## Build smoke checks
+
+```sh
+./scripts/check-host.sh
+./scripts/fetch-upstream.sh
+./scripts/bootstrap.sh
+./scripts/build-packages.sh
+```
+
+Expected:
+
+- `build/repo/*.xbps` contains `openrc`, `kawori-base`, `kawori-services`,
+  `kawori-branding`, `kawori-session`, `base-system`, and the desktop metas.
+- `xbps-query --repository=build/repo -s openrc` lists the package.
+- No template copies remain uncommitted in `vendor/void-packages` (it is a
+  disposable clone).
+
+## ISO smoke checks
+
+```sh
+sudo ./iso/build-iso.sh
+file out/kawori-*.iso
+xorriso -indev out/kawori-*.iso -find / -name openrc-init
+```
+
+Boot the ISO with serial console:
+
+```sh
+KAWORI_SERIAL=1 ./scripts/vm/run-vm.sh --serial
+```
+
+Check, in order:
+
+1. GRUB/Syslinux menu appears.
+2. Kernel and initramfs load; dracut reaches `switch_root`.
+3. OpenRC starts `sysinit` and `boot` without failed services.
+4. `udev` populated `/dev`; `/dev/kvm` is not required in the guest.
+5. `dbus` starts; `elogind` starts after it.
+6. `NetworkManager` starts; `nmcli general status` works.
+7. `bluetoothd` starts (may report no adapter in a VM).
+8. An `agetty` getty appears on tty1 and on `ttyS0` when serial is enabled.
+9. `rc-status` shows no `crashed` services (some may be `stopped` by design).
+10. `poweroff`/`reboot` via `openrc-shutdown` works.
+
+### Commands inside the live system
+
+```sh
+rc-status
+rc-service --list
+rc-service dbus status
+rc-service elogind status
+rc-service NetworkManager status
+rc-service bluetoothd status
+nmcli general status
+bluetoothctl show
+pgrep -a pipewire
+pgrep -a wireplumber
+wpctl status
+ls -l /sbin/init /usr/bin/openrc-init
+test ! -d /etc/runit && echo "no runit"
+test ! -d /etc/sv && echo "no /etc/sv"
+```
+
+## Installed-system matrix
+
+| Test | UEFI | BIOS |
+| --- | --- | --- |
+| ext4 root, swapfile | required | required |
+| Bootloader install | GRUB EFI | GRUB BIOS |
+| First boot to getty | required | required |
+| NetworkManager DHCP | required | required |
+| Audio (PipeWire) | required | required |
+| Bluetooth | best effort in VM | best effort |
+| Shutdown/reboot | required | required |
+
+## Desktop smoke tests
+
+For each profile, at minimum:
+
+- display manager starts and accepts the user;
+- session starts with `kawori-session`;
+- `wpctl status` shows a sink;
+- `nm-applet`/`plasma-nm`/`nm-tray` can see the network;
+- `blueman`/`bluedevil` starts;
+- polkit authentication works (`pkexec` or a settings dialog);
+- no systemd errors in the session log.
+
+## Regression tests to add
+
+- A scripted QEMU boot that waits for a serial console marker and fails on
+  `crashed` services.
+- A package-content test: no `/etc/sv`, `/etc/runit` or `/var/service` in the
+  installed rootfs.
+- An installer dry-run test for every profile.
+- A repo-signature verification test.
+
+## Reporting bugs
+
+Include:
+
+- ISO filename and SHA-256;
+- QEMU command line (or `run-vm.sh` flags);
+- `rc-status`, `dmesg`, `journal`-equivalent (OpenRC logs: `/var/log/rc.log` if
+  `rc_logger=YES`);
+- `xbps-query -l` output;
+- whether the test was live or installed.

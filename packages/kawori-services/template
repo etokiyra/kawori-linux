@@ -1,0 +1,26 @@
+# Template file for 'kawori-services'
+# OpenRC scripts that OpenRC itself does not ship, plus Kawori's getty config.
+# This package intentionally does not depend on every daemon it can manage:
+# the daemon packages are pulled by kawori-base or the desktop metapackages.
+pkgname=kawori-services
+version=0.1.0
+revision=1
+depends="openrc>=0.64.4"
+short_desc="Kawori OpenRC service scripts (udev, dbus, NM, BlueZ, DMs)"
+maintainer="Kawori Linux <etokiyra@users.noreply.github.com>"
+license="GPL-2.0-or-later"
+homepage="https://github.com/etokiyra/kawori-linux"
+conf_files="/etc/conf.d/*"
+
+do_install() {
+	for f in files/init.d/*; do
+		vinstall "$f" 755 etc/init.d
+	done
+	for f in files/conf.d/*; do
+		vinstall "$f" 644 etc/conf.d
+	done
+	# OpenRC only creates these when built with -Dsysvinit=true.
+	for t in 1 2 3 4 5 6; do
+		ln -sf agetty "${DESTDIR}/etc/init.d/agetty.tty${t}"
+	done
+}

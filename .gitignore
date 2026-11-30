@@ -1,0 +1,28 @@
+# Build and vendor artifacts (never commit)
+/vendor/
+/build/
+/out/
+/masterdir-*/
+/hostdir/
+/xbps-cachedir-*/
+
+# Local configuration / secrets
+.env
+*.local
+*.key
+*.pem
+
+# Editors and OS noise
+.DS_Store
+*.swp
+*~
+.idea/
+.vscode/
+
+# Package outputs
+*.xbps
+*.iso
+*.img
+*.qcow2
+*.tar.xz
+*.tar.gz

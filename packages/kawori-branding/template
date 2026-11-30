@@ -1,0 +1,20 @@
+# Template file for 'kawori-branding'
+# Replaces Void's os-release/issue/motd with Kawori identity.
+pkgname=kawori-branding
+version=0.1.0
+revision=1
+short_desc="Kawori Linux branding and os-release"
+maintainer="Kawori Linux <etokiyra@users.noreply.github.com>"
+license="CC0-1.0"
+homepage="https://github.com/etokiyra/kawori-linux"
+conf_files="/etc/issue /etc/motd"
+replaces="base-files>=0"
+
+do_install() {
+	vinstall files/os-release 644 usr/lib
+	ln -sf ../usr/lib/os-release "${DESTDIR}/etc/os-release"
+	vinstall files/issue 644 etc
+	vinstall files/motd 644 etc
+	vinstall files/kawori-release 644 etc
+	vinstall files/logo.txt 644 usr/share/kawori
+}

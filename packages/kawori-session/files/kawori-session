@@ -1,0 +1,38 @@
+#!/bin/sh
+# kawori-session: start a graphical session with a working user D-Bus and
+# PipeWire/WirePlumber.  Usage: kawori-session <command> [args...]
+set -eu
+
+if [ "$#" -eq 0 ]; then
+	echo "usage: kawori-session <command> [args...]" >&2
+	exit 2
+fi
+
+# Re-exec inside a private D-Bus session if the display manager did not
+# provide one.  dbus-run-session is part of the dbus package.
+if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ]; then
+	if command -v dbus-run-session >/dev/null 2>&1; then
+		exec dbus-run-session -- "$0" "$@"
+	elif command -v dbus-launch >/dev/null 2>&1; then
+		eval "$(dbus-launch --sh-syntax)"
+	else
+		echo "kawori-session: no D-Bus session launcher found" >&2
+	fi
+fi
+
+runtime_dir="${XDG_RUNTIME_DIR:-/tmp}"
+
+start_if_missing() {
+	name=$1
+	shift
+
+	if ! pgrep -u "$(id -u)" -x "$name" >/dev/null 2>&1; then
+		"$@" >"${runtime_dir}/kawori-${name}.log" 2>&1 &
+	fi
+}
+
+# PipeWire before WirePlumber; WirePlumber retries if the socket is not ready.
+start_if_missing pipewire pipewire
+start_if_missing wireplumber wireplumber
+
+exec "$@"

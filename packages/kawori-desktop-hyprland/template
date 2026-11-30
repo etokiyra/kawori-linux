@@ -1,0 +1,31 @@
+# Template file for 'kawori-desktop-hyprland'
+# EXPERIMENTAL: Hyprland and its helpers are not in Void's binary repo.
+# Build packages/hyprland and its dependencies before enabling this profile.
+pkgname=kawori-desktop-hyprland
+version=0.1.0
+revision=1
+metapackage=yes
+depends="
+ kawori-desktop-common>=0.1.0
+ hyprland
+ hyprpaper
+ hypridle
+ hyprlock
+ xdg-desktop-portal-hyprland
+ greetd
+ tuigreet
+ seatd
+ yambar
+ foot
+ fuzzel
+ swaybg
+ grim
+ slurp
+ wl-clipboard
+ polkit-gnome
+ network-manager-applet
+"
+short_desc="Kawori Hyprland Wayland profile (experimental)"
+maintainer="Kawori Linux <etokiyra@users.noreply.github.com>"
+license="Public Domain"
+homepage="https://github.com/etokiyra/kawori-linux"

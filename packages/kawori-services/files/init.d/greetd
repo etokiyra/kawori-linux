@@ -1,0 +1,13 @@
+#!/sbin/openrc-run
+# Kawori Linux: greetd display manager (Wayland profiles).
+
+description="greetd login manager"
+supervisor=supervise-daemon
+command=/usr/bin/greetd
+
+depend() {
+	need localmount dbus
+	use logind
+	after bootmisc consolefont
+	provide display-manager
+}

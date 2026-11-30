@@ -1,0 +1,29 @@
+# Template file for 'kawori-desktop-niri'
+pkgname=kawori-desktop-niri
+version=0.1.0
+revision=1
+metapackage=yes
+depends="
+ kawori-desktop-common>=0.1.0
+ niri
+ greetd
+ tuigreet
+ seatd
+ xwayland-satellite
+ yambar
+ foot
+ fuzzel
+ swaybg
+ swaylock
+ swayidle
+ grim
+ slurp
+ wl-clipboard
+ xdg-desktop-portal-wlr
+ polkit-gnome
+ network-manager-applet
+"
+short_desc="Kawori niri Wayland desktop profile (greetd)"
+maintainer="Kawori Linux <etokiyra@users.noreply.github.com>"
+license="Public Domain"
+homepage="https://github.com/etokiyra/kawori-linux"

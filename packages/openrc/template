@@ -1,0 +1,42 @@
+# Template file for 'openrc'
+# Kawori Linux: OpenRC is not packaged by Void, so we build it here.
+pkgname=openrc
+version=0.64.4
+revision=1
+build_style=meson
+configure_args="
+ -Daudit=disabled
+ -Dselinux=disabled
+ -Dpam=false
+ -Dnewnet=false
+ -Dsysvinit=false
+ -Dshell=/bin/bash
+ -Dbindir=/usr/bin
+ -Dsbindir=/usr/bin
+ -Dlibexecdir=lib
+ -Dlocal_prefix=/usr/local
+ -Dbash-completions=true
+ -Dzsh-completions=true
+ -Dpkgconfig=true
+"
+hostmakedepends="pkg-config"
+makedepends="libcap-devel"
+depends="bash"
+short_desc="Dependency-based init system (Kawori build)"
+maintainer="Kawori Linux <etokiyra@users.noreply.github.com>"
+license="BSD-2-Clause"
+homepage="https://github.com/OpenRC/openrc"
+distfiles="https://github.com/OpenRC/openrc/archive/refs/tags/${version}.tar.gz"
+checksum=98248166607003d06ecb8d323d2f2da3e29d90fad39b1ffa4799a9e3eb87205c
+conf_files="/etc/rc.conf /etc/conf.d/*"
+
+# We use openrc-init as PID 1, not SysVinit.  /sbin resolves to /usr/bin on
+# Void, so /sbin/init follows this symlink.
+post_install() {
+	vmkdir usr/bin
+	ln -sf openrc-init "${DESTDIR}/usr/bin/init"
+}
+
+# Make an accidental runit install fail loudly instead of leaving two init
+# systems fighting over the same paths.
+conflicts="runit-void"

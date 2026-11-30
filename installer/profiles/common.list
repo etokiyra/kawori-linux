@@ -1,0 +1,11 @@
+# Installed for every Kawori system.
+kawori-base
+kawori-session
+sudo
+nano
+git
+curl
+wget
+htop
+bash-completion
+man-pages

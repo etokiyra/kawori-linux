@@ -1,0 +1,18 @@
+#!/sbin/openrc-run
+# Kawori Linux: coldplug existing devices after udevd starts.
+# Adapted from the Gentoo udev-trigger script via Artix (GPL-2.0).
+
+description="udev coldplug all devices"
+
+depend() {
+	need udev
+	provide dev
+	keyword -containers
+}
+
+start() {
+	ebegin "Populating /dev with existing devices through uevents"
+	udevadm trigger --type=subsystems --action=add
+	udevadm trigger --type=devices --action=add
+	eend $?
+}

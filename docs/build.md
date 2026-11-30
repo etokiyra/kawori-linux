@@ -1,0 +1,171 @@
+# Building Kawori
+
+The reference build host is Artix Linux (OpenRC) on x86_64. Other glibc distros
+with user namespaces should work; xbps-src's supported path is "any recent Linux"
+with the static XBPS tools.
+
+## 1. Host prerequisites
+
+```sh
+sudo pacman -S --needed qemu-desktop edk2-ovmf swtpm libvirt libvirt-openrc \
+  virt-manager dnsmasq openbsd-netcat podman
+sudo rc-update add libvirtd default
+sudo rc-service libvirtd start
+sudo usermod -aG libvirt,kvm "$USER"
+```
+
+Log out/in after the group change. For BIOS-only VM testing, QEMU alone is
+enough; OVMF is for UEFI tests.
+
+`./scripts/check-host.sh` verifies the essentials without changing anything.
+
+## 2. Fetch and pin upstreams
+
+```sh
+./scripts/fetch-upstream.sh
+```
+
+This creates `vendor/` (git-ignored) with:
+
+- `void-packages` at the pinned commit;
+- `void-mklive` at the pinned commit;
+- `alpine-conf` at the pinned commit (reference only);
+- static XBPS tools;
+- optionally, the Void ROOTFS/ISO if `KAWORI_FETCH_IMAGES=1`.
+
+All versions and checksums are in `upstream/versions.env`.
+
+## 3. Bootstrap xbps-src
+
+```sh
+./scripts/bootstrap.sh
+```
+
+This puts `vendor/xbps-static/usr/bin` on `PATH` and runs:
+
+```sh
+cd vendor/void-packages
+./xbps-src binary-bootstrap
+```
+
+xbps-src builds as your user (not root) using user namespaces. If your kernel
+disables unprivileged user namespaces, enable them or use `bwrap`.
+
+## 4. Build the overlay
+
+```sh
+./scripts/build-packages.sh
+```
+
+The script:
+
+1. copies `packages/*/template` into `vendor/void-packages/srcpkgs/`
+   (overwriting upstream `base-system`);
+2. runs `./xbps-src pkg` for the packages in `packages/BUILD_ORDER`;
+3. copies the resulting `.xbps` files into `build/repo`;
+4. indexes the repo with `xbps-rindex -a`.
+
+Default build order:
+
+```
+openrc
+kawori-services
+kawori-branding
+kawori-session
+kawori-base
+base-system
+kawori-desktop-common
+kawori-desktop-xfce
+kawori-desktop-plasma
+kawori-desktop-cinnamon
+kawori-desktop-mate
+kawori-desktop-lxqt
+kawori-desktop-niri
+kawori-desktop-dwm
+```
+
+`kawori-desktop-hyprland` and `kawori-desktop-dwl` are experimental and are not
+built by default (`KAWORI_EXPERIMENTAL=1` includes them once their packages
+exist).
+
+### Signing the repo (production)
+
+Dev repos are unsigned. To sign:
+
+```sh
+export KAWORI_SIGN_KEY="$HOME/.ssh/kawori-repo"
+./scripts/build-packages.sh
+```
+
+The script passes `--privkey` to `xbps-rindex --sign` when the variable is set.
+The generated public key (`build/repo/*.plist`) must be copied into the ISO and
+installed rootfs. Until then, mklive is invoked with
+`XBPS_INSTALL_CMD="xbps-install --allow-unsigned-repo"`.
+
+## 5. Build the ISO
+
+```sh
+sudo ./iso/build-iso.sh
+```
+
+Root is required for loop devices, mounts and mksquashfs. The script:
+
+1. copies `vendor/void-mklive` to a disposable `build/mklive`;
+2. overlays `iso/dracut/vmklive/` (OpenRC autologin/serial patches);
+3. creates a temporary include tree with `installer/` and `iso/includes/`;
+4. runs `mklive.sh` with:
+   - `-b kawori-base`
+   - `-r file://$PWD/build/repo`
+   - `DEFAULT_SERVICE_LIST=` (disables runit service enabling)
+   - `-x iso/postsetup.sh` (enables OpenRC services in the live rootfs)
+5. writes `out/kawori-x86_64-<date>.iso`.
+
+Useful environment variables:
+
+| Variable | Meaning |
+| --- | --- |
+| `KAWORI_SERIAL=1` | Add `console=ttyS0,115200` to the kernel command line. |
+| `KAWORI_KEEP_BUILD=1` | Keep mklive's build directory for debugging. |
+| `KAWORI_OUT=path.iso` | Override output path. |
+| `KAWORI_EXPERIMENTAL=1` | Include experimental desktop metas (only if their packages exist). |
+
+## 6. Run in QEMU
+
+```sh
+./scripts/vm/create-vm.sh          # creates build/vm/kawori.qcow2
+./scripts/vm/run-vm.sh             # uses the newest out/*.iso
+```
+
+Useful options:
+
+```sh
+./scripts/vm/run-vm.sh --bios      # SeaBIOS instead of UEFI
+./scripts/vm/run-vm.sh --serial    # serial console on stdio
+./scripts/vm/run-vm.sh --iso path  # explicit ISO
+```
+
+The first boot should be tested with the serial console enabled; OpenRC output
+is much easier to diagnose there.
+
+## Debugging checklist
+
+- **No `/sbin/init`:** confirm `openrc` installed `/usr/bin/openrc-init` and the
+  `init` symlink; `/sbin` is a symlink to `/usr/bin` on Void.
+- **Kernel panic after switch_root:** check dracut's `--omit systemd` path and
+  that the rootfs actually contains `/usr/bin/openrc-init`.
+- **No getty:** check `/etc/init.d/agetty.tty1` symlink and
+  `/etc/runlevels/default/agetty.tty1`.
+- **udev not running:** check `rc-status sysinit`; `udev` must be in `sysinit`.
+- **D-Bus failures:** `/run/dbus` permissions, `/etc/machine-id`, and whether
+  `dbus` is in `default` before `elogind`/`NetworkManager`.
+- **NetworkManager inactive:** NM marks itself inactive until a connection
+  exists; `nmcli` should still work. Check `rc-service NetworkManager status`.
+- **Audio:** PipeWire is a *user* service; check `pgrep -a pipewire`,
+  `wpctl status`, and `kawori-session` usage.
+- **Runit leftovers:** `/etc/sv` and `/etc/runit` should be absent after the ISO
+  postsetup/installer cleanup.
+
+## Offline builds
+
+xbps-src needs network for distfiles and official binary dependencies on the
+first build. Cache them with `XBPS_CACHEDIR`/`hostdir` and reuse `vendor/`.

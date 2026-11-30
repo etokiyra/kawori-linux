@@ -1,0 +1,13 @@
+#!/sbin/openrc-run
+# Kawori Linux: BlueZ daemon.
+# Based on the Gentoo/Artix service script (GPL-2.0).
+
+description="Bluetooth daemon"
+supervisor=supervise-daemon
+command=/usr/libexec/bluetooth/bluetoothd
+command_args="-n"
+
+depend() {
+	need dbus localmount hostname
+	after udev
+}

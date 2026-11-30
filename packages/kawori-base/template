@@ -1,0 +1,60 @@
+# Template file for 'kawori-base'
+# The actual Kawori base.  Keep this list intentional: every package here is
+# installed on every Kawori system.
+pkgname=kawori-base
+version=0.1.0
+revision=1
+depends="
+ base-files>=0.77
+ openrc>=0.64.4
+ kawori-services>=0.1.0
+ kawori-branding>=0.1.0
+ kawori-session>=0.1.0
+ bash dash coreutils findutils diffutils libgcc grep sed gawk tar gzip xz zstd
+ less util-linux which shadow sudo procps-ng psmisc pciutils usbutils
+ iana-etc tzdata kbd iproute2 iputils iw kmod eudev
+ dbus elogind polkit
+ NetworkManager wpa_supplicant bluez
+ pipewire wireplumber alsa-utils alsa-pipewire
+ e2fsprogs dosfstools btrfs-progs xfsprogs f2fs-tools
+ glibc-locales ca-certificates
+ dracut linux
+ grub efibootmgr
+ openssh chrony cronie acpid
+ wifi-firmware
+"
+short_desc="Kawori base system (OpenRC, NetworkManager, PipeWire, BlueZ)"
+maintainer="Kawori Linux <etokiyra@users.noreply.github.com>"
+license="Public Domain"
+homepage="https://github.com/etokiyra/kawori-linux"
+
+# runit must never be installed alongside OpenRC.  dhcpcd/wpa_supplicant are
+# intentionally not pulled: NetworkManager uses its internal DHCP and its
+# wpa_supplicant backend is installed only because NM depends on it.
+conflicts="runit-void runit"
+
+conf_files="
+ /etc/rc.conf
+ /etc/locale.conf
+ /etc/vconsole.conf
+ /etc/hostname
+ /etc/conf.d/keymaps
+ /etc/conf.d/hostname
+ /etc/conf.d/hwclock
+ /etc/NetworkManager/conf.d/20-kawori.conf
+"
+
+do_install() {
+	vinstall files/rc.conf 644 etc
+	vinstall files/locale.conf 644 etc
+	vinstall files/vconsole.conf 644 etc
+	vinstall files/hostname 644 etc
+	vinstall files/conf.d/keymaps 644 etc/conf.d
+	vinstall files/conf.d/hostname 644 etc/conf.d
+	vinstall files/conf.d/hwclock 644 etc/conf.d
+	vinstall files/NetworkManager/20-kawori.conf 644 etc/NetworkManager/conf.d
+}
+
+case "$XBPS_TARGET_MACHINE" in
+	x86_64*) depends+=" grub-x86_64-efi";;
+esac

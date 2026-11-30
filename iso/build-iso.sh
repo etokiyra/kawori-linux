@@ -1,0 +1,87 @@
+#!/usr/bin/env bash
+# Build a Kawori live ISO with a patched void-mklive tree.
+# Must run as root (loop devices, mounts, mksquashfs).
+set -eu
+
+ROOT="$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)"
+# shellcheck source=../upstream/versions.env
+. "$ROOT/upstream/versions.env"
+
+MKLIVE_SRC="$ROOT/vendor/void-mklive"
+XBPS="$ROOT/vendor/xbps-static/usr/bin"
+REPO="$ROOT/build/repo"
+OUT="${KAWORI_OUT:-$ROOT/out/kawori-x86_64-$(date -u +%Y%m%d).iso}"
+WORK="$ROOT/build/iso-work"
+
+if [ "$(id -u)" -ne 0 ]; then
+	echo "mklive needs root for mounts/loop devices. Run: sudo $0" >&2
+	exit 1
+fi
+[ -d "$MKLIVE_SRC" ] || { echo "missing $MKLIVE_SRC; run ./scripts/fetch-upstream.sh" >&2; exit 1; }
+[ -x "$XBPS/xbps-install" ] || { echo "missing static XBPS; run ./scripts/fetch-upstream.sh" >&2; exit 1; }
+compgen -G "$REPO/*.xbps" >/dev/null || {
+	echo "missing built packages in $REPO; run ./scripts/build-packages.sh" >&2
+	exit 1
+}
+
+log() { printf '==> %s\n' "$*"; }
+
+rm -rf "$WORK"
+mkdir -p "$WORK" "$ROOT/out"
+cp -a "$MKLIVE_SRC" "$WORK/mklive"
+
+log "overlaying OpenRC dracut hooks"
+cp -a "$ROOT/iso/dracut/vmklive/." "$WORK/mklive/dracut/vmklive/"
+
+INCLUDE="$WORK/include"
+mkdir -p "$INCLUDE/usr/lib/kawori" "$INCLUDE/usr/bin"
+if [ -d "$ROOT/iso/includes" ]; then
+	cp -a "$ROOT/iso/includes/." "$INCLUDE/"
+fi
+cp -a "$ROOT/installer" "$INCLUDE/usr/lib/kawori/installer"
+chmod +x "$INCLUDE/usr/lib/kawori/installer/kawori-install"
+ln -sf /usr/lib/kawori/installer/kawori-install "$INCLUDE/usr/bin/kawori-install"
+
+export PATH="$XBPS:$PATH"
+# void-mklive hard-codes runit service enabling; disable it and let postsetup
+# enable OpenRC services instead.
+export DEFAULT_SERVICE_LIST=""
+if [ -z "${KAWORI_SIGN_KEY:-}" ]; then
+	export XBPS_INSTALL_CMD="xbps-install --allow-unsigned-repo"
+fi
+
+CMDLINE=()
+if [ "${KAWORI_SERIAL:-0}" = "1" ]; then
+	CMDLINE=(-C "console=tty0 console=ttyS0,115200")
+fi
+
+KEEP=()
+if [ "${KAWORI_KEEP_BUILD:-0}" = "1" ]; then
+	KEEP=(-K)
+fi
+
+PACKAGES=()
+if [ -n "${KAWORI_LIVE_PROFILE:-}" ]; then
+	PACKAGES=(-p "kawori-desktop-${KAWORI_LIVE_PROFILE}")
+fi
+
+cd "$WORK/mklive"
+log "running mklive -> $OUT"
+./mklive.sh \
+	-a x86_64 \
+	-b kawori-base \
+	-r "file://$REPO" \
+	-I "$INCLUDE" \
+	-x "$ROOT/iso/postsetup.sh" \
+	-T "Kawori Linux" \
+	-o "$OUT" \
+	-e /bin/bash \
+	-l en_US.UTF-8 \
+	-k us \
+	-g "runit runit-void" \
+	"${CMDLINE[@]}" "${KEEP[@]}" "${PACKAGES[@]}"
+
+[ -f "$OUT" ] || { echo "mklive did not produce $OUT" >&2; exit 1; }
+sha256sum "$OUT" > "$OUT.sha256"
+log "created $OUT"
+log "checksum: $(cat "$OUT.sha256")"

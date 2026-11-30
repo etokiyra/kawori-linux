@@ -1,0 +1,20 @@
+# Template file for 'kawori-desktop-common'
+# Shared desktop dependencies; profile metas add their own DE/WM and applets.
+pkgname=kawori-desktop-common
+version=0.1.0
+revision=1
+metapackage=yes
+depends="
+ kawori-base>=0.1.0
+ kawori-session>=0.1.0
+ blueman
+ pavucontrol
+ xdg-desktop-portal
+ xdg-desktop-portal-gtk
+ dejavu-fonts-ttf
+ noto-fonts-ttf
+"
+short_desc="Kawori shared desktop dependencies"
+maintainer="Kawori Linux <etokiyra@users.noreply.github.com>"
+license="Public Domain"
+homepage="https://github.com/etokiyra/kawori-linux"

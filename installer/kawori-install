@@ -1,0 +1,116 @@
+#!/usr/bin/env bash
+# Kawori installer - Alpine-style prompts, dry-run by default.
+set -eu
+
+SCRIPT_PATH="$(readlink -f "$0")"
+SCRIPT_DIR="$(dirname "$SCRIPT_PATH")"
+LIBDIR="${SCRIPT_DIR}/lib"
+PROFILEDIR="${SCRIPT_DIR}/profiles"
+KAWORI_TARGET="${KAWORI_TARGET:-/mnt}"
+
+# shellcheck source=lib/common.sh
+. "${LIBDIR}/common.sh"
+# shellcheck source=lib/disk.sh
+. "${LIBDIR}/disk.sh"
+# shellcheck source=lib/packages.sh
+. "${LIBDIR}/packages.sh"
+# shellcheck source=lib/system.sh
+. "${LIBDIR}/system.sh"
+
+PROFILE="xfce"
+TARGET_DISK=""
+HOSTNAME="kawori"
+USERNAME=""
+TIMEZONE="UTC"
+LOCALE="en_US.UTF-8"
+KEYMAP="us"
+EXECUTE=0
+ASSUME_YES=0
+
+usage() {
+	cat <<'EOF'
+Usage: kawori-install [options]
+
+  --profile NAME     xfce (default), plasma, cinnamon, mate, lxqt,
+                     niri, hyprland, dwm, dwl
+  --disk DEVICE      target block device (e.g. /dev/vda)
+  --hostname NAME    default: kawori
+  --user NAME        create this user (prompted if omitted)
+  --timezone TZ      default: UTC
+  --locale LOCALE    default: en_US.UTF-8
+  --keymap KEYMAP    default: us
+  --execute          perform destructive steps (default: dry run)
+  --yes              skip the interactive erase confirmation
+  --dry-run          force plan mode
+  --help             show this help
+
+The installer is pre-alpha. The destructive backend is intentionally stubbed.
+EOF
+}
+
+while [ "$#" -gt 0 ]; do
+	case "$1" in
+		--profile) PROFILE="${2:-}"; shift 2 ;;
+		--disk) TARGET_DISK="${2:-}"; shift 2 ;;
+		--hostname) HOSTNAME="${2:-}"; shift 2 ;;
+		--user) USERNAME="${2:-}"; shift 2 ;;
+		--timezone) TIMEZONE="${2:-}"; shift 2 ;;
+		--locale) LOCALE="${2:-}"; shift 2 ;;
+		--keymap) KEYMAP="${2:-}"; shift 2 ;;
+		--execute) EXECUTE=1; shift ;;
+		--yes) ASSUME_YES=1; shift ;;
+		--dry-run) EXECUTE=0; shift ;;
+		--help|-h) usage; exit 0 ;;
+		*) die "unknown option: $1 (use --help)" ;;
+	esac
+done
+
+require_cmd lsblk
+require_cmd awk
+require_cmd sed
+require_cmd readlink
+
+if [ ! -r "${PROFILEDIR}/${PROFILE}.list" ]; then
+	die "unknown profile '${PROFILE}'. Available: $(available_profiles)"
+fi
+
+if [ -z "$TARGET_DISK" ]; then
+	log "Available disks:"
+	list_disks
+	printf '\n'
+	TARGET_DISK="$(prompt 'Target disk (e.g. /dev/vda)')"
+fi
+
+[ -n "$TARGET_DISK" ] || die "no target disk selected"
+[ -b "$TARGET_DISK" ] || die "not a block device: $TARGET_DISK"
+is_mounted "$TARGET_DISK" && die "$TARGET_DISK or one of its partitions is mounted"
+is_root_disk "$TARGET_DISK" && die "$TARGET_DISK contains the running root filesystem"
+
+if [ -z "$USERNAME" ] && [ "$EXECUTE" -eq 1 ]; then
+	USERNAME="$(prompt 'Username for the first user')"
+fi
+
+print_plan
+print_packages
+
+if [ "$EXECUTE" -eq 0 ]; then
+	log "Dry run complete. Nothing was changed."
+	log "Re-run with --execute after reviewing the plan, in a disposable VM first."
+	exit 0
+fi
+
+warn "This build of the installer is a scaffold."
+warn "The destructive backend is not implemented yet; it will stop before writing."
+confirm_destroy
+
+installer_preflight
+disk_partition
+disk_format
+disk_mount
+install_base
+install_profile
+configure_system
+install_bootloader
+disk_umount
+
+log "Installation finished. Remove the installation media and reboot."
