@@ -7,8 +7,9 @@ runit with **OpenRC**, uses **NetworkManager**, **PipeWire/WirePlumber**,
 **BlueZ**, **elogind** and **udev**, and ships an **Alpine-style installer** that
 can preconfigure a desktop or window manager.
 
-> **Status: pre-alpha scaffold.** There is no bootable Kawori ISO yet, the
-> installer is dry-run by default, and nothing here is ready for real hardware.
+> **Status: pre-alpha scaffold.** The OpenRC package now builds against Void's
+> tree, but there is still no bootable Kawori ISO. The installer is dry-run by
+> default, and nothing here is ready for real hardware.
 
 ## Why this exists
 

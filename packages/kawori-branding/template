@@ -3,6 +3,7 @@
 pkgname=kawori-branding
 version=0.1.0
 revision=1
+depends="base-files>=0.77"
 short_desc="Kawori Linux branding and os-release"
 maintainer="Kawori Linux <etokiyra@users.noreply.github.com>"
 license="CC0-1.0"
@@ -11,10 +12,12 @@ conf_files="/etc/issue /etc/motd"
 replaces="base-files>=0"
 
 do_install() {
-	vinstall files/os-release 644 usr/lib
+	vmkdir usr/lib
+	vmkdir etc
+	vinstall ${FILESDIR}/os-release 644 usr/lib
 	ln -sf ../usr/lib/os-release "${DESTDIR}/etc/os-release"
-	vinstall files/issue 644 etc
-	vinstall files/motd 644 etc
-	vinstall files/kawori-release 644 etc
-	vinstall files/logo.txt 644 usr/share/kawori
+	vinstall ${FILESDIR}/issue 644 etc
+	vinstall ${FILESDIR}/motd 644 etc
+	vinstall ${FILESDIR}/kawori-release 644 etc
+	vinstall ${FILESDIR}/logo.txt 644 usr/share/kawori
 }

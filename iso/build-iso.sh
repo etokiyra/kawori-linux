@@ -29,6 +29,8 @@ log() { printf '==> %s\n' "$*"; }
 rm -rf "$WORK"
 mkdir -p "$WORK" "$ROOT/out"
 cp -a "$MKLIVE_SRC" "$WORK/mklive"
+# Do not let mklive overwrite Kawori's /etc/issue and /etc/motd from its data/.
+rm -f "$WORK/mklive/data/issue" "$WORK/mklive/data/motd"
 
 log "overlaying OpenRC dracut hooks"
 cp -a "$ROOT/iso/dracut/vmklive/." "$WORK/mklive/dracut/vmklive/"
@@ -42,13 +44,19 @@ cp -a "$ROOT/installer" "$INCLUDE/usr/lib/kawori/installer"
 chmod +x "$INCLUDE/usr/lib/kawori/installer/kawori-install"
 ln -sf /usr/lib/kawori/installer/kawori-install "$INCLUDE/usr/bin/kawori-install"
 
+compgen -G "$ROOT/build/keys/*.plist" >/dev/null || {
+	echo "no repo public key; rebuild packages with ./scripts/build-packages.sh" >&2
+	exit 1
+}
+for key in "$ROOT/build/keys/"*.plist; do
+	cp -f "$key" "$WORK/mklive/keys/"
+done
+
 export PATH="$XBPS:$PATH"
 # void-mklive hard-codes runit service enabling; disable it and let postsetup
-# enable OpenRC services instead.
-export DEFAULT_SERVICE_LIST=""
-if [ -z "${KAWORI_SIGN_KEY:-}" ]; then
-	export XBPS_INSTALL_CMD="xbps-install --allow-unsigned-repo"
-fi
+# enable OpenRC services instead.  A single space is deliberate: mklive uses
+# ${DEFAULT_SERVICE_LIST:=...}, so an empty string would restore its default.
+export DEFAULT_SERVICE_LIST=" "
 
 CMDLINE=()
 if [ "${KAWORI_SERIAL:-0}" = "1" ]; then
@@ -70,7 +78,7 @@ log "running mklive -> $OUT"
 ./mklive.sh \
 	-a x86_64 \
 	-b kawori-base \
-	-r "file://$REPO" \
+	-r "$REPO" \
 	-I "$INCLUDE" \
 	-x "$ROOT/iso/postsetup.sh" \
 	-T "Kawori Linux" \

@@ -15,8 +15,8 @@ depends="
  iana-etc tzdata kbd iproute2 iputils iw kmod eudev
  dbus elogind polkit
  NetworkManager wpa_supplicant bluez
- pipewire wireplumber alsa-utils alsa-pipewire
- e2fsprogs dosfstools btrfs-progs xfsprogs f2fs-tools
+ pipewire wireplumber wireplumber-elogind alsa-utils alsa-pipewire
+ e2fsprogs dosfstools btrfs-progs xfsprogs f2fs-tools gptfdisk parted
  glibc-locales ca-certificates
  dracut linux
  grub efibootmgr
@@ -32,6 +32,9 @@ homepage="https://github.com/etokiyra/kawori-linux"
 # intentionally not pulled: NetworkManager uses its internal DHCP and its
 # wpa_supplicant backend is installed only because NM depends on it.
 conflicts="runit-void runit"
+# We intentionally override OpenRC's default /etc/rc.conf and a few conf.d
+# files with Kawori defaults.
+replaces="openrc>=0.64.4"
 
 conf_files="
  /etc/rc.conf
@@ -45,14 +48,14 @@ conf_files="
 "
 
 do_install() {
-	vinstall files/rc.conf 644 etc
-	vinstall files/locale.conf 644 etc
-	vinstall files/vconsole.conf 644 etc
-	vinstall files/hostname 644 etc
-	vinstall files/conf.d/keymaps 644 etc/conf.d
-	vinstall files/conf.d/hostname 644 etc/conf.d
-	vinstall files/conf.d/hwclock 644 etc/conf.d
-	vinstall files/NetworkManager/20-kawori.conf 644 etc/NetworkManager/conf.d
+	vinstall ${FILESDIR}/rc.conf 644 etc
+	vinstall ${FILESDIR}/locale.conf 644 etc
+	vinstall ${FILESDIR}/vconsole.conf 644 etc
+	vinstall ${FILESDIR}/hostname 644 etc
+	vinstall ${FILESDIR}/conf.d/keymaps 644 etc/conf.d
+	vinstall ${FILESDIR}/conf.d/hostname 644 etc/conf.d
+	vinstall ${FILESDIR}/conf.d/hwclock 644 etc/conf.d
+	vinstall ${FILESDIR}/NetworkManager/20-kawori.conf 644 etc/NetworkManager/conf.d
 }
 
 case "$XBPS_TARGET_MACHINE" in

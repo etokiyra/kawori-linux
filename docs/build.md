@@ -65,6 +65,12 @@ The script:
 3. copies the resulting `.xbps` files into `build/repo`;
 4. indexes the repo with `xbps-rindex -a`.
 
+Verify the result:
+
+```sh
+./scripts/verify-repo.sh
+```
+
 Default build order:
 
 ```
@@ -88,19 +94,29 @@ kawori-desktop-dwm
 built by default (`KAWORI_EXPERIMENTAL=1` includes them once their packages
 exist).
 
-### Signing the repo (production)
+### Signing the repo
 
-Dev repos are unsigned. To sign:
+XBPS ignores unsigned repositories, so `build-packages.sh` always signs:
+
+- if `KAWORI_SIGN_KEY` is set, it uses that RSA key;
+- otherwise it generates a dev key at `build/keys/kawori-dev.pem`.
+
+It also extracts the public key as `build/keys/<fingerprint>.plist` by doing a
+throwaway `xbps-install -S` key import. `iso/build-iso.sh` copies that key into
+the mklive keyring before installing packages, so the live rootfs trusts the
+Kawori repo.
+
+For production:
 
 ```sh
 export KAWORI_SIGN_KEY="$HOME/.ssh/kawori-repo"
+export XBPS_PASSPHRASE='...'   # or enter it interactively
 ./scripts/build-packages.sh
 ```
 
-The script passes `--privkey` to `xbps-rindex --sign` when the variable is set.
-The generated public key (`build/repo/*.plist`) must be copied into the ISO and
-installed rootfs. Until then, mklive is invoked with
-`XBPS_INSTALL_CMD="xbps-install --allow-unsigned-repo"`.
+Keep the private key offline and publish only the `<fingerprint>.plist` public
+key. The installer must also install that key into the target's
+`/var/db/xbps/keys/` before the first `xbps-install`.
 
 ## 5. Build the ISO
 
@@ -115,8 +131,9 @@ Root is required for loop devices, mounts and mksquashfs. The script:
 3. creates a temporary include tree with `installer/` and `iso/includes/`;
 4. runs `mklive.sh` with:
    - `-b kawori-base`
-   - `-r file://$PWD/build/repo`
-   - `DEFAULT_SERVICE_LIST=` (disables runit service enabling)
+   - `-r $PWD/build/repo`
+   - `DEFAULT_SERVICE_LIST=" "` (disables runit service enabling; mklive's
+     `:=` default means an empty string would not work)
    - `-x iso/postsetup.sh` (enables OpenRC services in the live rootfs)
 5. writes `out/kawori-x86_64-<date>.iso`.
 

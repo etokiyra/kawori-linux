@@ -35,6 +35,7 @@ chroot "${NEWROOT}" sh -c 'echo "root:kawori" | chpasswd -c SHA512'
 chroot "${NEWROOT}" sh -c "echo '${USERNAME}:kawori' | chpasswd -c SHA512"
 
 if [ -f "${NEWROOT}/etc/sudoers" ]; then
+	mkdir -p "${NEWROOT}/etc/sudoers.d"
 	echo "${USERNAME} ALL=(ALL:ALL) NOPASSWD: ALL" > "${NEWROOT}/etc/sudoers.d/99-kawori-live"
 	chmod 440 "${NEWROOT}/etc/sudoers.d/99-kawori-live"
 fi

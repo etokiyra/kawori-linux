@@ -38,8 +38,10 @@ fi
 
 log "building: $(echo "$PKGS" | tr '\n' ' ')"
 cd "$VP"
-# shellcheck disable=SC2086
-./xbps-src pkg $PKGS
+for pkg in $PKGS; do
+	log "building package: $pkg"
+	./xbps-src pkg "$pkg"
+done
 
 log "collecting packages"
 shopt -s nullglob
@@ -54,14 +56,29 @@ done
 log "indexing $REPO"
 "$ROOT/vendor/xbps-static/usr/bin/xbps-rindex" -a "$REPO"/*.xbps
 
-if [ -n "${KAWORI_SIGN_KEY:-}" ]; then
-	log "signing repository with $KAWORI_SIGN_KEY"
-	"$ROOT/vendor/xbps-static/usr/bin/xbps-rindex" --sign \
-		--signedby "Kawori Linux" --privkey "$KAWORI_SIGN_KEY" "$REPO"
-	"$ROOT/vendor/xbps-static/usr/bin/xbps-rindex" --sign-pkg \
-		--privkey "$KAWORI_SIGN_KEY" "$REPO"/*.xbps
-else
-	log "repository is unsigned (dev mode); set KAWORI_SIGN_KEY for production"
+# XBPS ignores unsigned repositories, so even the dev repo must be signed.
+# Production should set KAWORI_SIGN_KEY to a passphrase-protected key.
+SIGN_KEY="${KAWORI_SIGN_KEY:-$ROOT/build/keys/kawori-dev.pem}"
+if [ ! -f "$SIGN_KEY" ]; then
+	log "generating dev signing key: $SIGN_KEY"
+	mkdir -p "$(dirname "$SIGN_KEY")"
+	ssh-keygen -q -t rsa -b 4096 -m PEM -N "" -f "$SIGN_KEY"
 fi
+
+log "signing repository and packages"
+"$ROOT/vendor/xbps-static/usr/bin/xbps-rindex" --sign --force \
+	--signedby "Kawori Linux" --privkey "$SIGN_KEY" "$REPO"
+rm -f "$REPO"/*.xbps.sig2
+"$ROOT/vendor/xbps-static/usr/bin/xbps-rindex" --sign-pkg \
+	--privkey "$SIGN_KEY" "$REPO"/*.xbps
+
+# Extract the public key in XBPS's <fingerprint>.plist form so mklive can
+# preload it into the live/rootfs keyring before installing from our repo.
+KEYROOT="$ROOT/build/keys/keyroot"
+rm -rf "$KEYROOT"
+mkdir -p "$KEYROOT"
+yes | "$ROOT/vendor/xbps-static/usr/bin/xbps-install" -y -r "$KEYROOT" \
+	-R "$REPO" -S >/dev/null 2>&1 || true
+cp -f "$KEYROOT"/var/db/xbps/keys/*.plist "$ROOT/build/keys/" 2>/dev/null || true
 
 log "done: $(find "$REPO" -maxdepth 1 -name '*.xbps' | wc -l) packages in $REPO"

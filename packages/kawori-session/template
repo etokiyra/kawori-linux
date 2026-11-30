@@ -10,7 +10,7 @@ license="GPL-2.0-or-later"
 homepage="https://github.com/etokiyra/kawori-linux"
 
 do_install() {
-	vbin files/kawori-session
+	vbin ${FILESDIR}/kawori-session
 	vmkdir etc/xdg/autostart
 	ln -sf /usr/share/applications/pipewire.desktop \
 		"${DESTDIR}/etc/xdg/autostart/pipewire.desktop"

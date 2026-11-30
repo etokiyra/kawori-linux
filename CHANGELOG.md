@@ -1,0 +1,28 @@
+# Changelog
+
+All notable changes to Kawori are recorded here. The project is pre-alpha; the
+format may change before the first release.
+
+## Unreleased
+
+### Added
+
+- Initial repository scaffold: architecture docs, ADRs, roadmap and upstream
+  asset research.
+- XBPS overlay with `openrc`, `base-system` replacement, `kawori-base`,
+  `kawori-services`, `kawori-branding`, `kawori-session`, shared desktop
+  dependencies and nine desktop/WM metapackages.
+- OpenRC init scripts for udev, D-Bus, elogind, NetworkManager, BlueZ, iwd,
+  lightdm, sddm, greetd, seatd, acpid, cronie and chrony.
+- Alpine-style installer skeleton with dry-run default and profile lists.
+- Patched void-mklive dracut hooks for OpenRC autologin/serial/accessibility.
+- Static-XBPS build scripts, ISO wrapper and QEMU/KVM VM helpers.
+
+### Verified
+
+- `xbps-src binary-bootstrap` succeeds on Artix Linux with user namespaces.
+- `openrc-0.64.4_1.x86_64` builds as a Void package and installs
+  `/usr/bin/openrc-init` with a `/usr/bin/init` symlink.
+- The full stable overlay builds: 14 signed packages (OpenRC, base, services,
+  branding, session and seven desktop metas).
+- The signed local repo is queryable by XBPS with the generated dev public key.

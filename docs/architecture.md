@@ -51,8 +51,8 @@ instead of rebuilding every package.
 Kawori uses it with:
 
 - `-b kawori-base` instead of `base-system`;
-- `-r file://.../build/repo` for the overlay;
-- `DEFAULT_SERVICE_LIST=` to bypass mklive's hard-coded `/etc/sv` enabling;
+- `-r .../build/repo` (a local filesystem path, not `file://`) for the overlay;
+- `DEFAULT_SERVICE_LIST=" "` to bypass mklive's hard-coded `/etc/sv` enabling;
 - `-x iso/postsetup.sh` to enable OpenRC services in the rootfs;
 - a patched `dracut/vmklive` overlay for OpenRC autologin/serial/accessibility.
 
@@ -161,6 +161,15 @@ supervision.
 - Bluetooth is enabled at boot (`AutoEnable=true` is BlueZ's default); the
   installer does not block it.
 
+### Firmware
+
+`kawori-base` includes `wifi-firmware` for older Wi-Fi chips. Modern GPU and
+Wi-Fi firmware is deliberately **not** in the base because
+`linux-firmware-network` alone is ~460 MiB. The installer should offer a
+"firmware" option (default on for real hardware) that installs
+`linux-firmware-amd`, `linux-firmware-intel` and/or the full `linux-firmware`
+meta. VMs generally do not need it.
+
 ## Installer
 
 `installer/kawori-install` is a prompt-driven, Alpine `setup-*`-inspired tool:
@@ -205,7 +214,8 @@ without rewriting the backend.
    packaging pass.
 7. **Installer safety.** Partitioning, chroot install, initramfs and bootloader
    steps are stubs until tested in a throwaway VM.
-8. **Signing.** Dev repos are unsigned. Production needs an RSA key, signed
-   `xbps-rindex` metadata and a public key shipped in the ISO/rootfs.
+8. **Signing.** Dev builds auto-generate a signing key and are signed, but
+   production needs a protected offline RSA key and a public key shipped in the
+   ISO/installed rootfs. The installer's key install path is still a stub.
 9. **Trademark/name.** "Void" and "Kawori" usage should be reviewed before a
    public release.

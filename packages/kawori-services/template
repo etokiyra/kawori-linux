@@ -13,11 +13,16 @@ homepage="https://github.com/etokiyra/kawori-linux"
 conf_files="/etc/conf.d/*"
 
 do_install() {
-	for f in files/init.d/*; do
-		vinstall "$f" 755 etc/init.d
+	# xbps-src runs templates with globbing disabled; list files explicitly.
+	for f in \
+		NetworkManager acpid bluetoothd chronyd cronie dbus elogind \
+		greetd iwd lightdm sddm seatd udev udev-settle udev-trigger; do
+		vinstall "${FILESDIR}/init.d/$f" 755 etc/init.d
 	done
-	for f in files/conf.d/*; do
-		vinstall "$f" 644 etc/conf.d
+	for f in \
+		agetty.tty1 agetty.tty2 agetty.tty3 agetty.tty4 agetty.tty5 \
+		agetty.tty6 udev; do
+		vinstall "${FILESDIR}/conf.d/$f" 644 etc/conf.d
 	done
 	# OpenRC only creates these when built with -Dsysvinit=true.
 	for t in 1 2 3 4 5 6; do

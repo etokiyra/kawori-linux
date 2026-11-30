@@ -35,6 +35,8 @@ conf_files="/etc/rc.conf /etc/conf.d/*"
 post_install() {
 	vmkdir usr/bin
 	ln -sf openrc-init "${DESTDIR}/usr/bin/init"
+	# Void policy: sysctl drop-ins live in /usr/lib/sysctl.d, not /etc.
+	rm -rf "${DESTDIR}/etc/sysctl.d"
 }
 
 # Make an accidental runit install fail loudly instead of leaving two init
