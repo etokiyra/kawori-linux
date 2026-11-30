@@ -1,5 +1,7 @@
 # Template file for 'kawori-branding'
-# Replaces Void's os-release/issue/motd with Kawori identity.
+# Branding assets live outside the files owned by base-files; INSTALL applies
+# them after base-files is unpacked.  Do NOT use replaces= for per-file
+# overrides: XBPS treats replaces as whole-package replacement.
 pkgname=kawori-branding
 version=0.1.0
 revision=1
@@ -8,16 +10,12 @@ short_desc="Kawori Linux branding and os-release"
 maintainer="Kawori Linux <etokiyra@users.noreply.github.com>"
 license="CC0-1.0"
 homepage="https://github.com/etokiyra/kawori-linux"
-conf_files="/etc/issue /etc/motd"
-replaces="base-files>=0"
 
 do_install() {
-	vmkdir usr/lib
-	vmkdir etc
-	vinstall ${FILESDIR}/os-release 644 usr/lib
-	ln -sf ../usr/lib/os-release "${DESTDIR}/etc/os-release"
-	vinstall ${FILESDIR}/issue 644 etc
-	vinstall ${FILESDIR}/motd 644 etc
-	vinstall ${FILESDIR}/kawori-release 644 etc
+	vmkdir usr/share/kawori
+	vinstall ${FILESDIR}/os-release 644 usr/share/kawori
+	vinstall ${FILESDIR}/issue 644 usr/share/kawori
+	vinstall ${FILESDIR}/motd 644 usr/share/kawori
 	vinstall ${FILESDIR}/logo.txt 644 usr/share/kawori
+	vinstall ${FILESDIR}/kawori-release 644 etc
 }

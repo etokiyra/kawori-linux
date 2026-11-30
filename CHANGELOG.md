@@ -26,3 +26,7 @@ format may change before the first release.
 - The full stable overlay builds: 14 signed packages (OpenRC, base, services,
   branding, session and seven desktop metas).
 - The signed local repo is queryable by XBPS with the generated dev public key.
+- Branding and OpenRC config overrides use `INSTALL` hooks instead of
+  `replaces`; file ownership conflicts with `base-files`/`openrc` are gone.
+- A throwaway-root install of `base-files` + `kawori-branding` applies the
+  Kawori `os-release` correctly.

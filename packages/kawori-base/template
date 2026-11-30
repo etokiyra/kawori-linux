@@ -32,30 +32,28 @@ homepage="https://github.com/etokiyra/kawori-linux"
 # intentionally not pulled: NetworkManager uses its internal DHCP and its
 # wpa_supplicant backend is installed only because NM depends on it.
 conflicts="runit-void runit"
-# We intentionally override OpenRC's default /etc/rc.conf and a few conf.d
-# files with Kawori defaults.
-replaces="openrc>=0.64.4"
 
+# Only list files Kawori genuinely owns.  /etc/rc.conf and several /etc/conf.d
+# files are owned by OpenRC; they are applied by the INSTALL script instead.
 conf_files="
- /etc/rc.conf
  /etc/locale.conf
  /etc/vconsole.conf
  /etc/hostname
- /etc/conf.d/keymaps
- /etc/conf.d/hostname
- /etc/conf.d/hwclock
  /etc/NetworkManager/conf.d/20-kawori.conf
 "
 
 do_install() {
-	vinstall ${FILESDIR}/rc.conf 644 etc
 	vinstall ${FILESDIR}/locale.conf 644 etc
 	vinstall ${FILESDIR}/vconsole.conf 644 etc
 	vinstall ${FILESDIR}/hostname 644 etc
-	vinstall ${FILESDIR}/conf.d/keymaps 644 etc/conf.d
-	vinstall ${FILESDIR}/conf.d/hostname 644 etc/conf.d
-	vinstall ${FILESDIR}/conf.d/hwclock 644 etc/conf.d
 	vinstall ${FILESDIR}/NetworkManager/20-kawori.conf 644 etc/NetworkManager/conf.d
+
+	# Non-conflicting staging area for files owned by OpenRC.
+	vmkdir usr/share/kawori/config
+	vinstall ${FILESDIR}/rc.conf 644 usr/share/kawori/config
+	vinstall ${FILESDIR}/conf.d/keymaps 644 usr/share/kawori/config/conf.d
+	vinstall ${FILESDIR}/conf.d/hostname 644 usr/share/kawori/config/conf.d
+	vinstall ${FILESDIR}/conf.d/hwclock 644 usr/share/kawori/config/conf.d
 }
 
 case "$XBPS_TARGET_MACHINE" in

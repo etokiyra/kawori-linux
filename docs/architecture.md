@@ -45,6 +45,24 @@ The overlay is deliberately small. If an unmodified Void binary works, we use
 it. Runit service directories left by upstream packages are removed centrally
 instead of rebuilding every package.
 
+### File ownership and branding
+
+XBPS `replaces` means **whole-package replacement**, not per-file override. It
+must not be used to take over `/usr/lib/os-release` from `base-files` or
+`/etc/rc.conf` from `openrc`; doing so would mark those packages for removal.
+
+Instead:
+
+- `kawori-branding` installs assets under `/usr/share/kawori/` and applies
+  `/usr/lib/os-release`, `/etc/os-release`, `/etc/issue` and `/etc/motd` from an
+  `INSTALL` hook.
+- `kawori-base` stages `/etc/rc.conf` and the OpenRC `conf.d` files under
+  `/usr/share/kawori/config/` and applies them from an `INSTALL` hook.
+
+The hooks run with the target root as cwd. If `base-files` or `openrc` is
+reinstalled/upgraded later, re-apply with
+`xbps-reconfigure -f kawori-branding kawori-base`.
+
 ### 3. ISO
 
 `void-mklive` builds the live rootfs, initramfs, GRUB/Syslinux boot and squashfs.
