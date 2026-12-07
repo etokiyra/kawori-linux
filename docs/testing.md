@@ -66,6 +66,29 @@ test ! -d /etc/runit && echo "no runit"
 test ! -d /etc/sv && echo "no /etc/sv"
 ```
 
+## Installer test
+
+Run the plan first:
+
+```sh
+sudo kawori-install --profile xfce --disk /dev/vda
+```
+
+Then execute against the disposable VM disk:
+
+```sh
+sudo kawori-install --execute --profile xfce --disk /dev/vda
+```
+
+Expected:
+
+- GPT with a 512 MiB ESP and ext4 root;
+- `/var/db/kawori/repo` and `/etc/xbps.d/10-kawori.conf` on the target;
+- the internal disk boots to a graphical login after removing the ISO;
+- `rc-status` shows D-Bus, elogind, NetworkManager, Bluetooth and the display
+  manager;
+- the user is in `wheel` and `sudo -l` works.
+
 ## Installed-system matrix
 
 | Test | UEFI | BIOS |

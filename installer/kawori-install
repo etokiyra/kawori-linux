@@ -24,8 +24,19 @@ USERNAME=""
 TIMEZONE="UTC"
 LOCALE="en_US.UTF-8"
 KEYMAP="us"
+ENABLE_NONFREE=1
+ENABLE_MULTILIB=0
+KAWORI_SWAP_SIZE="${KAWORI_SWAP_SIZE:-4G}"
 EXECUTE=0
 ASSUME_YES=0
+PROFILE_SET=0
+HOSTNAME_SET=0
+USERNAME_SET=0
+TIMEZONE_SET=0
+LOCALE_SET=0
+KEYMAP_SET=0
+NONFREE_SET=0
+MULTILIB_SET=0
 
 usage() {
 	cat <<'EOF'
@@ -39,24 +50,41 @@ Usage: kawori-install [options]
   --timezone TZ      default: UTC
   --locale LOCALE    default: en_US.UTF-8
   --keymap KEYMAP    default: us
-  --execute          perform destructive steps (default: dry run)
+  --swap-size SIZE   default: 4G
+  --nonfree          enable the Void non-free repo (default)
+  --no-nonfree       disable the Void non-free repo
+  --multilib         enable Void multilib repos
+  --no-multilib      disable multilib (default)
+  --execute          actually partition and install
   --yes              skip the interactive erase confirmation
-  --dry-run          force plan mode
+  --dry-run          force plan mode (default)
   --help             show this help
 
-The installer is pre-alpha. The destructive backend is intentionally stubbed.
+The installer keeps the Kawori repo and its public key on the target so
+xbps-install can update/install Kawori packages after first boot.
 EOF
+}
+
+cleanup() {
+	set +e
+	umount_pseudo "$KAWORI_TARGET"
+	disk_umount
 }
 
 while [ "$#" -gt 0 ]; do
 	case "$1" in
-		--profile) PROFILE="${2:-}"; shift 2 ;;
+		--profile) PROFILE="${2:-}"; PROFILE_SET=1; shift 2 ;;
 		--disk) TARGET_DISK="${2:-}"; shift 2 ;;
-		--hostname) HOSTNAME="${2:-}"; shift 2 ;;
-		--user) USERNAME="${2:-}"; shift 2 ;;
-		--timezone) TIMEZONE="${2:-}"; shift 2 ;;
-		--locale) LOCALE="${2:-}"; shift 2 ;;
-		--keymap) KEYMAP="${2:-}"; shift 2 ;;
+		--hostname) HOSTNAME="${2:-}"; HOSTNAME_SET=1; shift 2 ;;
+		--user) USERNAME="${2:-}"; USERNAME_SET=1; shift 2 ;;
+		--timezone) TIMEZONE="${2:-}"; TIMEZONE_SET=1; shift 2 ;;
+		--locale) LOCALE="${2:-}"; LOCALE_SET=1; shift 2 ;;
+		--keymap) KEYMAP="${2:-}"; KEYMAP_SET=1; shift 2 ;;
+		--swap-size) KAWORI_SWAP_SIZE="${2:-}"; shift 2 ;;
+		--nonfree) ENABLE_NONFREE=1; NONFREE_SET=1; shift ;;
+		--no-nonfree) ENABLE_NONFREE=0; NONFREE_SET=1; shift ;;
+		--multilib) ENABLE_MULTILIB=1; MULTILIB_SET=1; shift ;;
+		--no-multilib) ENABLE_MULTILIB=0; MULTILIB_SET=1; shift ;;
 		--execute) EXECUTE=1; shift ;;
 		--yes) ASSUME_YES=1; shift ;;
 		--dry-run) EXECUTE=0; shift ;;
@@ -74,6 +102,79 @@ if [ ! -r "${PROFILEDIR}/${PROFILE}.list" ]; then
 	die "unknown profile '${PROFILE}'. Available: $(available_profiles)"
 fi
 
+if [ "$EXECUTE" -eq 1 ]; then
+	# Log the whole install for post-mortem, without disturbing prompts.
+	exec > >(tee -a /tmp/kawori-install.log) 2>&1
+	trap cleanup EXIT
+	trap 'exit 130' INT TERM
+
+	if [ "$PROFILE_SET" -eq 0 ]; then
+		log "Available profiles: $(available_profiles)"
+		PROFILE="$(prompt_default 'Profile' "$PROFILE")"
+	fi
+	if [ "$HOSTNAME_SET" -eq 0 ]; then
+		HOSTNAME="$(prompt_default 'Hostname' "$HOSTNAME")"
+	fi
+	if [ "$USERNAME_SET" -eq 0 ]; then
+		USERNAME="$(prompt 'Username for the first user')"
+	fi
+	if [ "$TIMEZONE_SET" -eq 0 ]; then
+		TIMEZONE="$(prompt_default 'Timezone' "$TIMEZONE")"
+	fi
+	if [ "$LOCALE_SET" -eq 0 ]; then
+		LOCALE="$(prompt_default 'Locale' "$LOCALE")"
+	fi
+	if [ "$KEYMAP_SET" -eq 0 ]; then
+		KEYMAP="$(prompt_default 'Keymap' "$KEYMAP")"
+	fi
+	if [ "$NONFREE_SET" -eq 0 ]; then
+		yesno "Enable the Void non-free repository?" 1 || ENABLE_NONFREE=0
+	fi
+	if [ "$MULTILIB_SET" -eq 0 ]; then
+		if yesno "Enable Void multilib repositories?" 0; then
+			ENABLE_MULTILIB=1
+		else
+			ENABLE_MULTILIB=0
+		fi
+	fi
+fi
+
+[ -n "$HOSTNAME" ] || die "hostname must not be empty"
+[[ "$HOSTNAME" =~ ^[A-Za-z0-9][A-Za-z0-9.-]*$ ]] || die "invalid hostname: $HOSTNAME"
+[ -e "/usr/share/zoneinfo/$TIMEZONE" ] || die "unknown timezone: $TIMEZONE"
+if [ "$EXECUTE" -eq 1 ]; then
+	[ -n "$USERNAME" ] || die "user name must not be empty"
+fi
+if [ -n "$USERNAME" ]; then
+	[[ "$USERNAME" =~ ^[a-z_][a-z0-9_-]*$ ]] || die "invalid username: $USERNAME"
+fi
+
+USER_PASSWORD=""
+ROOT_PASSWORD=""
+if [ "$EXECUTE" -eq 1 ]; then
+	USER_PASSWORD="$(prompt_secret "Password for $USERNAME")"
+	local_pass2="$(prompt_secret "Repeat password")"
+	[ "$USER_PASSWORD" = "$local_pass2" ] || die "passwords do not match"
+	[ -n "$USER_PASSWORD" ] || die "password must not be empty"
+	case "$USER_PASSWORD" in
+		*:*|*$'\n'*) die "password must not contain ':' or newlines" ;;
+	esac
+
+	ROOT_PASSWORD="$(prompt_secret "Root password (empty to lock root)")"
+	if [ -n "$ROOT_PASSWORD" ]; then
+		local_root2="$(prompt_secret "Repeat root password")"
+		[ "$ROOT_PASSWORD" = "$local_root2" ] || die "root passwords do not match"
+		case "$ROOT_PASSWORD" in
+			*:*|*$'\n'*) die "root password must not contain ':' or newlines" ;;
+		esac
+	fi
+	unset local_pass2 local_root2
+fi
+
+if [ ! -r "${PROFILEDIR}/${PROFILE}.list" ]; then
+	die "unknown profile '${PROFILE}'. Available: $(available_profiles)"
+fi
+
 if [ -z "$TARGET_DISK" ]; then
 	log "Available disks:"
 	list_disks
@@ -86,10 +187,6 @@ fi
 is_mounted "$TARGET_DISK" && die "$TARGET_DISK or one of its partitions is mounted"
 is_root_disk "$TARGET_DISK" && die "$TARGET_DISK contains the running root filesystem"
 
-if [ -z "$USERNAME" ] && [ "$EXECUTE" -eq 1 ]; then
-	USERNAME="$(prompt 'Username for the first user')"
-fi
-
 print_plan
 print_packages
 
@@ -99,18 +196,27 @@ if [ "$EXECUTE" -eq 0 ]; then
 	exit 0
 fi
 
-warn "This build of the installer is a scaffold."
-warn "The destructive backend is not implemented yet; it will stop before writing."
+installer_preflight
+
+warn "This will destroy the contents of $TARGET_DISK."
 confirm_destroy
 
-installer_preflight
 disk_partition
 disk_format
 disk_mount
+
 install_base
 install_profile
+write_target_repos
+install_repo_copy
+
 configure_system
 install_bootloader
-disk_umount
 
-log "Installation finished. Remove the installation media and reboot."
+sync
+umount_pseudo "$KAWORI_TARGET"
+disk_umount
+trap - EXIT INT TERM
+
+log "Installation finished."
+log "Remove the installation media and reboot."

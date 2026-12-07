@@ -1,7 +1,7 @@
 SHELL := /bin/bash
 .DEFAULT_GOAL := help
 
-.PHONY: help check fetch bootstrap packages verify-repo iso vm clean
+.PHONY: help check fetch bootstrap packages verify-repo pkgs iso vm clean
 
 help:
 	@printf '%s\n' \
@@ -11,6 +11,7 @@ help:
 	  '  make bootstrap  - bootstrap the xbps-src masterdir' \
 	  '  make packages   - build the Kawori overlay into build/repo' \
 	  '  make verify-repo - check package signatures, key and repo index' \
+	  '  make pkgs       - list Kawori overlay packages' \
 	  '  make iso        - build a live ISO (run with sudo)' \
 	  '  make vm         - boot the latest ISO in QEMU/KVM' \
 	  '  make clean      - remove build outputs (keeps vendor/)'
@@ -29,6 +30,9 @@ packages:
 
 verify-repo:
 	./scripts/verify-repo.sh
+
+pkgs:
+	./scripts/kawori-src.sh list
 
 iso:
 	./iso/build-iso.sh

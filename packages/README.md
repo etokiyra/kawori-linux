@@ -29,9 +29,21 @@ it.
 
 ## Adding a package
 
+Use the helper to import an upstream Void template:
+
+```sh
+./scripts/kawori-src.sh import foo
+$EDITOR packages/foo/template
+./scripts/kawori-src.sh build foo
+```
+
+Or create a new template from scratch:
+
 ```sh
 mkdir -p packages/foo
 $EDITOR packages/foo/template
 echo foo >> packages/BUILD_ORDER
 ./scripts/build-packages.sh
 ```
+
+See [`docs/packaging.md`](../docs/packaging.md) for the full workflow.

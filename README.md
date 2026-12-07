@@ -9,8 +9,8 @@ can preconfigure a desktop or window manager.
 
 > **Status: pre-alpha, first boot achieved.** A Kawori live ISO boots on
 > OpenRC with Kawori branding, D-Bus, elogind, NetworkManager, BlueZ and gettys
-> running. The installer backend is still stubbed/dry-run, and nothing here is
-> ready for real hardware yet.
+> running. The installer backend now partitions, installs, configures and
+> installs GRUB, but still needs VM validation before real hardware.
 
 ## Why this exists
 
@@ -50,13 +50,15 @@ Kawori overlay packages ──┘
   `kawori-base`, service scripts, branding, session helper, desktop
   metapackages.
 - **ISO:** a lightly patched `void-mklive` tree plus `iso/dracut/` patches for
-  OpenRC's getty/autologin model.
+  OpenRC's getty/autologin model. The ISO carries the signed Kawori repo so the
+  installer and target work without a remote package server.
 - **Installer:** `installer/` — prompt-driven, Alpine `setup-*` inspired, with a
   non-destructive plan mode.
 - **VM testing:** QEMU/KVM with OVMF; scripts in `scripts/vm/`.
 
-See [`docs/architecture.md`](docs/architecture.md) for the full design and
-[`docs/upstream-assets.md`](docs/upstream-assets.md) for pinned sources.
+See [`docs/architecture.md`](docs/architecture.md) for the full design,
+[`docs/upstream-assets.md`](docs/upstream-assets.md) for pinned sources, and
+[`docs/packaging.md`](docs/packaging.md) for the `kawori-src` workflow.
 
 ## Repository layout
 
@@ -66,7 +68,7 @@ See [`docs/architecture.md`](docs/architecture.md) for the full design and
 | `packages/` | Kawori XBPS source packages (overlay) |
 | `installer/` | Alpine-style installer and per-desktop package lists |
 | `iso/` | ISO build wrapper, live-rootfs hooks and patched dracut scripts |
-| `scripts/` | Host checks, upstream fetch, package build, QEMU helpers |
+| `scripts/` | Host checks, upstream fetch, package build, QEMU helpers, `kawori-src` |
 | `config/` | Reference configuration for NetworkManager, PipeWire, Bluetooth, desktops |
 | `upstream/` | Pinned upstream versions and patch notes |
 

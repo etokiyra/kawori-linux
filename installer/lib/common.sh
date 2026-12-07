@@ -29,6 +29,39 @@ prompt_default() {
 	printf '%s' "${answer:-$default}"
 }
 
+prompt_secret() {
+	local text answer
+	text="$1"
+	printf '%s: ' "$text" >&2
+	if [ -t 0 ]; then
+		stty -echo
+		read -r answer
+		stty echo
+		printf '\n' >&2
+	else
+		read -r answer
+	fi
+	printf '%s' "$answer"
+}
+
+yesno() {
+	local text default answer
+	text="$1"
+	default="${2:-1}"
+	if [ "$default" -eq 1 ]; then
+		printf '%s [Y/n]: ' "$text" >&2
+	else
+		printf '%s [y/N]: ' "$text" >&2
+	fi
+	read -r answer
+	case "$answer" in
+		[Yy]|[Yy][Ee][Ss]) return 0 ;;
+		[Nn]|[Nn][Oo]) return 1 ;;
+		'') [ "$default" -eq 1 ] ;;
+		*) warn "please answer y or n"; yesno "$text" "$default" ;;
+	esac
+}
+
 confirm_destroy() {
 	local answer
 	if [ "${ASSUME_YES:-0}" -eq 1 ]; then
@@ -71,6 +104,35 @@ available_profiles() {
 	done | grep -v '^common$' | tr '\n' ' '
 }
 
+# /dev/vda -> /dev/vda1, /dev/nvme0n1 -> /dev/nvme0n1p1
+part_path() {
+	local disk="$1" num="$2"
+	case "$disk" in
+		*[0-9]) printf '%sp%s' "$disk" "$num" ;;
+		*) printf '%s%s' "$disk" "$num" ;;
+	esac
+}
+
+mount_pseudo() {
+	local target="$1"
+	mkdir -p "$target/dev" "$target/proc" "$target/sys" "$target/run"
+	mount --rbind /dev "$target/dev"
+	mount --make-rslave "$target/dev"
+	mount --rbind /proc "$target/proc"
+	mount --make-rslave "$target/proc"
+	mount --rbind /sys "$target/sys"
+	mount --make-rslave "$target/sys"
+}
+
+umount_pseudo() {
+	local target="$1"
+	for d in sys proc dev; do
+		if mountpoint -q "$target/$d"; then
+			umount -R "$target/$d" 2>/dev/null || true
+		fi
+	done
+}
+
 print_plan() {
 	log "Kawori installation plan"
 	printf '  disk:      %s (%s)\n' "$TARGET_DISK" "$(lsblk -dno SIZE "$TARGET_DISK")"
@@ -81,6 +143,8 @@ print_plan() {
 	printf '  timezone:  %s\n' "$TIMEZONE"
 	printf '  locale:    %s\n' "$LOCALE"
 	printf '  keymap:    %s\n' "$KEYMAP"
+	printf '  non-free:  %s\n' "$( [ "$ENABLE_NONFREE" -eq 1 ] && echo yes || echo no )"
+	printf '  multilib:  %s\n' "$( [ "$ENABLE_MULTILIB" -eq 1 ] && echo yes || echo no )"
 	printf '  target:    %s\n' "$KAWORI_TARGET"
 	plan_disk "$TARGET_DISK"
 }

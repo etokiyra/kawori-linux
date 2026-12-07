@@ -16,7 +16,8 @@
 - [x] Produce an ISO that reaches an OpenRC getty.
 - [x] Verify `openrc-init` is `/sbin/init` and no runit files remain.
 - [x] Verify D-Bus, elogind, NetworkManager, BlueZ and branding in the live ISO.
-- [ ] Verify `openrc-shutdown` reboot/poweroff.
+- [x] Verify `openrc-shutdown -r now` reboots.
+- [ ] Verify `openrc-shutdown -p now` powers off.
 - [ ] Add an automated serial-console boot test.
 
 ## Phase 2 — Core services
@@ -31,12 +32,14 @@
 
 ## Phase 3 — Installer
 
-- Disk planning for UEFI and BIOS.
-- GPT + ESP + ext4 root + swapfile.
-- xbps bootstrap into the target, chroot configuration, initramfs, GRUB.
-- User, hostname, timezone, locale, keymap.
-- Profile package installation and display-manager/session wiring.
-- Optional LUKS (next), then LVM/btrfs.
+- [x] Disk planning for UEFI and BIOS.
+- [x] GPT + ESP + ext4 root + swapfile.
+- [x] xbps bootstrap into the target, chroot configuration, initramfs, GRUB.
+- [x] User, hostname, timezone, locale, keymap.
+- [x] Profile package installation and display-manager/session wiring.
+- [x] Optional non-free/multilib repos; local Kawori repo copied to target.
+- [ ] Validate a full `--execute` install in QEMU.
+- [ ] Optional LUKS (next), then LVM/btrfs.
 
 ## Phase 4 — Desktops
 

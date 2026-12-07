@@ -4,6 +4,12 @@ if [ -n "${KAWORI_PACKAGES_SH:-}" ]; then
 fi
 KAWORI_PACKAGES_SH=1
 
+KAWORI_LIVE_REPO="${KAWORI_LIVE_REPO:-/var/db/kawori/repo}"
+VOID_REPO="${KAWORI_VOID_REPO:-https://repo-default.voidlinux.org/current}"
+VOID_NONFREE="${KAWORI_VOID_NONFREE:-https://repo-default.voidlinux.org/current/nonfree}"
+VOID_MULTILIB="${KAWORI_VOID_MULTILIB:-https://repo-default.voidlinux.org/current/multilib}"
+VOID_MULTILIB_NONFREE="${KAWORI_VOID_MULTILIB_NONFREE:-https://repo-default.voidlinux.org/current/multilib/nonfree}"
+
 profile_packages() {
 	local profile="$1" f
 	for f in "${PROFILEDIR}/common.list" "${PROFILEDIR}/${profile}.list"; do
@@ -12,10 +18,67 @@ profile_packages() {
 	done | awk '!seen[$0]++'
 }
 
+target_prepare() {
+	[ -d "$KAWORI_LIVE_REPO" ] || die "Kawori package repo not found at $KAWORI_LIVE_REPO"
+	mkdir -p "$KAWORI_TARGET"/var/db/xbps/keys "$KAWORI_TARGET"/etc/xbps.d
+	# Void keys plus the Kawori public key.  Without these XBPS removes the
+	# repositories as unsigned before it even looks for packages.
+	if compgen -G "/var/db/xbps/keys/*.plist" >/dev/null; then
+		cp -a /var/db/xbps/keys/*.plist "$KAWORI_TARGET/var/db/xbps/keys/"
+	else
+		die "no XBPS keys in /var/db/xbps/keys"
+	fi
+}
+
+xbps_repo_args() {
+	REPO_ARGS=(-R "$VOID_REPO")
+	if [ "${ENABLE_NONFREE:-1}" -eq 1 ]; then
+		REPO_ARGS+=(-R "$VOID_NONFREE")
+	fi
+	if [ "${ENABLE_MULTILIB:-0}" -eq 1 ]; then
+		REPO_ARGS+=(-R "$VOID_MULTILIB" -R "$VOID_MULTILIB_NONFREE")
+	fi
+	REPO_ARGS+=(-R "$KAWORI_LIVE_REPO")
+}
+
+install_pkgs() {
+	local -a pkgs=("$@")
+	[ "${#pkgs[@]}" -gt 0 ] || return 0
+	xbps_repo_args
+	log "Installing: ${pkgs[*]}"
+	xbps-install -r "$KAWORI_TARGET" -S -y "${REPO_ARGS[@]}" "${pkgs[@]}"
+}
+
 install_base() {
-	die "install_base() is not implemented yet (xbps-install into ${KAWORI_TARGET})"
+	target_prepare
+	install_pkgs kawori-base
 }
 
 install_profile() {
-	die "install_profile() is not implemented yet (profile: ${PROFILE})"
+	local -a pkgs
+	mapfile -t pkgs < <(profile_packages "$PROFILE" | grep -v '^kawori-base$')
+	install_pkgs "${pkgs[@]}"
+}
+
+write_target_repos() {
+	local conf="$KAWORI_TARGET/etc/xbps.d/10-kawori.conf"
+	{
+		echo "repository=$VOID_REPO"
+		if [ "${ENABLE_NONFREE:-1}" -eq 1 ]; then
+			echo "repository=$VOID_NONFREE"
+		fi
+		if [ "${ENABLE_MULTILIB:-0}" -eq 1 ]; then
+			echo "repository=$VOID_MULTILIB"
+			echo "repository=$VOID_MULTILIB_NONFREE"
+		fi
+		echo "repository=/var/db/kawori/repo"
+	} > "$conf"
+	chmod 644 "$conf"
+}
+
+install_repo_copy() {
+	log "Copying the signed Kawori repo into the target"
+	mkdir -p "$KAWORI_TARGET/var/db/kawori/repo"
+	cp -a "$KAWORI_LIVE_REPO"/. "$KAWORI_TARGET/var/db/kawori/repo/"
+	chown -R root:root "$KAWORI_TARGET/var/db/kawori/repo"
 }

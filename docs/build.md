@@ -115,8 +115,8 @@ export XBPS_PASSPHRASE='...'   # or enter it interactively
 ```
 
 Keep the private key offline and publish only the `<fingerprint>.plist` public
-key. The installer must also install that key into the target's
-`/var/db/xbps/keys/` before the first `xbps-install`.
+key. The installer copies the live keyring and the local Kawori repo into the
+target before the first target-side `xbps-install`.
 
 ## 5. Build the ISO
 
@@ -128,7 +128,8 @@ Root is required for loop devices, mounts and mksquashfs. The script:
 
 1. copies `vendor/void-mklive` to a disposable `build/mklive`;
 2. overlays `iso/dracut/vmklive/` (OpenRC autologin/serial patches);
-3. creates a temporary include tree with `installer/` and `iso/includes/`;
+3. creates a temporary include tree with `installer/`, `iso/includes/` and the
+   signed `build/repo` at `/var/db/kawori/repo`;
 4. runs `mklive.sh` with:
    - `-b kawori-base`
    - `-r $PWD/build/repo`

@@ -45,6 +45,17 @@ The overlay is deliberately small. If an unmodified Void binary works, we use
 it. Runit service directories left by upstream packages are removed centrally
 instead of rebuilding every package.
 
+### Local-only repo distribution
+
+Kawori does not require a remote package server. The ISO carries the signed
+overlay at `/var/db/kawori/repo`; the installer copies it and the public key into
+the target and configures `repository=/var/db/kawori/repo`. The installed system
+can reinstall/update Kawori overlay packages offline from that snapshot.
+
+Void's own packages still come from Void's mirrors, so a network connection is
+needed for the initial desktop install. If a remote Kawori repo is added later,
+it is just another `repository=` line.
+
 ### File ownership and branding
 
 XBPS `replaces` means **whole-package replacement**, not per-file override. It
@@ -195,11 +206,20 @@ meta. VMs generally do not need it.
 - default is a **plan/dry-run**; `--execute` is required for destructive steps;
 - profiles live in `installer/profiles/*.list`;
 - v1 layout: GPT, 512 MiB ESP (UEFI) or 1 MiB BIOS boot, ext4 root, swapfile;
+- it installs from the ISO's signed Kawori repo plus Void mirrors, with
+  non-free enabled by default and multilib opt-in;
+- it copies the Kawori repo and public key into the target, configures
+  `/etc/xbps.d/10-kawori.conf`, users/passwords, OpenRC services, initramfs and
+  GRUB;
 - LUKS, LVM, RAID and btrfs are deliberately deferred (see ADR 0003).
 
 The installer is split into `lib/common.sh`, `lib/disk.sh`,
 `lib/packages.sh` and `lib/system.sh` so a TUI frontend can be added later
 without rewriting the backend.
+
+`scripts/kawori-src.sh` is the source-package bridge: import an upstream Void
+template, edit it, build it, and refresh/sign the local repo. See
+[`packaging.md`](packaging.md).
 
 ## Build and test
 

@@ -48,6 +48,12 @@ cp -a "$ROOT/installer" "$INCLUDE/usr/lib/kawori/installer"
 chmod +x "$INCLUDE/usr/lib/kawori/installer/kawori-install"
 ln -sf /usr/lib/kawori/installer/kawori-install "$INCLUDE/usr/bin/kawori-install"
 
+# The live ISO carries its own signed Kawori repo so the installer can
+# bootstrap a target and the installed system can reinstall/update Kawori
+# packages without a network-hosted repo yet.
+mkdir -p "$INCLUDE/var/db/kawori/repo"
+cp -a "$REPO"/. "$INCLUDE/var/db/kawori/repo/"
+
 compgen -G "$ROOT/build/keys/*.plist" >/dev/null || {
 	echo "no repo public key; rebuild packages with ./scripts/build-packages.sh" >&2
 	exit 1

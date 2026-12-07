@@ -4,10 +4,226 @@ if [ -n "${KAWORI_SYSTEM_SH:-}" ]; then
 fi
 KAWORI_SYSTEM_SH=1
 
+target_chroot() {
+	chroot "$KAWORI_TARGET" "$@"
+}
+
+enable_service() {
+	local svc="$1" runlevel="$2"
+	if [ ! -e "$KAWORI_TARGET/etc/init.d/$svc" ]; then
+		warn "service $svc is not installed; skipping"
+		return 0
+	fi
+	target_chroot rc-update add "$svc" "$runlevel" >/dev/null ||
+		warn "could not enable $svc in $runlevel"
+}
+
+ensure_target_group() {
+	local group="$1"
+	target_chroot getent group "$group" >/dev/null 2>&1 && return 0
+	target_chroot groupadd -r "$group" 2>/dev/null || true
+}
+
+ensure_target_user() {
+	local user="$1" group="$2" home="$3" uid="${4:-}"
+	target_chroot getent passwd "$user" >/dev/null 2>&1 && return 0
+	ensure_target_group "$group"
+	target_chroot useradd -r ${uid:+-u "$uid"} -g "$group" \
+		-d "$home" -s /bin/false -c "$user" "$user" 2>/dev/null || true
+}
+
+write_fstab() {
+	log "Writing /etc/fstab"
+	{
+		printf 'UUID=%s / ext4 defaults,noatime 0 1\n' "$ROOT_UUID"
+		if [ -n "${ESP_UUID:-}" ]; then
+			printf 'UUID=%s /boot/efi vfat umask=0077 0 2\n' "$ESP_UUID"
+		fi
+		printf '/swapfile none swap defaults 0 0\n'
+	} > "$KAWORI_TARGET/etc/fstab"
+}
+
 configure_system() {
-	die "configure_system() is not implemented yet (hostname/timezone/locale/user/services)"
+	log "Mounting pseudo-filesystems for chroot"
+	mount_pseudo "$KAWORI_TARGET"
+
+	log "Re-applying Kawori branding and OpenRC defaults"
+	for pkg in kawori-branding kawori-base; do
+		target_chroot xbps-reconfigure -f "$pkg" >/dev/null ||
+			warn "could not re-run $pkg hooks"
+	done
+
+	write_fstab
+
+	log "Configuring hostname, locale, timezone and keymap"
+	printf '%s\n' "$HOSTNAME" > "$KAWORI_TARGET/etc/hostname"
+	cat > "$KAWORI_TARGET/etc/hosts" <<EOF
+127.0.0.1 localhost
+::1 localhost
+127.0.1.1 ${HOSTNAME}.localdomain ${HOSTNAME}
+EOF
+
+	if [ ! -e "$KAWORI_TARGET/usr/share/zoneinfo/$TIMEZONE" ]; then
+		die "unknown timezone: $TIMEZONE"
+	fi
+	ln -sf "/usr/share/zoneinfo/$TIMEZONE" "$KAWORI_TARGET/etc/localtime"
+
+	cat > "$KAWORI_TARGET/etc/locale.conf" <<EOF
+LANG=$LOCALE
+LC_COLLATE=C
+EOF
+
+	cat > "$KAWORI_TARGET/etc/conf.d/keymaps" <<EOF
+keymap="$KEYMAP"
+windowkeys="YES"
+extended_keymaps=""
+dumpkeys_charset=""
+fix_euro="NO"
+EOF
+	printf 'KEYMAP=%s\n' "$KEYMAP" > "$KAWORI_TARGET/etc/vconsole.conf"
+
+	if [ -f "$KAWORI_TARGET/etc/default/libc-locales" ]; then
+		sed -i "s|^#[[:space:]]*\(${LOCALE}[[:space:]].*\)$|\1|" \
+			"$KAWORI_TARGET/etc/default/libc-locales" || true
+		target_chroot xbps-reconfigure -f glibc-locales >/dev/null ||
+			warn "glibc-locales reconfigure failed"
+	fi
+
+	if [ -f /etc/resolv.conf ]; then
+		cp -L /etc/resolv.conf "$KAWORI_TARGET/etc/resolv.conf"
+	fi
+
+	target_chroot dbus-uuidgen --ensure=/etc/machine-id >/dev/null 2>&1 || true
+
+	log "Creating system accounts"
+	for group in uucp dbus bluetooth polkitd _seatd _greeter chrony; do
+		ensure_target_group "$group"
+	done
+	ensure_target_user dbus dbus /var/empty 22
+	ensure_target_user polkitd polkitd /var/lib/polkit-1
+	ensure_target_user _greeter _greeter /var/lib/_greeter
+	ensure_target_user chrony chrony /var/lib/chrony
+
+	log "Creating user $USERNAME"
+	for group in wheel audio video input network bluetooth; do
+		ensure_target_group "$group"
+	done
+	if ! target_chroot id "$USERNAME" >/dev/null 2>&1; then
+		target_chroot useradd -m \
+			-G wheel,audio,video,input,network,bluetooth \
+			-s /bin/bash -c "$USERNAME" "$USERNAME" ||
+			die "could not create user $USERNAME"
+	fi
+
+	[ -n "${USER_PASSWORD:-}" ] || die "missing user password"
+	printf '%s:%s\n' "$USERNAME" "$USER_PASSWORD" | target_chroot chpasswd ||
+		die "could not set the user password"
+
+	if [ -z "${ROOT_PASSWORD:-}" ]; then
+		target_chroot passwd -l root >/dev/null
+	else
+		printf 'root:%s\n' "$ROOT_PASSWORD" | target_chroot chpasswd ||
+			die "could not set the root password"
+	fi
+
+	mkdir -p "$KAWORI_TARGET/etc/sudoers.d"
+	printf '%%wheel ALL=(ALL:ALL) ALL\n' > "$KAWORI_TARGET/etc/sudoers.d/10-wheel"
+	chmod 440 "$KAWORI_TARGET/etc/sudoers.d/10-wheel"
+
+	log "Enabling OpenRC services"
+	enable_service udev sysinit
+	enable_service udev-trigger sysinit
+	enable_service udev-settle sysinit
+	enable_service hwclock boot
+	for svc in dbus elogind NetworkManager bluetoothd acpid cronie chronyd; do
+		enable_service "$svc" default
+	done
+	for tty in 1 2 3 4 5 6; do
+		enable_service "agetty.tty${tty}" default
+	done
+
+	log "Configuring the graphical session"
+	case "$PROFILE" in
+		plasma)
+			enable_service sddm default
+			;;
+		niri|hyprland|dwl)
+			enable_service greetd default
+			enable_service seatd default
+			mkdir -p "$KAWORI_TARGET/etc/greetd"
+			case "$PROFILE" in
+				niri) wm="niri" ;;
+				hyprland) wm="Hyprland" ;;
+				dwl) wm="dwl" ;;
+			esac
+			cat > "$KAWORI_TARGET/etc/greetd/config.toml" <<EOF
+[terminal]
+vt = 1
+
+[default_session]
+command = "tuigreet --time --remember --cmd 'kawori-session $wm'"
+user = "_greeter"
+EOF
+			;;
+		dwm)
+			enable_service lightdm default
+			mkdir -p "$KAWORI_TARGET/usr/share/xsessions"
+			mkdir -p "$KAWORI_TARGET/etc/lightdm/lightdm.conf.d"
+			cat > "$KAWORI_TARGET/usr/share/xsessions/kawori-dwm.desktop" <<'EOF'
+[Desktop Entry]
+Name=dwm (Kawori)
+Comment=dwm with D-Bus, PipeWire and WirePlumber
+Exec=kawori-session dwm
+Type=Application
+EOF
+			cat > "$KAWORI_TARGET/etc/lightdm/lightdm.conf.d/10-kawori.conf" <<'EOF'
+[Seat:*]
+user-session=kawori-dwm
+EOF
+			;;
+		*)
+			enable_service lightdm default
+			;;
+	esac
+
+	log "Removing runit leftovers from Void packages"
+	rm -rf "$KAWORI_TARGET/etc/runit" "$KAWORI_TARGET/etc/sv" "$KAWORI_TARGET/var/service"
+
+	# Keep the installer's log in the target for post-install debugging.
+	if [ -f /tmp/kawori-install.log ]; then
+		cp -f /tmp/kawori-install.log "$KAWORI_TARGET/var/log/kawori-install.log" 2>/dev/null || true
+	fi
 }
 
 install_bootloader() {
-	die "install_bootloader() is not implemented yet (GRUB UEFI/BIOS)"
+	local kver
+	kver="$(ls "$KAWORI_TARGET/usr/lib/modules" 2>/dev/null | sort -V | tail -1)"
+	[ -n "$kver" ] || die "no kernel modules found in the target"
+
+	if is_uefi && ! mountpoint -q "$KAWORI_TARGET/boot/efi"; then
+		die "ESP is not mounted at $KAWORI_TARGET/boot/efi"
+	fi
+
+	log "Generating initramfs for $kver"
+	target_chroot dracut --force --omit systemd "/boot/initramfs-$kver.img" "$kver" ||
+		die "dracut failed"
+
+	log "Installing GRUB"
+	if [ -f "$KAWORI_TARGET/etc/default/grub" ]; then
+		sed -i 's|^GRUB_DISTRIBUTOR=.*|GRUB_DISTRIBUTOR="Kawori"|' \
+			"$KAWORI_TARGET/etc/default/grub" || true
+	fi
+	if is_uefi; then
+		target_chroot grub-install --target=x86_64-efi \
+			--efi-directory=/boot/efi --bootloader-id=Kawori --recheck ||
+			die "grub-install (UEFI) failed"
+	else
+		target_chroot grub-install --target=i386-pc --recheck "$TARGET_DISK" ||
+			die "grub-install (BIOS) failed"
+	fi
+	target_chroot grub-mkconfig -o /boot/grub/grub.cfg ||
+		die "grub-mkconfig failed"
+
+	[ -f "$KAWORI_TARGET/boot/grub/grub.cfg" ] ||
+		die "GRUB config was not created"
 }

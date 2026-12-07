@@ -14,7 +14,11 @@ format may change before the first release.
   dependencies and nine desktop/WM metapackages.
 - OpenRC init scripts for udev, D-Bus, elogind, NetworkManager, BlueZ, iwd,
   lightdm, sddm, greetd, seatd, acpid, cronie and chrony.
-- Alpine-style installer skeleton with dry-run default and profile lists.
+- Alpine-style installer CLI with dry-run default and profile lists.
+- Full installer backend: GPT/ESP/ext4/swapfile, xbps target install, local
+  repo/key copy, chroot configuration, users/passwords, OpenRC services,
+  dracut and GRUB for UEFI/BIOS, plus opt-in non-free/multilib repos.
+- `kawori-src` helper for importing and building Void source templates.
 - Patched void-mklive dracut hooks for OpenRC autologin/serial/accessibility.
 - Static-XBPS build scripts, ISO wrapper and QEMU/KVM VM helpers.
 
