@@ -28,6 +28,12 @@ format may change before the first release.
 - Fix profile-menu output capture, accept lowercase timezone abbreviations, and
   add `poweroff`/`reboot`/`halt` wrappers plus ncurses/terminfo and a dracut
   install item so initramfs shutdown tools are present.
+- Fix installer passwords being silently discarded: Void's PAM-enabled
+  `chpasswd` only writes `/etc/shadow` when given a crypt method. Use
+  `chpasswd -c SHA512`, verify the resulting `$6$` hash, and fail loudly if it
+  was not stored.
+- Remove the GRUB/Syslinux background directives so the live boot menu stays a
+  plain terminal-style menu.
 - `/usr/bin/init` is a wrapper that ignores dracut/kernel argv (except OpenRC's
   `reexec` handshake), fixing "loglevel=4 is an invalid runlevel".
 - Patched void-mklive dracut hooks for OpenRC autologin/serial/accessibility.

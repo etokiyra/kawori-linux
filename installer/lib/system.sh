@@ -32,6 +32,22 @@ ensure_target_user() {
 		-d "$home" -s /bin/false -c "$user" "$user" 2>/dev/null || true
 }
 
+set_target_password() {
+	local user="$1" password="$2" hash
+	# Void builds shadow with PAM.  Its /etc/pam.d/chpasswd password stack
+	# uses pam_permit, so plain `chpasswd` returns success without touching
+	# /etc/shadow.  -c SHA512 selects shadow's direct path and is also what
+	# the live image's adduser hook uses.
+	printf '%s:%s\n' "$user" "$password" | target_chroot chpasswd -c SHA512 ||
+		die "could not set the password for $user"
+
+	hash="$(target_chroot getent shadow "$user" 2>/dev/null | cut -d: -f2)"
+	case "$hash" in
+		'$6$'*) ;;
+		*) die "password for $user was not stored in /etc/shadow" ;;
+	esac
+}
+
 write_fstab() {
 	log "Writing /etc/fstab"
 	{
@@ -142,14 +158,12 @@ EOF
 	fi
 
 	[ -n "${USER_PASSWORD:-}" ] || die "missing user password"
-	printf '%s:%s\n' "$USERNAME" "$USER_PASSWORD" | target_chroot chpasswd ||
-		die "could not set the user password"
+	set_target_password "$USERNAME" "$USER_PASSWORD"
 
 	if [ -z "${ROOT_PASSWORD:-}" ]; then
 		target_chroot passwd -l root >/dev/null
 	else
-		printf 'root:%s\n' "$ROOT_PASSWORD" | target_chroot chpasswd ||
-			die "could not set the root password"
+		set_target_password root "$ROOT_PASSWORD"
 	fi
 
 	mkdir -p "$KAWORI_TARGET/etc/sudoers.d"

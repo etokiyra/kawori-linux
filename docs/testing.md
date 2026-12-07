@@ -77,8 +77,22 @@ sudo kawori-install --profile xfce --disk /dev/vda
 Then execute against the disposable VM disk:
 
 ```sh
-sudo kawori-install --execute --profile xfce --disk /dev/vda
+sudo kawori-install --execute --disk /dev/vda
 ```
+
+Choose the desktop/WM and kernel interactively, then set the first user and
+root passwords. The installer now checks that each password hash was actually
+written. To inspect the target manually from the live session after the
+installer unmounts it:
+
+```sh
+sudo mount /dev/vda2 /mnt
+sudo chroot /mnt getent shadow <username> | cut -d: -f2 | cut -c1-3
+sudo umount /mnt
+```
+
+It must print `$6$`. A `!`, `x`, `*`, or empty field means the password was
+not stored and the display manager will reject the login.
 
 Expected:
 
