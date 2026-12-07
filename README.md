@@ -93,6 +93,9 @@ Then:
 ./scripts/build-packages.sh       # build the Kawori overlay into build/repo
 sudo ./iso/build-iso.sh           # needs root for loop mounts / mksquashfs
 ./scripts/vm/run-vm.sh            # boot the ISO in QEMU/KVM
+
+# inside the live ISO:
+sudo kawori-install --execute --profile xfce --disk /dev/vda
 ```
 
 Full details, including offline/signing notes, are in

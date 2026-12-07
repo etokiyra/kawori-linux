@@ -31,6 +31,7 @@ installer_preflight() {
 	require_cmd mountpoint
 	require_cmd chroot
 	require_cmd xbps-install
+	require_cmd xbps-query
 	require_cmd fallocate
 	require_cmd mkswap
 	require_cmd udevadm
@@ -53,6 +54,11 @@ installer_preflight() {
 
 	[ -d "${KAWORI_LIVE_REPO:-/var/db/kawori/repo}" ] ||
 		die "Kawori local repo not found at ${KAWORI_LIVE_REPO:-/var/db/kawori/repo}"
+
+	if ! xbps-query -r / -R --repository="${KAWORI_LIVE_REPO:-/var/db/kawori/repo}" \
+		-S "kawori-desktop-$PROFILE" >/dev/null 2>&1; then
+		die "profile package kawori-desktop-$PROFILE is not in the local repo (build it first)"
+	fi
 
 	# The installer still needs Void's binary packages for the desktop/base
 	# profile.  Fail before erasing the disk if the network is not up.

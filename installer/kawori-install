@@ -147,6 +147,7 @@ if [ "$EXECUTE" -eq 1 ]; then
 fi
 if [ -n "$USERNAME" ]; then
 	[[ "$USERNAME" =~ ^[a-z_][a-z0-9_-]*$ ]] || die "invalid username: $USERNAME"
+	[ "$USERNAME" != "root" ] || die "cannot use root as the first user"
 fi
 
 USER_PASSWORD=""

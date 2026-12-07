@@ -53,6 +53,28 @@ configure_system() {
 			warn "could not re-run $pkg hooks"
 	done
 
+	# Do not depend solely on INSTALL-hook ordering: apply the important
+	# defaults explicitly as well.
+	if [ -f "$KAWORI_TARGET/usr/share/kawori/os-release" ]; then
+		install -Dm644 "$KAWORI_TARGET/usr/share/kawori/os-release" \
+			"$KAWORI_TARGET/usr/lib/os-release"
+		ln -sf ../usr/lib/os-release "$KAWORI_TARGET/etc/os-release"
+		install -Dm644 "$KAWORI_TARGET/usr/share/kawori/issue" \
+			"$KAWORI_TARGET/etc/issue"
+		install -Dm644 "$KAWORI_TARGET/usr/share/kawori/motd" \
+			"$KAWORI_TARGET/etc/motd"
+	fi
+	if [ -f "$KAWORI_TARGET/usr/share/kawori/config/rc.conf" ]; then
+		install -Dm644 "$KAWORI_TARGET/usr/share/kawori/config/rc.conf" \
+			"$KAWORI_TARGET/etc/rc.conf"
+		install -Dm644 "$KAWORI_TARGET/usr/share/kawori/config/conf.d/keymaps" \
+			"$KAWORI_TARGET/etc/conf.d/keymaps"
+		install -Dm644 "$KAWORI_TARGET/usr/share/kawori/config/conf.d/hostname" \
+			"$KAWORI_TARGET/etc/conf.d/hostname"
+		install -Dm644 "$KAWORI_TARGET/usr/share/kawori/config/conf.d/hwclock" \
+			"$KAWORI_TARGET/etc/conf.d/hwclock"
+	fi
+
 	write_fstab
 
 	log "Configuring hostname, locale, timezone and keymap"
@@ -94,6 +116,10 @@ EOF
 	fi
 
 	target_chroot dbus-uuidgen --ensure=/etc/machine-id >/dev/null 2>&1 || true
+	if [ ! -s "$KAWORI_TARGET/etc/machine-id" ]; then
+		head -c 16 /dev/urandom | od -An -tx1 | tr -d ' \n' \
+			> "$KAWORI_TARGET/etc/machine-id"
+	fi
 
 	log "Creating system accounts"
 	for group in uucp dbus bluetooth polkitd _seatd _greeter chrony; do
@@ -199,6 +225,8 @@ install_bootloader() {
 	local kver
 	kver="$(ls "$KAWORI_TARGET/usr/lib/modules" 2>/dev/null | sort -V | tail -1)"
 	[ -n "$kver" ] || die "no kernel modules found in the target"
+	[ -f "$KAWORI_TARGET/boot/vmlinuz-$kver" ] ||
+		die "kernel image not found: /boot/vmlinuz-$kver"
 
 	if is_uefi && ! mountpoint -q "$KAWORI_TARGET/boot/efi"; then
 		die "ESP is not mounted at $KAWORI_TARGET/boot/efi"

@@ -44,7 +44,8 @@ log "building: $(echo "$PKGS" | tr '\n' ' ')"
 cd "$VP"
 for pkg in $PKGS; do
 	log "building package: $pkg"
-	./xbps-src pkg "$pkg"
+	# -f forces the package stage even when the builddir already exists.
+	./xbps-src -f pkg "$pkg"
 done
 
 log "collecting packages"
