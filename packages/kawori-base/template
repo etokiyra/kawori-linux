@@ -12,6 +12,7 @@ depends="
  kawori-session>=0.1.0
  bash dash coreutils findutils diffutils libgcc grep sed gawk tar gzip xz zstd
  less util-linux xbps xbps-triggers which shadow sudo procps-ng psmisc pciutils usbutils
+ ncurses ncurses-term
  iana-etc tzdata kbd iproute2 iputils iw kmod eudev
  dbus elogind polkit
  NetworkManager wpa_supplicant bluez
@@ -49,6 +50,12 @@ do_install() {
 	vinstall ${FILESDIR}/hostname 644 etc
 	vinstall ${FILESDIR}/shells 644 etc
 	vinstall ${FILESDIR}/NetworkManager/20-kawori.conf 644 etc/NetworkManager/conf.d
+	vinstall ${FILESDIR}/dracut/90-kawori.conf 644 usr/lib/dracut/dracut.conf.d
+
+	# dracut's shutdown path and common tools expect these command names.
+	vbin ${FILESDIR}/poweroff
+	vbin ${FILESDIR}/reboot
+	vbin ${FILESDIR}/halt
 
 	# Non-conflicting staging area for files owned by OpenRC.
 	vmkdir usr/share/kawori/config

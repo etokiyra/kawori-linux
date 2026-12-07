@@ -94,8 +94,8 @@ Then:
 sudo ./iso/build-iso.sh           # needs root for loop mounts / mksquashfs
 ./scripts/vm/run-vm.sh            # boot the ISO in QEMU/KVM
 
-# inside the live ISO:
-sudo kawori-install --execute --profile xfce --disk /dev/vda
+# inside the live ISO (the profile/kernel menus appear interactively):
+sudo kawori-install --execute --disk /dev/vda
 ```
 
 Full details, including offline/signing notes, are in

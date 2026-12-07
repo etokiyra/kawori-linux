@@ -33,11 +33,11 @@ section() {
 banner() {
 	printf '\n%s' "$C_CYAN"
 	cat <<'EOF'
-   __ __                 _
-  / //_/____ _ _      __ (_)____
- / ,<  / __ `/| | /| / // // __ \
-/ /| |/ /_/ / | |/ |/ // // /_/ /
-/_/ |_|\__,_/  |__/|__//_/ \____/
+ _  __       _     __        __    ___     ____     ___
+| |/ /      / \    \ \      / /   / _ \   |  _ \   |_ _|
+| ' /      / _ \    \ \ /\ / /   | | | |  | |_) |   | |
+| . \     / ___ \    \ V  V /    | |_| |  |  _ <    | |
+|_|\_\   /_/   \_\     \_/\_/      \___/   |_| \_\  |___|
 EOF
 	printf '%s\n' "$C_RESET"
 	printf '  %sKawori Linux installer%s\n' "$C_BOLD" "$C_RESET"
@@ -65,16 +65,19 @@ profile_menu() {
 	done
 	i=1
 	for name in "${names[@]}"; do
-		[ "$name" = "hyprland" ] || [ "$name" = "dwl" ] && mark="*"
-		[ "$name" != "hyprland" ] && [ "$name" != "dwl" ] && mark=" "
+		if [ "$name" = "hyprland" ] || [ "$name" = "dwl" ]; then
+			mark="*"
+		else
+			mark=" "
+		fi
 		printf '  %s%2d)%s %-10s %s%s\n' "$C_CYAN" "$i" "$C_RESET" \
-			"$name" "${descs[$((i - 1))]}" "$mark"
+			"$name" "${descs[$((i - 1))]}" "$mark" >&2
 		i=$((i + 1))
 	done
 	printf '  %s* experimental: build the overlay profile first%s\n' \
-		"$C_DIM" "$C_RESET"
+		"$C_DIM" "$C_RESET" >&2
 	while :; do
-		printf '%sChoose desktop/WM [%d]:%s ' "$C_BOLD" "$default" "$C_RESET"
+		printf '%sChoose desktop/WM [%d]:%s ' "$C_BOLD" "$default" "$C_RESET" >&2
 		read -r choice
 		[ -n "$choice" ] || choice="$default"
 		if [[ "$choice" =~ ^[0-9]+$ ]]; then

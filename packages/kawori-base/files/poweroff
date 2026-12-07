@@ -1,0 +1,3 @@
+#!/bin/sh
+# Kawori Linux: dracut and tools expect the SysV-style command names.
+exec /usr/bin/openrc-shutdown -p now

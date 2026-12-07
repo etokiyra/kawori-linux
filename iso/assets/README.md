@@ -1,13 +1,11 @@
 # Boot assets
 
-`splash.svg` is the Kawori boot splash source. `splash.png` is the 640×480
-render used by void-mklive for the Syslinux/GRUB background.
+`splash.png` is a plain 640×480 black image. void-mklive uses it as the
+Syslinux/GRUB background; Kawori does not ship the Void splash or a Kawori logo
+in the boot menu yet.
 
-Regenerate after editing the SVG:
+Regenerate with:
 
 ```sh
-rsvg-convert -w 640 -h 480 -o splash.png splash.svg
+convert -size 640x480 xc:black splash.png
 ```
-
-`iso/build-iso.sh` copies `splash.png` over mklive's `data/splash.png` in the
-disposable build tree; the Void splash is never shipped.

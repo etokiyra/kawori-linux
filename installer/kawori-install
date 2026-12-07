@@ -135,47 +135,47 @@ if [ "$EXECUTE" -eq 1 ]; then
 		section "Desktop / window manager"
 		PROFILE="$(profile_menu "$PROFILE")"
 	fi
-	if [ "$HOSTNAME_SET" -eq 0 ]; then
+	if [ "$HOSTNAME_SET" -eq 0 ] && [ "$ASSUME_YES" -eq 0 ]; then
 		HOSTNAME="$(prompt_default 'Hostname' "$HOSTNAME")"
 	fi
 	if [ "$USERNAME_SET" -eq 0 ]; then
 		USERNAME="$(prompt 'Username for the first user')"
 	fi
-	if [ "$TIMEZONE_SET" -eq 0 ]; then
-		TIMEZONE="$(prompt_default 'Timezone' "$TIMEZONE")"
+	if [ "$TIMEZONE_SET" -eq 0 ] && [ "$ASSUME_YES" -eq 0 ]; then
+		TIMEZONE="$(prompt_default 'Timezone (e.g. UTC, CET, Europe/Berlin)' "$TIMEZONE")"
 	fi
-	if [ "$LOCALE_SET" -eq 0 ]; then
+	if [ "$LOCALE_SET" -eq 0 ] && [ "$ASSUME_YES" -eq 0 ]; then
 		LOCALE="$(prompt_default 'Locale' "$LOCALE")"
 	fi
-	if [ "$KEYMAP_SET" -eq 0 ]; then
+	if [ "$KEYMAP_SET" -eq 0 ] && [ "$ASSUME_YES" -eq 0 ]; then
 		KEYMAP="$(prompt_default 'Keymap' "$KEYMAP")"
 	fi
-	if [ "$KERNEL_SET" -eq 0 ]; then
+	if [ "$KERNEL_SET" -eq 0 ] && [ "$ASSUME_YES" -eq 0 ]; then
 		section "Kernel"
 		printf '  %sstable%s  latest kernel (linux meta)\n' "$C_CYAN" "$C_RESET"
 		printf '  %slts%s     long-term support (linux-lts meta)\n' "$C_CYAN" "$C_RESET"
 		KERNEL="$(prompt_default 'Kernel' "$KERNEL")"
 	fi
-	if [ "$NONFREE_SET" -eq 0 ]; then
+	if [ "$NONFREE_SET" -eq 0 ] && [ "$ASSUME_YES" -eq 0 ]; then
 		yesno "Enable the Void non-free repository?" 1 || ENABLE_NONFREE=0
 	fi
-	if [ "$MULTILIB_SET" -eq 0 ]; then
+	if [ "$MULTILIB_SET" -eq 0 ] && [ "$ASSUME_YES" -eq 0 ]; then
 		if yesno "Enable Void multilib repositories?" 1; then
 			ENABLE_MULTILIB=1
 		else
 			ENABLE_MULTILIB=0
 		fi
 	fi
-	if [ "$AUDIO_SET" -eq 0 ] || [ "$BLUETOOTH_SET" -eq 0 ]; then
+	if [ "$ASSUME_YES" -eq 0 ] && { [ "$AUDIO_SET" -eq 0 ] || [ "$BLUETOOTH_SET" -eq 0 ]; }; then
 		section "Services"
 	fi
-	if [ "$AUDIO_SET" -eq 0 ]; then
+	if [ "$AUDIO_SET" -eq 0 ] && [ "$ASSUME_YES" -eq 0 ]; then
 		yesno "Enable PipeWire/WirePlumber for user audio?" 1 || ENABLE_AUDIO=0
 	fi
-	if [ "$BLUETOOTH_SET" -eq 0 ]; then
+	if [ "$BLUETOOTH_SET" -eq 0 ] && [ "$ASSUME_YES" -eq 0 ]; then
 		yesno "Enable the Bluetooth service?" 1 || ENABLE_BLUETOOTH=0
 	fi
-	if [ "$RECOMMENDED_SET" -eq 0 ]; then
+	if [ "$RECOMMENDED_SET" -eq 0 ] && [ "$ASSUME_YES" -eq 0 ]; then
 		section "Extras"
 		yesno "Install the recommended CLI toolkit?" 1 || INSTALL_RECOMMENDED=0
 	fi
@@ -183,7 +183,16 @@ fi
 
 [ -n "$HOSTNAME" ] || die "hostname must not be empty"
 [[ "$HOSTNAME" =~ ^[A-Za-z0-9][A-Za-z0-9.-]*$ ]] || die "invalid hostname: $HOSTNAME"
-[ -e "/usr/share/zoneinfo/$TIMEZONE" ] || die "unknown timezone: $TIMEZONE"
+if [ ! -e "/usr/share/zoneinfo/$TIMEZONE" ]; then
+	# Common abbreviations are case-insensitive in practice; CET/cet, UTC/utc.
+	TIMEZONE_UPPER="$(printf '%s' "$TIMEZONE" | tr '[:lower:]' '[:upper:]')"
+	if [ -e "/usr/share/zoneinfo/$TIMEZONE_UPPER" ]; then
+		TIMEZONE="$TIMEZONE_UPPER"
+	fi
+	unset TIMEZONE_UPPER
+fi
+[ -e "/usr/share/zoneinfo/$TIMEZONE" ] ||
+	die "unknown timezone: $TIMEZONE (try UTC, CET, Europe/Berlin)"
 case "$KERNEL" in
 	stable|lts) ;;
 	*) die "kernel must be 'stable' or 'lts'" ;;
