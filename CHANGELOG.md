@@ -19,6 +19,10 @@ format may change before the first release.
   repo/key copy, chroot configuration, users/passwords, OpenRC services,
   dracut and GRUB for UEFI/BIOS, plus opt-in non-free/multilib repos.
 - `kawori-src` helper for importing and building Void source templates.
+- `kawori-base` now depends on XBPS, so the live image actually has
+  `xbps-install`/`xbps-query` for the installer.
+- `/usr/bin/init` is a wrapper that ignores dracut/kernel argv (except OpenRC's
+  `reexec` handshake), fixing "loglevel=4 is an invalid runlevel".
 - Patched void-mklive dracut hooks for OpenRC autologin/serial/accessibility.
 - Static-XBPS build scripts, ISO wrapper and QEMU/KVM VM helpers.
 

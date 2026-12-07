@@ -31,10 +31,11 @@ checksum=98248166607003d06ecb8d323d2f2da3e29d90fad39b1ffa4799a9e3eb87205c
 conf_files="/etc/rc.conf /etc/conf.d/*"
 
 # We use openrc-init as PID 1, not SysVinit.  /sbin resolves to /usr/bin on
-# Void, so /sbin/init follows this symlink.
+# Void, so /sbin/init follows this symlink.  The tiny wrapper drops kernel/
+# dracut argv that openrc-init would otherwise treat as a runlevel.
 post_install() {
 	vmkdir usr/bin
-	ln -sf openrc-init "${DESTDIR}/usr/bin/init"
+	vinstall "${FILESDIR}/init-wrapper" 755 usr/bin init
 	# Void policy: sysctl drop-ins live in /usr/lib/sysctl.d, not /etc.
 	rm -rf "${DESTDIR}/etc/sysctl.d"
 }

@@ -11,7 +11,7 @@ depends="
  kawori-branding>=0.1.0
  kawori-session>=0.1.0
  bash dash coreutils findutils diffutils libgcc grep sed gawk tar gzip xz zstd
- less util-linux which shadow sudo procps-ng psmisc pciutils usbutils
+ less util-linux xbps xbps-triggers which shadow sudo procps-ng psmisc pciutils usbutils
  iana-etc tzdata kbd iproute2 iputils iw kmod eudev
  dbus elogind polkit
  NetworkManager wpa_supplicant bluez
