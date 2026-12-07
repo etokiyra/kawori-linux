@@ -6,6 +6,7 @@ ROOT="$(cd "$(dirname "$(readlink -f "$0")")/../.." && pwd)"
 VM_DIR="$ROOT/build/vm"
 BIOS=0
 SERIAL=0
+DISK_ONLY=0
 ISO=""
 DISK="${KAWORI_VM_DISK:-$VM_DIR/kawori.qcow2}"
 MEMORY="${KAWORI_VM_MEMORY:-4096}"
@@ -17,6 +18,7 @@ usage: run-vm.sh [options]
 
   --bios           use SeaBIOS instead of UEFI/OVMF
   --serial         attach serial console to stdio
+  --disk-only      boot the installed qcow2 instead of the ISO
   --iso PATH       ISO to boot (default: newest out/*.iso)
   --disk PATH      qcow2 disk (default: build/vm/kawori.qcow2)
   --memory MiB     default: 4096
@@ -28,6 +30,7 @@ while [ "$#" -gt 0 ]; do
 	case "$1" in
 		--bios) BIOS=1; shift ;;
 		--serial) SERIAL=1; shift ;;
+		--disk-only) DISK_ONLY=1; shift ;;
 		--iso) ISO="${2:-}"; shift 2 ;;
 		--disk) DISK="${2:-}"; shift 2 ;;
 		--memory) MEMORY="${2:-}"; shift 2 ;;
@@ -42,11 +45,13 @@ command -v qemu-system-x86_64 >/dev/null 2>&1 || {
 	exit 1
 }
 
-if [ -z "$ISO" ]; then
-	ISO="$(find "$ROOT/out" -maxdepth 1 -name '*.iso' -printf '%T@ %p\n' 2>/dev/null |
-		sort -nr | head -1 | cut -d' ' -f2-)"
+if [ "$DISK_ONLY" -eq 0 ]; then
+	if [ -z "$ISO" ]; then
+		ISO="$(find "$ROOT/out" -maxdepth 1 -name '*.iso' -printf '%T@ %p\n' 2>/dev/null |
+			sort -nr | head -1 | cut -d' ' -f2-)"
+	fi
+	[ -n "$ISO" ] && [ -f "$ISO" ] || { echo "no ISO found; build one or use --iso" >&2; exit 1; }
 fi
-[ -n "$ISO" ] && [ -f "$ISO" ] || { echo "no ISO found; build one or use --iso" >&2; exit 1; }
 
 if [ ! -f "$DISK" ]; then
 	echo "==> no disk at $DISK; creating one"
@@ -67,13 +72,17 @@ ARGS=(
 	-name Kawori
 	-rtc base=utc
 	-drive "file=$DISK,if=virtio,format=qcow2"
-	-cdrom "$ISO"
-	-boot order=d,menu=on
 	-device virtio-vga
 	-usb -device usb-tablet
 	-nic user,model=virtio-net-pci
 	-display gtk
 )
+
+if [ "$DISK_ONLY" -eq 0 ]; then
+	ARGS+=(-cdrom "$ISO" -boot order=d,menu=on)
+else
+	ARGS+=(-boot order=c,menu=on)
+fi
 
 if [ "$BIOS" -eq 0 ]; then
 	OVMF_CODE=""
@@ -112,7 +121,11 @@ else
 	ARGS+=(-serial "file:$VM_DIR/serial.log")
 fi
 
-echo "==> ISO:  $ISO"
+if [ "$DISK_ONLY" -eq 0 ]; then
+	echo "==> ISO:  $ISO"
+else
+	echo "==> booting installed disk only"
+fi
 echo "==> disk: $DISK"
 echo "==> serial log: $VM_DIR/serial.log"
 exec qemu-system-x86_64 "${ARGS[@]}"

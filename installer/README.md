@@ -96,7 +96,12 @@ carry newer Kawori packages.
 1. Create a disposable disk and boot the ISO.
 2. Run the dry run first.
 3. Run `--execute` with a throwaway password.
-4. Let it finish, remove the ISO/CD, and boot the disk.
+4. Let it finish, then boot the installed disk with:
+
+   ```sh
+   ./scripts/vm/run-vm.sh --disk-only --serial
+   ```
+
 5. Verify:
 
 ```sh

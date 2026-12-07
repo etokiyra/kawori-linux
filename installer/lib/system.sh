@@ -160,7 +160,12 @@ EOF
 	enable_service udev sysinit
 	enable_service udev-trigger sysinit
 	enable_service udev-settle sysinit
-	enable_service hwclock boot
+	if grep -q hypervisor /proc/cpuinfo 2>/dev/null; then
+		warn "VM detected: leaving hwclock disabled on the target"
+		target_chroot rc-update del hwclock boot >/dev/null 2>&1 || true
+	else
+		enable_service hwclock boot
+	fi
 	for svc in dbus elogind NetworkManager bluetoothd acpid cronie chronyd; do
 		enable_service "$svc" default
 	done

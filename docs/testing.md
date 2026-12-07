@@ -84,7 +84,8 @@ Expected:
 
 - GPT with a 512 MiB ESP and ext4 root;
 - `/var/db/kawori/repo` and `/etc/xbps.d/10-kawori.conf` on the target;
-- the internal disk boots to a graphical login after removing the ISO;
+- the internal disk boots to a graphical login with
+  `./scripts/vm/run-vm.sh --disk-only --serial`;
 - `rc-status` shows D-Bus, elogind, NetworkManager, Bluetooth and the display
   manager;
 - the user is in `wheel` and `sudo -l` works.
