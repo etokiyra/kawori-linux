@@ -32,7 +32,10 @@ start_if_missing() {
 }
 
 # PipeWire before WirePlumber; WirePlumber retries if the socket is not ready.
-start_if_missing pipewire pipewire
-start_if_missing wireplumber wireplumber
+# The installer can opt out of audio by creating /etc/kawori/no-audio.
+if [ ! -e /etc/kawori/no-audio ]; then
+	start_if_missing pipewire pipewire
+	start_if_missing wireplumber wireplumber
+fi
 
 exec "$@"

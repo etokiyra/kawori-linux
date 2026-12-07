@@ -1,12 +1,17 @@
-Welcome to Kawori Linux.
+[1;36m
+   __ __                 _
+  / //_/____ _ _      __ (_)____
+ / ,<  / __ `/| | /| / // // __ \
+/ /| |/ /_/ / | |/ |/ // // /_/ /
+/_/ |_|\__,_/  |__/|__//_/ \____/[0m
 
-Kawori is a glibc, Void-based distribution using OpenRC, XBPS,
-NetworkManager, PipeWire and BlueZ.
+[1mKawori Linux[0m — a GNU/Linux distribution built on Void Linux.
+Lean. Fast. Unapologetically yours.
 
-  rc-status                 show service status
-  rc-service <svc> status   inspect a service
-  nmcli                     manage networking
-  wpctl status              inspect audio
+[2mVoid, but better. ;)[0m
+
+  rc-status                 service status
+  nmcli                     network status
   xbps-install -S           update package index
 
-Documentation: https://github.com/etokiyra/kawori-linux/tree/main/docs
+[36mhttps://github.com/etokiyra/kawori-linux[0m

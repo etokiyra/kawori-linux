@@ -24,19 +24,26 @@ USERNAME=""
 TIMEZONE="UTC"
 LOCALE="en_US.UTF-8"
 KEYMAP="us"
+KERNEL="stable"
 ENABLE_NONFREE=1
-ENABLE_MULTILIB=0
+ENABLE_MULTILIB=1
+ENABLE_AUDIO=1
+ENABLE_BLUETOOTH=1
+INSTALL_RECOMMENDED=1
 KAWORI_SWAP_SIZE="${KAWORI_SWAP_SIZE:-4G}"
 EXECUTE=0
 ASSUME_YES=0
-PROFILE_SET=0
 HOSTNAME_SET=0
 USERNAME_SET=0
 TIMEZONE_SET=0
 LOCALE_SET=0
 KEYMAP_SET=0
+KERNEL_SET=0
 NONFREE_SET=0
 MULTILIB_SET=0
+AUDIO_SET=0
+BLUETOOTH_SET=0
+RECOMMENDED_SET=0
 
 usage() {
 	cat <<'EOF'
@@ -50,11 +57,18 @@ Usage: kawori-install [options]
   --timezone TZ      default: UTC
   --locale LOCALE    default: en_US.UTF-8
   --keymap KEYMAP    default: us
+  --kernel CHOICE    stable (default) or lts
   --swap-size SIZE   default: 4G
   --nonfree          enable the Void non-free repo (default)
   --no-nonfree       disable the Void non-free repo
-  --multilib         enable Void multilib repos
-  --no-multilib      disable multilib (default)
+  --multilib         enable Void multilib repos (default)
+  --no-multilib      disable multilib
+  --audio            enable PipeWire/WirePlumber user audio (default)
+  --no-audio         leave audio installed but disabled
+  --bluetooth        enable the Bluetooth service (default)
+  --no-bluetooth     leave Bluetooth installed but disabled
+  --recommended      install the recommended CLI toolkit (default)
+  --no-recommended   skip the recommended toolkit
   --execute          actually partition and install
   --yes              skip the interactive erase confirmation
   --dry-run          force plan mode (default)
@@ -73,18 +87,25 @@ cleanup() {
 
 while [ "$#" -gt 0 ]; do
 	case "$1" in
-		--profile) PROFILE="${2:-}"; PROFILE_SET=1; shift 2 ;;
+		--profile) PROFILE="${2:-}"; shift 2 ;;
 		--disk) TARGET_DISK="${2:-}"; shift 2 ;;
 		--hostname) HOSTNAME="${2:-}"; HOSTNAME_SET=1; shift 2 ;;
 		--user) USERNAME="${2:-}"; USERNAME_SET=1; shift 2 ;;
 		--timezone) TIMEZONE="${2:-}"; TIMEZONE_SET=1; shift 2 ;;
 		--locale) LOCALE="${2:-}"; LOCALE_SET=1; shift 2 ;;
 		--keymap) KEYMAP="${2:-}"; KEYMAP_SET=1; shift 2 ;;
+		--kernel) KERNEL="${2:-}"; KERNEL_SET=1; shift 2 ;;
 		--swap-size) KAWORI_SWAP_SIZE="${2:-}"; shift 2 ;;
 		--nonfree) ENABLE_NONFREE=1; NONFREE_SET=1; shift ;;
 		--no-nonfree) ENABLE_NONFREE=0; NONFREE_SET=1; shift ;;
 		--multilib) ENABLE_MULTILIB=1; MULTILIB_SET=1; shift ;;
 		--no-multilib) ENABLE_MULTILIB=0; MULTILIB_SET=1; shift ;;
+		--audio) ENABLE_AUDIO=1; AUDIO_SET=1; shift ;;
+		--no-audio) ENABLE_AUDIO=0; AUDIO_SET=1; shift ;;
+		--bluetooth) ENABLE_BLUETOOTH=1; BLUETOOTH_SET=1; shift ;;
+		--no-bluetooth) ENABLE_BLUETOOTH=0; BLUETOOTH_SET=1; shift ;;
+		--recommended) INSTALL_RECOMMENDED=1; RECOMMENDED_SET=1; shift ;;
+		--no-recommended) INSTALL_RECOMMENDED=0; RECOMMENDED_SET=1; shift ;;
 		--execute) EXECUTE=1; shift ;;
 		--yes) ASSUME_YES=1; shift ;;
 		--dry-run) EXECUTE=0; shift ;;
@@ -98,6 +119,8 @@ require_cmd awk
 require_cmd sed
 require_cmd readlink
 
+banner
+
 if [ ! -r "${PROFILEDIR}/${PROFILE}.list" ]; then
 	die "unknown profile '${PROFILE}'. Available: $(available_profiles)"
 fi
@@ -108,9 +131,9 @@ if [ "$EXECUTE" -eq 1 ]; then
 	trap cleanup EXIT
 	trap 'exit 130' INT TERM
 
-	if [ "$PROFILE_SET" -eq 0 ]; then
-		log "Available profiles: $(available_profiles)"
-		PROFILE="$(prompt_default 'Profile' "$PROFILE")"
+	if [ "$ASSUME_YES" -eq 0 ]; then
+		section "Desktop / window manager"
+		PROFILE="$(profile_menu "$PROFILE")"
 	fi
 	if [ "$HOSTNAME_SET" -eq 0 ]; then
 		HOSTNAME="$(prompt_default 'Hostname' "$HOSTNAME")"
@@ -127,21 +150,44 @@ if [ "$EXECUTE" -eq 1 ]; then
 	if [ "$KEYMAP_SET" -eq 0 ]; then
 		KEYMAP="$(prompt_default 'Keymap' "$KEYMAP")"
 	fi
+	if [ "$KERNEL_SET" -eq 0 ]; then
+		section "Kernel"
+		printf '  %sstable%s  latest kernel (linux meta)\n' "$C_CYAN" "$C_RESET"
+		printf '  %slts%s     long-term support (linux-lts meta)\n' "$C_CYAN" "$C_RESET"
+		KERNEL="$(prompt_default 'Kernel' "$KERNEL")"
+	fi
 	if [ "$NONFREE_SET" -eq 0 ]; then
 		yesno "Enable the Void non-free repository?" 1 || ENABLE_NONFREE=0
 	fi
 	if [ "$MULTILIB_SET" -eq 0 ]; then
-		if yesno "Enable Void multilib repositories?" 0; then
+		if yesno "Enable Void multilib repositories?" 1; then
 			ENABLE_MULTILIB=1
 		else
 			ENABLE_MULTILIB=0
 		fi
+	fi
+	if [ "$AUDIO_SET" -eq 0 ] || [ "$BLUETOOTH_SET" -eq 0 ]; then
+		section "Services"
+	fi
+	if [ "$AUDIO_SET" -eq 0 ]; then
+		yesno "Enable PipeWire/WirePlumber for user audio?" 1 || ENABLE_AUDIO=0
+	fi
+	if [ "$BLUETOOTH_SET" -eq 0 ]; then
+		yesno "Enable the Bluetooth service?" 1 || ENABLE_BLUETOOTH=0
+	fi
+	if [ "$RECOMMENDED_SET" -eq 0 ]; then
+		section "Extras"
+		yesno "Install the recommended CLI toolkit?" 1 || INSTALL_RECOMMENDED=0
 	fi
 fi
 
 [ -n "$HOSTNAME" ] || die "hostname must not be empty"
 [[ "$HOSTNAME" =~ ^[A-Za-z0-9][A-Za-z0-9.-]*$ ]] || die "invalid hostname: $HOSTNAME"
 [ -e "/usr/share/zoneinfo/$TIMEZONE" ] || die "unknown timezone: $TIMEZONE"
+case "$KERNEL" in
+	stable|lts) ;;
+	*) die "kernel must be 'stable' or 'lts'" ;;
+esac
 if [ "$EXECUTE" -eq 1 ]; then
 	[ -n "$USERNAME" ] || die "user name must not be empty"
 fi
@@ -207,7 +253,9 @@ disk_format
 disk_mount
 
 install_base
+install_kernel
 install_profile
+install_recommended
 write_target_repos
 install_repo_copy
 

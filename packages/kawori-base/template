@@ -18,7 +18,7 @@ depends="
  pipewire wireplumber wireplumber-elogind alsa-utils alsa-pipewire
  e2fsprogs dosfstools btrfs-progs xfsprogs f2fs-tools gptfdisk parted
  glibc-locales ca-certificates
- dracut linux
+ dracut
  grub efibootmgr
  openssh chrony cronie acpid
  wifi-firmware

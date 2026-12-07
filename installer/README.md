@@ -13,12 +13,12 @@ first. LUKS, LVM, RAID and btrfs are not implemented yet.
 
 ```sh
 # safe plan/dry run (default)
-kawori-install --profile xfce --disk /dev/vda
+kawori-install --disk /dev/vda
 
-# actually install
-sudo kawori-install --execute --profile xfce --disk /dev/vda
+# interactive install; the profile menu appears automatically
+sudo kawori-install --execute --disk /dev/vda
 
-# unattended erase confirmation (still prompts for user/password)
+# non-interactive defaults (still prompts for user/password)
 sudo kawori-install --execute --yes --profile plasma --disk /dev/vda
 ```
 
@@ -39,9 +39,13 @@ sudo kawori-install --execute --profile xfce --disk /dev/vda
 | `--timezone TZ` | Default `UTC` |
 | `--locale LOCALE` | Default `en_US.UTF-8` |
 | `--keymap KEYMAP` | Default `us` |
+| `--kernel stable\|lts` | Kernel meta-package; default `stable` (`linux`), `lts` uses `linux-lts` |
 | `--swap-size SIZE` | Default `4G` |
 | `--nonfree` / `--no-nonfree` | Enable/disable Void non-free repo; enabled by default |
-| `--multilib` / `--no-multilib` | Enable/disable Void multilib; disabled by default |
+| `--multilib` / `--no-multilib` | Enable/disable Void multilib; enabled by default |
+| `--audio` / `--no-audio` | Enable/disable PipeWire/WirePlumber user sessions |
+| `--bluetooth` / `--no-bluetooth` | Enable/disable the Bluetooth service |
+| `--recommended` / `--no-recommended` | Install/skip the recommended CLI toolkit |
 | `--execute` | Actually partition and install |
 | `--yes` | Skip the `ERASE <disk>` confirmation |
 | `--dry-run` | Force plan mode |
@@ -54,18 +58,25 @@ sudo kawori-install --execute --profile xfce --disk /dev/vda
    - UEFI: 512 MiB ESP + ext4 root
    - BIOS: 1 MiB BIOS boot + ext4 root
 3. Creates a 4 GiB swapfile and mounts the target at `/mnt`.
-4. Copies XBPS keys into the target and installs `kawori-base` plus the selected
-   profile from the local Kawori repo + Void mirrors.
+4. Copies XBPS keys into the target and installs `kawori-base`, the selected
+   kernel (`linux` or `linux-lts`), the profile and optional recommended tools
+   from the local Kawori repo + Void mirrors.
 5. Copies the signed Kawori repo to `/var/db/kawori/repo` in the target and
    configures it as a local repository.
 6. Chroots and configures:
    - fstab (UUIDs), hostname, hosts, timezone, locale, keymap
    - user, password, root password (empty locks root), sudo for `wheel`
-   - D-Bus, elogind, NetworkManager, Bluetooth, cron/chrony/ACPI, gettys
+   - D-Bus, elogind, NetworkManager, cron/chrony/ACPI, gettys
+   - Bluetooth and user audio according to the chosen toggles
    - LightDM/SDDM/greetd and seatd for the chosen profile
+   - dwm/Wayland sessions through `kawori-session`
 7. Re-applies Kawori branding/OpenRC defaults through the package hooks.
 8. Generates dracut initramfs and installs GRUB for UEFI or BIOS.
 9. Unmounts everything and reports completion.
+
+The recommended list lives in `profiles/recommended.list`; it contains the
+usual CLI quality-of-life packages (git, curl, ripgrep, fzf, btop, fastfetch,
+etc.) and can be skipped with `--no-recommended`.
 
 ## Repository model
 

@@ -54,9 +54,25 @@ install_base() {
 	install_pkgs kawori-base
 }
 
+install_kernel() {
+	case "$KERNEL" in
+		lts) install_pkgs linux-lts ;;
+		stable) install_pkgs linux ;;
+		*) die "unknown kernel selection: $KERNEL" ;;
+	esac
+}
+
 install_profile() {
 	local -a pkgs
 	mapfile -t pkgs < <(profile_packages "$PROFILE" | grep -v '^kawori-base$')
+	install_pkgs "${pkgs[@]}"
+}
+
+install_recommended() {
+	local -a pkgs
+	[ "${INSTALL_RECOMMENDED:-1}" -eq 1 ] || return 0
+	mapfile -t pkgs < <(sed -e 's/#.*//' -e 's/[[:space:]]//g' \
+		"${PROFILEDIR}/recommended.list" | grep -v '^$')
 	install_pkgs "${pkgs[@]}"
 }
 

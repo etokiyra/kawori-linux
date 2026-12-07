@@ -31,6 +31,9 @@ mkdir -p "$WORK" "$ROOT/out"
 cp -a "$MKLIVE_SRC" "$WORK/mklive"
 # Do not let mklive overwrite Kawori's /etc/issue and /etc/motd from its data/.
 rm -f "$WORK/mklive/data/issue" "$WORK/mklive/data/motd"
+if [ -f "$ROOT/iso/assets/splash.png" ]; then
+	cp -f "$ROOT/iso/assets/splash.png" "$WORK/mklive/data/splash.png"
+fi
 # openrc-init treats unknown kernel argv as a runlevel, so mklive's rd.*
 # arguments produce "rd.luks=0 is an invalid runlevel".  They are dracut
 # options; drop them from the live-ISO boot entries.

@@ -4,9 +4,95 @@ if [ -n "${KAWORI_COMMON_SH:-}" ]; then
 fi
 KAWORI_COMMON_SH=1
 
-log()  { printf '==> %s\n' "$*"; }
-warn() { printf 'warning: %s\n' "$*" >&2; }
-die()  { printf 'error: %s\n' "$*" >&2; exit 1; }
+C_RESET=""
+C_BOLD=""
+C_DIM=""
+C_CYAN=""
+C_GREEN=""
+C_YELLOW=""
+C_RED=""
+if [ -z "${NO_COLOR:-}" ]; then
+	C_RESET=$'\033[0m'
+	C_BOLD=$'\033[1m'
+	C_DIM=$'\033[2m'
+	C_CYAN=$'\033[1;36m'
+	C_GREEN=$'\033[1;32m'
+	C_YELLOW=$'\033[1;33m'
+	C_RED=$'\033[1;31m'
+fi
+
+log()  { printf '%s==>%s %s\n' "$C_CYAN" "$C_RESET" "$*"; }
+warn() { printf '%swarning:%s %s\n' "$C_YELLOW" "$C_RESET" "$*" >&2; }
+die()  { printf '%serror:%s %s\n' "$C_RED" "$C_RESET" "$*" >&2; exit 1; }
+
+section() {
+	printf '\n%s── %s %s──%s\n' "$C_BOLD" "$*" \
+		"$(printf '─%.0s' $(seq 1 $((48 > ${#1} ? 48 - ${#1} : 2))))" "$C_RESET"
+}
+
+banner() {
+	printf '\n%s' "$C_CYAN"
+	cat <<'EOF'
+   __ __                 _
+  / //_/____ _ _      __ (_)____
+ / ,<  / __ `/| | /| / // // __ \
+/ /| |/ /_/ / | |/ |/ // // /_/ /
+/_/ |_|\__,_/  |__/|__//_/ \____/
+EOF
+	printf '%s\n' "$C_RESET"
+	printf '  %sKawori Linux installer%s\n' "$C_BOLD" "$C_RESET"
+	printf '  %sGNU/Linux · Void-based · OpenRC%s\n\n' "$C_DIM" "$C_RESET"
+}
+
+profile_menu() {
+	local current="${1:-xfce}" default=1 i=1 choice
+	local names=(xfce plasma cinnamon mate lxqt niri hyprland dwm dwl)
+	local descs=(
+		"XFCE 4.20 — light X11 desktop (recommended)"
+		"KDE Plasma 6 — full Wayland/X11 desktop"
+		"Cinnamon — modern GTK desktop"
+		"MATE — classic GTK desktop"
+		"LXQt — lightweight Qt desktop"
+		"niri — scrollable Wayland compositor"
+		"Hyprland — dynamic Wayland compositor (experimental)"
+		"dwm — minimal X11 WM, manual config"
+		"dwl — minimal Wayland WM (experimental)"
+	)
+	for i in "${!names[@]}"; do
+		if [ "${names[$i]}" = "$current" ]; then
+			default=$((i + 1))
+		fi
+	done
+	i=1
+	for name in "${names[@]}"; do
+		[ "$name" = "hyprland" ] || [ "$name" = "dwl" ] && mark="*"
+		[ "$name" != "hyprland" ] && [ "$name" != "dwl" ] && mark=" "
+		printf '  %s%2d)%s %-10s %s%s\n' "$C_CYAN" "$i" "$C_RESET" \
+			"$name" "${descs[$((i - 1))]}" "$mark"
+		i=$((i + 1))
+	done
+	printf '  %s* experimental: build the overlay profile first%s\n' \
+		"$C_DIM" "$C_RESET"
+	while :; do
+		printf '%sChoose desktop/WM [%d]:%s ' "$C_BOLD" "$default" "$C_RESET"
+		read -r choice
+		[ -n "$choice" ] || choice="$default"
+		if [[ "$choice" =~ ^[0-9]+$ ]]; then
+			if [ "$choice" -ge 1 ] && [ "$choice" -le "${#names[@]}" ]; then
+				printf '%s' "${names[$((choice - 1))]}"
+				return 0
+			fi
+		else
+			for name in "${names[@]}"; do
+				if [ "$choice" = "$name" ]; then
+					printf '%s' "$name"
+					return 0
+				fi
+			done
+		fi
+		warn "enter a number from 1 to ${#names[@]} or a profile name"
+	done
+}
 
 require_cmd() {
 	command -v "$1" >/dev/null 2>&1 || die "missing command: $1"
@@ -15,7 +101,7 @@ require_cmd() {
 prompt() {
 	local text answer
 	text="$1"
-	printf '%s: ' "$text" >&2
+	printf '%s%s%s: ' "$C_BOLD" "$text" "$C_RESET" >&2
 	read -r answer
 	printf '%s' "$answer"
 }
@@ -24,7 +110,8 @@ prompt_default() {
 	local text default answer
 	text="$1"
 	default="$2"
-	printf '%s [%s]: ' "$text" "$default" >&2
+	printf '%s%s%s [%s%s%s]: ' "$C_BOLD" "$text" "$C_RESET" \
+		"$C_CYAN" "$default" "$C_RESET" >&2
 	read -r answer
 	printf '%s' "${answer:-$default}"
 }
@@ -49,9 +136,11 @@ yesno() {
 	text="$1"
 	default="${2:-1}"
 	if [ "$default" -eq 1 ]; then
-		printf '%s [Y/n]: ' "$text" >&2
+		printf '%s%s%s [%sY%s/n]: ' "$C_BOLD" "$text" "$C_RESET" \
+			"$C_GREEN" "$C_RESET" >&2
 	else
-		printf '%s [y/N]: ' "$text" >&2
+		printf '%s%s%s [%sy%s/N]: ' "$C_BOLD" "$text" "$C_RESET" \
+			"$C_GREEN" "$C_RESET" >&2
 	fi
 	read -r answer
 	case "$answer" in
@@ -134,22 +223,34 @@ umount_pseudo() {
 }
 
 print_plan() {
-	log "Kawori installation plan"
-	printf '  disk:      %s (%s)\n' "$TARGET_DISK" "$(lsblk -dno SIZE "$TARGET_DISK")"
-	printf '  firmware:  %s\n' "$(is_uefi && echo UEFI || echo BIOS)"
-	printf '  profile:   %s\n' "$PROFILE"
-	printf '  hostname:  %s\n' "$HOSTNAME"
-	printf '  user:      %s\n' "${USERNAME:-<prompted at install time>}"
-	printf '  timezone:  %s\n' "$TIMEZONE"
-	printf '  locale:    %s\n' "$LOCALE"
-	printf '  keymap:    %s\n' "$KEYMAP"
-	printf '  non-free:  %s\n' "$( [ "$ENABLE_NONFREE" -eq 1 ] && echo yes || echo no )"
-	printf '  multilib:  %s\n' "$( [ "$ENABLE_MULTILIB" -eq 1 ] && echo yes || echo no )"
-	printf '  target:    %s\n' "$KAWORI_TARGET"
+	section "Installation plan"
+	printf '  %-10s %s (%s)\n' "disk:" "$TARGET_DISK" "$(lsblk -dno SIZE "$TARGET_DISK")"
+	printf '  %-10s %s\n' "firmware:" "$(is_uefi && echo UEFI || echo BIOS)"
+	printf '  %-10s %s\n' "kernel:" "$KERNEL"
+	printf '  %-10s %s\n' "profile:" "$PROFILE"
+	printf '  %-10s %s\n' "hostname:" "$HOSTNAME"
+	printf '  %-10s %s\n' "user:" "${USERNAME:-<prompted at install time>}"
+	printf '  %-10s %s\n' "timezone:" "$TIMEZONE"
+	printf '  %-10s %s\n' "locale:" "$LOCALE"
+	printf '  %-10s %s\n' "keymap:" "$KEYMAP"
+	printf '  %-10s %s\n' "non-free:" "$( [ "$ENABLE_NONFREE" -eq 1 ] && echo yes || echo no )"
+	printf '  %-10s %s\n' "multilib:" "$( [ "$ENABLE_MULTILIB" -eq 1 ] && echo yes || echo no )"
+	printf '  %-10s %s\n' "audio:" "$( [ "$ENABLE_AUDIO" -eq 1 ] && echo yes || echo no )"
+	printf '  %-10s %s\n' "bluetooth:" "$( [ "$ENABLE_BLUETOOTH" -eq 1 ] && echo yes || echo no )"
+	printf '  %-10s %s\n' "recommended:" "$( [ "$INSTALL_RECOMMENDED" -eq 1 ] && echo yes || echo no )"
+	printf '  %-10s %s\n' "target:" "$KAWORI_TARGET"
 	plan_disk "$TARGET_DISK"
 }
 
 print_packages() {
-	log "Packages to install (from profiles/common.list + profiles/${PROFILE}.list)"
-	profile_packages "$PROFILE" | sed 's/^/  /'
+	section "Packages"
+	printf '  %sKernel:%s %s\n' "$C_DIM" "$C_RESET" \
+		"$( [ "$KERNEL" = "lts" ] && echo "linux-lts (LTS)" || echo "linux (stable)" )"
+	printf '  %sProfile:%s %s\n' "$C_DIM" "$C_RESET" "$PROFILE"
+	profile_packages "$PROFILE" | sed 's/^/    /'
+	if [ "$INSTALL_RECOMMENDED" -eq 1 ]; then
+		printf '  %sRecommended CLI extras:%s\n' "$C_DIM" "$C_RESET"
+		sed -e 's/#.*//' -e 's/[[:space:]]//g' "${PROFILEDIR}/recommended.list" |
+			grep -v '^$' | sed 's/^/    /'
+	fi
 }

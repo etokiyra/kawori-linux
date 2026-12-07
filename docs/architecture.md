@@ -207,7 +207,11 @@ meta. VMs generally do not need it.
 - profiles live in `installer/profiles/*.list`;
 - v1 layout: GPT, 512 MiB ESP (UEFI) or 1 MiB BIOS boot, ext4 root, swapfile;
 - it installs from the ISO's signed Kawori repo plus Void mirrors, with
-  non-free enabled by default and multilib opt-in;
+  non-free and multilib enabled by default;
+- the user picks the desktop/WM from a menu, the stable or LTS kernel, and
+  whether audio/Bluetooth are enabled;
+- an optional recommended CLI toolkit is installed from
+  `installer/profiles/recommended.list`;
 - it copies the Kawori repo and public key into the target, configures
   `/etc/xbps.d/10-kawori.conf`, users/passwords, OpenRC services, initramfs and
   GRUB;

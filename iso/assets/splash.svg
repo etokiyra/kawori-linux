@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="480" viewBox="0 0 640 480">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#070b16"/>
+      <stop offset="0.55" stop-color="#0d1b2e"/>
+      <stop offset="1" stop-color="#17324d"/>
+    </linearGradient>
+    <linearGradient id="ring" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#4fd1c5"/>
+      <stop offset="1" stop-color="#63b3ed"/>
+    </linearGradient>
+    <linearGradient id="mark" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f6ad55"/>
+      <stop offset="1" stop-color="#f6e05e"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="640" height="480" fill="url(#bg)"/>
+  <circle cx="320" cy="205" r="104" fill="none" stroke="url(#ring)" stroke-width="5" opacity="0.9"/>
+  <circle cx="320" cy="205" r="88" fill="#0a1322" opacity="0.55"/>
+
+  <!-- Stylised K -->
+  <path d="M286 152 L286 258" stroke="url(#mark)" stroke-width="16" stroke-linecap="round"/>
+  <path d="M286 205 L354 152" stroke="url(#mark)" stroke-width="16" stroke-linecap="round"/>
+  <path d="M286 205 L354 258" stroke="url(#mark)" stroke-width="16" stroke-linecap="round"/>
+
+  <text x="320" y="350" text-anchor="middle" fill="#e6edf3"
+        font-family="DejaVu Sans, sans-serif" font-size="54" font-weight="700"
+        letter-spacing="8">KAWORI</text>
+  <text x="320" y="382" text-anchor="middle" fill="#4fd1c5"
+        font-family="DejaVu Sans, sans-serif" font-size="17" font-weight="600"
+        letter-spacing="4">GNU/LINUX · VOID-BASED · OPENRC</text>
+  <text x="320" y="424" text-anchor="middle" fill="#8fa3bf"
+        font-family="DejaVu Sans, sans-serif" font-size="15"
+        letter-spacing="2">lean. fast. unapologetically yours.</text>
+</svg>

@@ -166,9 +166,27 @@ EOF
 	else
 		enable_service hwclock boot
 	fi
-	for svc in dbus elogind NetworkManager bluetoothd acpid cronie chronyd; do
+	for svc in dbus elogind NetworkManager acpid cronie chronyd; do
 		enable_service "$svc" default
 	done
+	if [ "${ENABLE_BLUETOOTH:-1}" -eq 1 ]; then
+		enable_service bluetoothd default
+	else
+		warn "Bluetooth is installed but its service is disabled"
+	fi
+
+	# Audio is a user-session service.  The marker is consumed by
+	# kawori-session, and removing the autostart links covers desktops that
+	# would otherwise launch PipeWire through XDG autostart.
+	if [ "${ENABLE_AUDIO:-1}" -eq 1 ]; then
+		rm -f "$KAWORI_TARGET/etc/kawori/no-audio"
+	else
+		mkdir -p "$KAWORI_TARGET/etc/kawori"
+		: > "$KAWORI_TARGET/etc/kawori/no-audio"
+		rm -f "$KAWORI_TARGET/etc/xdg/autostart/pipewire.desktop" \
+			"$KAWORI_TARGET/etc/xdg/autostart/wireplumber.desktop"
+		warn "PipeWire is installed but disabled for user sessions"
+	fi
 	for tty in 1 2 3 4 5 6; do
 		enable_service "agetty.tty${tty}" default
 	done

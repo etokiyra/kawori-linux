@@ -21,6 +21,9 @@ format may change before the first release.
 - `kawori-src` helper for importing and building Void source templates.
 - `kawori-base` now depends on XBPS, so the live image actually has
   `xbps-install`/`xbps-query` for the installer.
+- Installer now offers a desktop/WM menu, stable or LTS kernel, audio and
+  Bluetooth toggles, multilib by default, and a recommended CLI toolkit.
+- Kawori boot splash, colored installer UI, and a rewritten live motd.
 - `/usr/bin/init` is a wrapper that ignores dracut/kernel argv (except OpenRC's
   `reexec` handshake), fixing "loglevel=4 is an invalid runlevel".
 - Patched void-mklive dracut hooks for OpenRC autologin/serial/accessibility.

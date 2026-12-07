@@ -37,6 +37,7 @@
 - [x] xbps bootstrap into the target, chroot configuration, initramfs, GRUB.
 - [x] User, hostname, timezone, locale, keymap.
 - [x] Profile package installation and display-manager/session wiring.
+- [x] Stable/LTS kernel choice, audio/Bluetooth toggles and recommended CLI set.
 - [x] Optional non-free/multilib repos; local Kawori repo copied to target.
 - [ ] Validate a full `--execute` install in QEMU.
 - [ ] Optional LUKS (next), then LVM/btrfs.
