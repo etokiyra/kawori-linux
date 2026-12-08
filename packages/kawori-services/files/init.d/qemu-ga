@@ -1,0 +1,10 @@
+#!/sbin/openrc-run
+# Kawori Linux: QEMU guest agent.
+
+description="QEMU guest agent"
+supervisor=supervise-daemon
+command=/usr/bin/qemu-ga
+
+depend() {
+	need localmount
+}

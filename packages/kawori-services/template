@@ -4,9 +4,9 @@
 # the daemon packages are pulled by kawori-base or the desktop metapackages.
 pkgname=kawori-services
 version=0.1.0
-revision=2
+revision=3
 depends="openrc>=0.64.4"
-short_desc="Kawori OpenRC service scripts (udev, dbus, NM, BlueZ, DMs)"
+short_desc="Kawori OpenRC service scripts (core, desktop and common optional)"
 maintainer="Kawori Linux <etokiyra@users.noreply.github.com>"
 license="GPL-2.0-or-later"
 homepage="https://github.com/etokiyra/kawori-linux"
@@ -15,8 +15,10 @@ conf_files="/etc/conf.d/*"
 do_install() {
 	# xbps-src runs templates with globbing disabled; list files explicitly.
 	for f in \
-		NetworkManager acpid bluetoothd chronyd cronie dbus elogind \
-		greetd iwd lightdm sddm seatd sshd udev udev-settle udev-trigger; do
+		NetworkManager acpid avahi-daemon bluetoothd chronyd cronie cupsd \
+		dbus dmeventd elogind fancontrol greetd iwd lightdm polkitd \
+		qemu-ga rsyncd sddm seatd smartd spice-vdagentd sshd udev \
+		udev-settle udev-trigger uuidd; do
 		vinstall "${FILESDIR}/init.d/$f" 755 etc/init.d
 	done
 	for f in \

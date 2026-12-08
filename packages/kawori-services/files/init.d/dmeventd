@@ -1,0 +1,12 @@
+#!/sbin/openrc-run
+# Kawori Linux: device-mapper event daemon.
+
+description="device-mapper event daemon"
+supervisor=supervise-daemon
+command=/usr/bin/dmeventd
+command_args="-f"
+
+depend() {
+	need localmount
+	after lvm
+}

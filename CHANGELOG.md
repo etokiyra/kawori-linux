@@ -43,6 +43,12 @@ format may change before the first release.
   available, and clear stale OVMF variables when a test disk is recreated.
 - `kawori-services` now ships an OpenRC `sshd` service, so SSH can be enabled
   in the installed system and in the live image.
+- Added OpenRC units and a documented service matrix for `polkitd`, `smartd`,
+  `rsyncd`, `fancontrol`, `dmeventd`, `uuidd`, `cupsd`, `avahi-daemon`,
+  `spice-vdagentd` and `qemu-ga`; none of the optional units are enabled by
+  default.
+- VM installs now install `spice-vdagent` and enable `spice-vdagentd`
+  automatically; SSH remains opt-in.
 
 ### Verified
 

@@ -1,0 +1,19 @@
+#!/sbin/openrc-run
+# Kawori Linux: rsync daemon.
+
+description="rsync daemon"
+supervisor=supervise-daemon
+command=/usr/bin/rsync
+command_args="--daemon --no-detach"
+
+depend() {
+	need localmount
+	use net
+}
+
+start_pre() {
+	if [ ! -r /etc/rsyncd.conf ]; then
+		eerror "missing /etc/rsyncd.conf"
+		return 1
+	fi
+}

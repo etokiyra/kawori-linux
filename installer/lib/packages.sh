@@ -76,6 +76,11 @@ install_recommended() {
 	install_pkgs "${pkgs[@]}"
 }
 
+install_vm_guest() {
+	[ "${ENABLE_VM_GUEST:-0}" -eq 1 ] || return 0
+	install_pkgs spice-vdagent
+}
+
 write_target_repos() {
 	local conf="$KAWORI_TARGET/etc/xbps.d/10-kawori.conf"
 	{

@@ -46,6 +46,7 @@ sudo kawori-install --execute --profile xfce --disk /dev/vda
 | `--audio` / `--no-audio` | Enable/disable PipeWire/WirePlumber user sessions |
 | `--bluetooth` / `--no-bluetooth` | Enable/disable the Bluetooth service |
 | `--recommended` / `--no-recommended` | Install/skip the recommended CLI toolkit |
+| `--vm-guest` / `--no-vm-guest` | Install `spice-vdagent` and enable `spice-vdagentd`; auto-detected in VMs |
 | `--execute` | Actually partition and install |
 | `--yes` | Skip the `ERASE <disk>` confirmation |
 | `--dry-run` | Force plan mode |
@@ -60,7 +61,8 @@ sudo kawori-install --execute --profile xfce --disk /dev/vda
 3. Creates a 4 GiB swapfile and mounts the target at `/mnt`.
 4. Copies XBPS keys into the target and installs `kawori-base`, the selected
    kernel (`linux` or `linux-lts`), the profile and optional recommended tools
-   from the local Kawori repo + Void mirrors.
+   from the local Kawori repo + Void mirrors. VM installs also get
+   `spice-vdagent` for host/guest clipboard integration.
 5. Copies the signed Kawori repo to `/var/db/kawori/repo` in the target and
    configures it as a local repository.
 6. Chroots and configures:
@@ -68,6 +70,7 @@ sudo kawori-install --execute --profile xfce --disk /dev/vda
    - user, password, root password (empty locks root), sudo for `wheel`
    - D-Bus, elogind, NetworkManager, cron/chrony/ACPI, gettys
    - Bluetooth and user audio according to the chosen toggles
+   - `spice-vdagentd` when the installer detects a VM
    - LightDM/SDDM/greetd and seatd for the chosen profile
    - dwm/Wayland sessions through `kawori-session`
 7. Re-applies Kawori branding/OpenRC defaults through the package hooks.

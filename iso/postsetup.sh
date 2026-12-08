@@ -101,6 +101,9 @@ enable_service udev-trigger sysinit
 for svc in dbus elogind NetworkManager bluetoothd acpid cronie chronyd; do
 	enable_service "$svc" default
 done
+if [ -e "$ROOTFS/usr/bin/spice-vdagentd" ]; then
+	enable_service spice-vdagentd default
+fi
 for tty in 1 2 3 4 5 6; do
 	enable_service "agetty.tty${tty}" default
 done
@@ -111,6 +114,19 @@ done
 log "disabling hwclock for the live image"
 "${CHROOT_ENV[@]}" chroot "$ROOTFS" rc-update del hwclock boot >/dev/null 2>&1 ||
 	log "hwclock was not in the boot runlevel"
+
+log "checking OpenRC service coverage"
+for svc in "$ROOTFS"/etc/sv/*; do
+	[ -d "$svc" ] || continue
+	name="${svc##*/}"
+	case "$name" in
+		alsa|udevd|wpa_supplicant|iptables|ip6tables)
+			continue
+			;;
+	esac
+	[ -e "$ROOTFS/etc/init.d/$name" ] ||
+		log "warning: no OpenRC unit for service $name"
+done
 
 log "removing leftover runit dirs again (package post-install may recreate them)"
 rm -rf "$ROOTFS/etc/runit" "$ROOTFS/etc/sv" "$ROOTFS/var/service"

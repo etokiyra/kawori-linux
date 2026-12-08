@@ -189,6 +189,10 @@ EOF
 		warn "Bluetooth is installed but its service is disabled"
 	fi
 
+	if [ "${ENABLE_VM_GUEST:-0}" -eq 1 ]; then
+		enable_service spice-vdagentd default
+	fi
+
 	# Audio is a user-session service.  The marker is consumed by
 	# kawori-session, and removing the autostart links covers desktops that
 	# would otherwise launch PipeWire through XDG autostart.
@@ -249,6 +253,8 @@ EOF
 			;;
 	esac
 
+	check_service_coverage
+
 	log "Removing runit leftovers from Void packages"
 	rm -rf "$KAWORI_TARGET/etc/runit" "$KAWORI_TARGET/etc/sv" "$KAWORI_TARGET/var/service"
 
@@ -256,6 +262,21 @@ EOF
 	if [ -f /tmp/kawori-install.log ]; then
 		cp -f /tmp/kawori-install.log "$KAWORI_TARGET/var/log/kawori-install.log" 2>/dev/null || true
 	fi
+}
+
+check_service_coverage() {
+	local svc name
+	for svc in "$KAWORI_TARGET"/etc/sv/*; do
+		[ -d "$svc" ] || continue
+		name="${svc##*/}"
+		case "$name" in
+			alsa|udevd|wpa_supplicant|iptables|ip6tables)
+				continue
+				;;
+		esac
+		[ -e "$KAWORI_TARGET/etc/init.d/$name" ] ||
+			warn "no OpenRC unit for service $name"
+	done
 }
 
 install_bootloader() {

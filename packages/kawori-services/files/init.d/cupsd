@@ -1,0 +1,20 @@
+#!/sbin/openrc-run
+# Kawori Linux: CUPS printing daemon.
+
+description="CUPS printing daemon"
+supervisor=supervise-daemon
+command=/usr/bin/cupsd
+command_args="-f"
+
+depend() {
+	need localmount
+	use dbus
+	after avahi-daemon
+}
+
+start_pre() {
+	checkpath -q -d -m 0755 -o root:root /var/cache/cups
+	checkpath -q -d -m 0750 -o cups:lp /var/cache/cups/rss
+	checkpath -q -d -m 0755 -o root:lp /run/cups
+	checkpath -q -d -m 0511 -o daemon:sys /run/cups/certs
+}

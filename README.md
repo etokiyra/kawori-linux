@@ -118,6 +118,7 @@ See [`docs/roadmap.md`](docs/roadmap.md) for the detailed roadmap.
 - [`docs/architecture.md`](docs/architecture.md) — design and layers
 - [`docs/build.md`](docs/build.md) — building from source
 - [`docs/packaging.md`](docs/packaging.md) — Kawori overlay and `kawori-src`
+- [`docs/services.md`](docs/services.md) — supported OpenRC services
 - [`docs/testing.md`](docs/testing.md) — VM and installed-system test plans
 - [`docs/upstream-assets.md`](docs/upstream-assets.md) — pinned upstream sources
 - [`installer/README.md`](installer/README.md) — installer options and behavior

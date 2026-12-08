@@ -91,7 +91,9 @@ the guest:
   Override the host directory with `--share DIR`.
 
 - **QEMU clipboard:** when qemu-vdagent is available, the GTK clipboard channel
-  is enabled automatically. Install and start the guest agent:
+  is enabled automatically. VM installs get `spice-vdagent` and
+  `spice-vdagentd` automatically from the installer. On an existing VM or the
+  live image, install and start it manually:
   ```sh
   sudo xbps-install -S spice-vdagent
   sudo rc-update add spice-vdagentd default

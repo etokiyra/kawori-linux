@@ -30,6 +30,7 @@ ENABLE_MULTILIB=1
 ENABLE_AUDIO=1
 ENABLE_BLUETOOTH=1
 INSTALL_RECOMMENDED=1
+ENABLE_VM_GUEST=0
 KAWORI_SWAP_SIZE="${KAWORI_SWAP_SIZE:-4G}"
 EXECUTE=0
 ASSUME_YES=0
@@ -44,6 +45,7 @@ MULTILIB_SET=0
 AUDIO_SET=0
 BLUETOOTH_SET=0
 RECOMMENDED_SET=0
+VM_GUEST_SET=0
 
 usage() {
 	cat <<'EOF'
@@ -69,6 +71,8 @@ Usage: kawori-install [options]
   --no-bluetooth     leave Bluetooth installed but disabled
   --recommended      install the recommended CLI toolkit (default)
   --no-recommended   skip the recommended toolkit
+  --vm-guest         install VM guest integration (spice-vdagent)
+  --no-vm-guest      skip VM guest integration
   --execute          actually partition and install
   --yes              skip the interactive erase confirmation
   --dry-run          force plan mode (default)
@@ -106,6 +110,8 @@ while [ "$#" -gt 0 ]; do
 		--no-bluetooth) ENABLE_BLUETOOTH=0; BLUETOOTH_SET=1; shift ;;
 		--recommended) INSTALL_RECOMMENDED=1; RECOMMENDED_SET=1; shift ;;
 		--no-recommended) INSTALL_RECOMMENDED=0; RECOMMENDED_SET=1; shift ;;
+		--vm-guest) ENABLE_VM_GUEST=1; VM_GUEST_SET=1; shift ;;
+		--no-vm-guest) ENABLE_VM_GUEST=0; VM_GUEST_SET=1; shift ;;
 		--execute) EXECUTE=1; shift ;;
 		--yes) ASSUME_YES=1; shift ;;
 		--dry-run) EXECUTE=0; shift ;;
@@ -118,6 +124,14 @@ require_cmd lsblk
 require_cmd awk
 require_cmd sed
 require_cmd readlink
+
+if [ "$VM_GUEST_SET" -eq 0 ]; then
+	if grep -q hypervisor /proc/cpuinfo 2>/dev/null ||
+		grep -qiE 'qemu|kvm|vmware|virtualbox|hyper-v|bochs' \
+			/sys/class/dmi/id/sys_vendor 2>/dev/null; then
+		ENABLE_VM_GUEST=1
+	fi
+fi
 
 banner
 
@@ -265,6 +279,7 @@ install_base
 install_kernel
 install_profile
 install_recommended
+install_vm_guest
 write_target_repos
 install_repo_copy
 

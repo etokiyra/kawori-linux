@@ -86,9 +86,9 @@ if [ "${KAWORI_KEEP_BUILD:-0}" = "1" ]; then
 	KEEP=(-K)
 fi
 
-PACKAGES=()
+PACKAGES=(-p spice-vdagent)
 if [ -n "${KAWORI_LIVE_PROFILE:-}" ]; then
-	PACKAGES=(-p "kawori-desktop-${KAWORI_LIVE_PROFILE}")
+	PACKAGES+=(-p "kawori-desktop-${KAWORI_LIVE_PROFILE}")
 fi
 
 cd "$WORK/mklive"

@@ -241,6 +241,7 @@ print_plan() {
 	printf '  %-10s %s\n' "audio:" "$( [ "$ENABLE_AUDIO" -eq 1 ] && echo yes || echo no )"
 	printf '  %-10s %s\n' "bluetooth:" "$( [ "$ENABLE_BLUETOOTH" -eq 1 ] && echo yes || echo no )"
 	printf '  %-10s %s\n' "recommended:" "$( [ "$INSTALL_RECOMMENDED" -eq 1 ] && echo yes || echo no )"
+	printf '  %-10s %s\n' "vm guest:" "$( [ "$ENABLE_VM_GUEST" -eq 1 ] && echo yes || echo no )"
 	printf '  %-10s %s\n' "target:" "$KAWORI_TARGET"
 	plan_disk "$TARGET_DISK"
 }
@@ -255,5 +256,8 @@ print_packages() {
 		printf '  %sRecommended CLI extras:%s\n' "$C_DIM" "$C_RESET"
 		sed -e 's/#.*//' -e 's/[[:space:]]//g' "${PROFILEDIR}/recommended.list" |
 			grep -v '^$' | sed 's/^/    /'
+	fi
+	if [ "$ENABLE_VM_GUEST" -eq 1 ]; then
+		printf '  %sVM guest:%s spice-vdagent\n' "$C_DIM" "$C_RESET"
 	fi
 }

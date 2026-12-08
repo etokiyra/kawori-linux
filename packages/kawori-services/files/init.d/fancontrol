@@ -1,0 +1,19 @@
+#!/sbin/openrc-run
+# Kawori Linux: fan speed controller.
+
+description="fan speed controller"
+supervisor=supervise-daemon
+command=/usr/bin/fancontrol
+command_args="/etc/fancontrol"
+
+depend() {
+	need localmount
+	after modules
+}
+
+start_pre() {
+	if [ ! -r /etc/fancontrol ]; then
+		eerror "missing /etc/fancontrol; run pwmconfig first"
+		return 1
+	fi
+}
