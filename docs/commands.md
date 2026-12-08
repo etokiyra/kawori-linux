@@ -384,6 +384,19 @@ sudo rc-service greetd restart
 
 Then use `Ctrl+Alt+F2` for greetd. `Ctrl+Alt+F1` is the recovery getty.
 
+## Fix dwl backend error
+
+If dwl prints:
+
+```text
+Could not connect to remote display: No such file or directory
+couldn't create backend
+```
+
+then `WAYLAND_DISPLAY` is set in dwl's environment, so wlroots is trying to use
+the nested Wayland backend instead of DRM. Update `kawori-rice` (the fixed
+wrapper unsets it for dwl) or remove the variable from `/usr/bin/kawori-dwl`.
+
 ## Common mistakes
 
 - Running `run-vm.sh` after installation without `--disk-only` boots the ISO
