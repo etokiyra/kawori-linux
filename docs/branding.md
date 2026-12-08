@@ -55,4 +55,12 @@ The primary mark is also installed as:
 - Do not recolor the three arms arbitrarily; the Hanami distribution is part of
   the identity.
 
+## Terminal art
+
+`design/ascii/` contains the mark rendered with Unicode half blocks at three
+sizes, in 24-bit ANSI and in the terminal's default color. `motd-preview.png`
+shows the small 22x10 mark beside the login text.
+
+The branding package does not install the ASCII art yet.
+
 The branding package is CC0-1.0.
