@@ -47,8 +47,8 @@ apply_file usr/share/kawori/config/conf.d/hwclock etc/conf.d/hwclock 644
 log "adding the live login and installer notes"
 cat >> "$ROOTFS/etc/issue" <<'EOF'
 
-Log in as: root
-Password:  kawori
+Username: root
+Password: kawori
 EOF
 {
 	echo

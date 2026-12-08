@@ -52,7 +52,7 @@ Check, in order:
 7. `bluetoothd` starts (may report no adapter in a VM).
 8. An `agetty` getty appears on tty1 and on `ttyS0` when serial is enabled.
    The pre-login screen shows "Welcome to Kawori Linux!", the block logo, and
-   "Log in as: root / Password: kawori".
+   "Username: root / Password: kawori".
 9. Log in as `root` with password `kawori`. The motd welcomes you, points at
    `https://kaworilinux.org`, and says to run `kawori-install`. It must not
    repeat the logo or auto-start the installer.
