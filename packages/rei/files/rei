@@ -136,7 +136,7 @@ ensure_src_dir() {
 
 	mkdir -p "$(dirname "$dir")" || die "could not create $(dirname "$dir")"
 	log "Cloning void-packages"
-	git clone --depth=1 https://github.com/void-linux/void-packages.git "$dir" ||
+	git clone --depth=1 https://github.com/void-linux/void-packages.git "$dir" >&2 ||
 		die "could not clone void-packages"
 	printf '%s' "$dir"
 }
@@ -145,7 +145,7 @@ ensure_src_bootstrap() {
 	local dir="$1"
 	if [ ! -d "$dir/masterdir" ] && [ ! -d "$dir/masterdir-x86_64" ]; then
 		log "Bootstrapping xbps-src (first build may take a while)"
-		( cd "$dir" && ./xbps-src binary-bootstrap ) ||
+		( cd "$dir" && ./xbps-src binary-bootstrap ) >&2 ||
 			die "xbps-src binary-bootstrap failed"
 	fi
 }
@@ -176,10 +176,10 @@ build_source_pkg() {
 	ensure_src_bootstrap "$dir"
 	log "Building $pkg from source"
 	if [ "$FORCE_BUILD" -eq 1 ]; then
-		( cd "$dir" && ./xbps-src -f pkg "$pkg" ) ||
+		( cd "$dir" && ./xbps-src -f pkg "$pkg" ) >&2 ||
 			die "xbps-src build failed for $pkg"
 	else
-		( cd "$dir" && ./xbps-src pkg "$pkg" ) ||
+		( cd "$dir" && ./xbps-src pkg "$pkg" ) >&2 ||
 			die "xbps-src build failed for $pkg"
 	fi
 

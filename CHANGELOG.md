@@ -24,6 +24,9 @@ format may change before the first release.
   creation paths.
 - `rei` package helper: friendly XBPS commands plus opt-in Void source-package
   build/install via `xbps-src`, with a clear community-code warning.
+- Fix `rei install-src` capturing `xbps-src` build output into the local
+  repository path; build logs now go to stderr and only the built package path
+  is captured.
 - `kawori-base` now pulls `cryptsetup` so LUKS installs can format and unlock
   the target.
 - `kawori-src` helper for importing and building Void source templates.
