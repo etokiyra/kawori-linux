@@ -1,9 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-labelledby="title" color="#15171c">
-  <title id="title">Kawori - Gate concept, mono</title>
-  <g fill="currentColor">
-    <path d="M28 90 L44 74 L212 74 L228 90 L228 100 L212 86 L44 86 L28 100 Z"/>
-    <path d="M54 112 L202 112 L202 124 L54 124 Z"/>
-    <path d="M74 86 L94 86 L90 202 L70 202 Z"/>
-    <path d="M182 86 L162 86 L166 202 L186 202 Z"/>
-  </g>
-</svg>

@@ -1,23 +1,20 @@
 # Kawori logo exploration
 
-Direction: **Kawori Gate**.
+Direction: **Kawori Fork**.
 
-I concentrated on the three references:
+This builds on the three-Y fork geometry but fixes the color problem:
 
-- **NixOS** — one bold modular silhouette with strong negative space.
-- **Chimera Linux** — high-contrast color blocking and a single assertive form.
-- **Omarchy** — rectilinear, terminal-native geometry.
-
-The result is a sharp, slightly abstract gate with an octagonal rising sun. It
-keeps the directness of those marks without using a letter, a snowflake, or a
-round badge. The opening is the entry point into the system; the octagonal sun
-is the only warm color.
+- deep indigo, slate blue and coral instead of black and harsh red;
+- the coral accent moves to the top arm, giving the mark a clear top;
+- a central octagonal negative space turns the overlapping arms into a
+  NixOS-style modular ring rather than a solid three-bladed blob;
+- the arm order is bottom-left, right, top, so the warm arm sits on top.
 
 Files:
 
-- `kawori-gate.svg` — primary
-- `kawori-gate-dark.svg` — dark background
-- `kawori-gate-mono.svg` — single color
+- `kawori-fork.svg` — primary
+- `kawori-fork-dark.svg` — dark background
+- `kawori-fork-mono.svg` — single color
 - `contact-sheet.png` — presentation sheet
 
 Not packaged yet.
