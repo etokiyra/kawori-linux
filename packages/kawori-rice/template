@@ -3,7 +3,7 @@
 # wofi, dunst, mako and first-login setup for the DEs and WMs.
 pkgname=kawori-rice
 version=0.1.0
-revision=7
+revision=8
 depends="kawori-branding>=0.1.0 arc-theme papirus-icon-theme adwaita-icon-theme
  hicolor-icon-theme noto-fonts-ttf dejavu-fonts-ttf"
 short_desc="Kawori desktop defaults, wallpapers and WM configs"

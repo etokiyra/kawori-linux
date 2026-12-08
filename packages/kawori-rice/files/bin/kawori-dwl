@@ -3,6 +3,7 @@
 set -eu
 
 export MOZ_ENABLE_WAYLAND=1
+export WAYLAND_DISPLAY="${WAYLAND_DISPLAY:-wayland-0}"
 
 runtime="${XDG_RUNTIME_DIR:-/tmp}"
 
