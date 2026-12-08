@@ -35,6 +35,7 @@ wifi_connect() {
 	local ssid choice password security i
 	local -a ssids=() securities=()
 
+	command -v rfkill >/dev/null 2>&1 && rfkill unblock wifi >/dev/null 2>&1 || true
 	nmcli radio wifi on >/dev/null 2>&1 || true
 	log "Scanning for Wi-Fi networks"
 	nmcli device wifi rescan >/dev/null 2>&1 || true
@@ -109,6 +110,14 @@ network_setup() {
 	if ! command -v nmcli >/dev/null 2>&1; then
 		warn "nmcli is not available; connect a cable or configure Wi-Fi manually"
 		return 1
+	fi
+
+	if ! nmcli -t general status >/dev/null 2>&1; then
+		if command -v rc-service >/dev/null 2>&1; then
+			log "Starting NetworkManager"
+			rc-service NetworkManager start >/dev/null 2>&1 || true
+			sleep 2
+		fi
 	fi
 
 	while :; do
