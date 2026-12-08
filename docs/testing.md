@@ -211,6 +211,23 @@ Expected:
   manager;
 - the user is in `wheel` and `sudo -l` works.
 
+### Expected `xbps-pkgdb` noise
+
+`sudo xbps-pkgdb -a` is not a clean check on Kawori yet. It reports:
+
+- missing `/etc/sv/...` files, because Kawori deliberately removes the runit
+  service directories;
+- a `base-files` hash mismatch for `/usr/lib/os-release`, because
+  `kawori-branding` intentionally overrides the Void file;
+- a dangling `/etc/runlevels/boot/hwclock` symlink on VMs, where `hwclock` is
+  deliberately disabled.
+
+These are not install failures. For a useful database check, skip file hashes:
+
+```sh
+sudo xbps-pkgdb -a --checks dependencies,alternatives,pkgdb
+```
+
 Test the installer variants explicitly:
 
 ```sh
