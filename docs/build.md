@@ -118,6 +118,22 @@ Keep the private key offline and publish only the `<fingerprint>.plist` public
 key. The installer copies the live keyring and the local Kawori repo into the
 target before the first target-side `xbps-install`.
 
+### Publishing the remote repo
+
+The installer and installed systems also use the signed repo at
+`https://kaworilinux.org/repo`. Publish the current `build/repo` with:
+
+```sh
+./scripts/publish-repo.sh
+cd ~/Projects/etokiyra.github.io
+git add site/repo
+git commit -m "repo: update Kawori packages"
+git push
+```
+
+The script verifies the repo, replaces `site/repo`, copies the public key and
+writes a small index page. The GitHub Pages workflow deploys it.
+
 ## 5. Build the ISO
 
 ```sh

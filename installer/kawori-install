@@ -104,8 +104,9 @@ Usage: kawori-install [options]
 
 The installer checks for internet access before asking about the target and
 offers a Wi-Fi helper if the live image has no connection.  The Kawori repo
-and its public key are kept on the target so xbps-install can update/install
-Kawori packages after first boot.
+and its public key are kept on the target as an offline snapshot; the target
+also gets the https://kaworilinux.org/repo repository for online installs and
+updates.
 EOF
 }
 

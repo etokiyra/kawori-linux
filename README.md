@@ -46,7 +46,8 @@ experience, without adopting systemd.
 - Real-hardware testing for Wi-Fi, Bluetooth, audio and graphics.
 - LVM, RAID, encrypted `/boot`, TPM/keyfile unlock and full-disk encryption
   beyond LUKS2 root.
-- A public download, release signing process and remote package repository.
+- A public download and release signing process. The remote package repository
+  is published at `https://kaworilinux.org/repo`.
 - A stable support policy. Expect breaking changes.
 
 ## ISO availability

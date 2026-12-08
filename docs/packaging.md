@@ -85,13 +85,31 @@ Patch/rebuild when:
 - its service cannot be represented by a wrapper script;
 - it is a Kawori-only package (Hyprland, dwl, waybar, etc.).
 
-## Future remote repo
+## Remote repo
 
-A remote repo is optional and is just static files. If hosted later, add one
-line to `/etc/xbps.d/10-kawori.conf`, for example:
+The remote repo is static files served from the website:
 
 ```conf
-repository=https://etokiyra.github.io/kawori-linux/repo
+repository=https://kaworilinux.org/repo
 ```
 
-No package server is required.
+Publish it with:
+
+```sh
+./scripts/publish-repo.sh
+```
+
+The script verifies and copies `build/repo` into
+`~/Projects/etokiyra.github.io/site/repo`, including the public key and a small
+index page. Commit and push the website repo to deploy it.
+
+The target gets both:
+
+```conf
+repository=/var/db/kawori/repo
+repository=https://kaworilinux.org/repo
+```
+
+so the local snapshot works offline and the remote repo handles updates. The
+installer checks whether the remote host is reachable and falls back to the ISO
+snapshot if it is not.

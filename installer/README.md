@@ -155,16 +155,27 @@ etc.) and can be skipped with `--no-recommended`.
 
 ## Repository model
 
-Kawori currently uses a **local-only repo**:
+Kawori uses both a local snapshot and a remote repo:
 
 - the ISO contains `/var/db/kawori/repo`;
 - the installer copies it to `/var/db/kawori/repo` on the target;
-- `/etc/xbps.d/10-kawori.conf` points XBPS at that directory.
+- `/etc/xbps.d/10-kawori.conf` points XBPS at the local directory and at
+  `https://kaworilinux.org/repo`;
+- during install, the remote repo is used when reachable and the local
+  snapshot is the fallback.
 
-This means Kawori overlay packages install and reinstall offline. Void's own
-packages still come from Void mirrors, so a network connection is required for
-the initial desktop install. The local repo is a snapshot; rebuild the ISO to
-carry newer Kawori packages.
+The local repo makes the Kawori overlay available offline and gives the
+installer a repair path. The remote repo provides newer Kawori packages and
+updates after installation:
+
+```sh
+sudo xbps-install -Su
+rei update
+```
+
+Void's own packages still come from Void mirrors, so the initial desktop
+install requires network access. `scripts/publish-repo.sh` copies the signed
+`build/repo` into `~/Projects/etokiyra.github.io/site/repo` for Pages.
 
 ## Known limitations / next work
 

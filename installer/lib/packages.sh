@@ -6,6 +6,7 @@ fi
 KAWORI_PACKAGES_SH=1
 
 KAWORI_LIVE_REPO="${KAWORI_LIVE_REPO:-/var/db/kawori/repo}"
+KAWORI_REMOTE_REPO="${KAWORI_REMOTE_REPO:-https://kaworilinux.org/repo}"
 VOID_REPO="${KAWORI_VOID_REPO:-https://repo-default.voidlinux.org/current}"
 VOID_NONFREE="${KAWORI_VOID_NONFREE:-https://repo-default.voidlinux.org/current/nonfree}"
 VOID_MULTILIB="${KAWORI_VOID_MULTILIB:-https://repo-default.voidlinux.org/current/multilib}"
@@ -31,6 +32,20 @@ target_prepare() {
 	fi
 }
 
+remote_repo_online() {
+	local host port
+	[ -n "${KAWORI_REMOTE_REPO:-}" ] || return 1
+	host="${KAWORI_REMOTE_REPO#*://}"
+	host="${host%%/*}"
+	port=443
+	case "$KAWORI_REMOTE_REPO" in
+		http://*) port=80 ;;
+	esac
+	host="${host%%:*}"
+	[ -n "$host" ] || return 1
+	timeout 6 bash -c "exec 3<>/dev/tcp/${host}/${port}" 2>/dev/null
+}
+
 xbps_repo_args() {
 	REPO_ARGS=(-R "$VOID_REPO")
 	if [ "${ENABLE_NONFREE:-1}" -eq 1 ]; then
@@ -40,6 +55,13 @@ xbps_repo_args() {
 		REPO_ARGS+=(-R "$VOID_MULTILIB" -R "$VOID_MULTILIB_NONFREE")
 	fi
 	REPO_ARGS+=(-R "$KAWORI_LIVE_REPO")
+	if [ -n "${KAWORI_REMOTE_REPO:-}" ]; then
+		if remote_repo_online; then
+			REPO_ARGS+=(-R "$KAWORI_REMOTE_REPO")
+		else
+			warn "remote Kawori repo is unreachable; using the ISO snapshot"
+		fi
+	fi
 }
 
 install_pkgs() {
@@ -95,6 +117,9 @@ write_target_repos() {
 			echo "repository=$VOID_MULTILIB_NONFREE"
 		fi
 		echo "repository=/var/db/kawori/repo"
+		if [ -n "${KAWORI_REMOTE_REPO:-}" ]; then
+			echo "repository=$KAWORI_REMOTE_REPO"
+		fi
 	} > "$conf"
 	chmod 644 "$conf"
 }

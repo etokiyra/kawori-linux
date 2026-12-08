@@ -7,6 +7,9 @@ format may change before the first release.
 
 ### Added
 
+- The ISO now carries a local signed Kawori repo for offline installs, while
+  the target also gets `https://kaworilinux.org/repo` for online installs and
+  updates. `scripts/publish-repo.sh` publishes the signed repo to the website.
 - Every desktop and WM profile now installs a Kawori rice: Hanami wallpapers,
   Arc-Dark/Papirus-Dark defaults, `kawori-rice-apply` first-login setup, Waybar
   configurations for niri/Hyprland/dwl, wofi, rofi, dunst, mako, foot and

@@ -45,16 +45,15 @@ The overlay is deliberately small. If an unmodified Void binary works, we use
 it. Runit service directories left by upstream packages are removed centrally
 instead of rebuilding every package.
 
-### Local-only repo distribution
+### Local + remote repo distribution
 
-Kawori does not require a remote package server. The ISO carries the signed
-overlay at `/var/db/kawori/repo`; the installer copies it and the public key into
-the target and configures `repository=/var/db/kawori/repo`. The installed system
-can reinstall/update Kawori overlay packages offline from that snapshot.
+The ISO carries the signed overlay at `/var/db/kawori/repo`; the installer
+copies it and the public key into the target and configures both the local
+snapshot and `https://kaworilinux.org/repo`. The local snapshot makes the
+overlay available offline; the remote repo carries newer packages and updates.
 
 Void's own packages still come from Void's mirrors, so a network connection is
-needed for the initial desktop install. If a remote Kawori repo is added later,
-it is just another `repository=` line.
+needed for the initial desktop install.
 
 ### File ownership and branding
 
