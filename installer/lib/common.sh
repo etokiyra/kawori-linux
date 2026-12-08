@@ -52,9 +52,9 @@ profile_menu() {
 		"MATE — classic GTK desktop"
 		"LXQt — lightweight Qt desktop"
 		"niri — scrollable Wayland compositor"
-		"Hyprland — dynamic Wayland compositor (experimental)"
-		"dwm — minimal X11 WM, manual config"
-		"dwl — minimal Wayland WM (experimental)"
+		"Hyprland — dynamic Wayland compositor"
+		"dwm — minimal X11 WM (Kawori defaults)"
+		"dwl — minimal Wayland WM"
 	)
 	for i in "${!names[@]}"; do
 		if [ "${names[$i]}" = "$current" ]; then
@@ -63,17 +63,10 @@ profile_menu() {
 	done
 	i=1
 	for name in "${names[@]}"; do
-		if [ "$name" = "hyprland" ] || [ "$name" = "dwl" ]; then
-			mark="*"
-		else
-			mark=" "
-		fi
-		printf '  %s%2d)%s %-10s %s%s\n' "$C_CYAN" "$i" "$C_RESET" \
-			"$name" "${descs[$((i - 1))]}" "$mark" >&2
+		printf '  %s%2d)%s %-10s %s\n' "$C_CYAN" "$i" "$C_RESET" \
+			"$name" "${descs[$((i - 1))]}" >&2
 		i=$((i + 1))
 	done
-	printf '  %s* experimental: build the overlay profile first%s\n' \
-		"$C_DIM" "$C_RESET" >&2
 	while :; do
 		printf '%sChoose desktop/WM [%d]:%s ' "$C_BOLD" "$default" "$C_RESET" >&2
 		read -r choice

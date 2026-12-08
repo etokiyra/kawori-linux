@@ -256,11 +256,11 @@ template, edit it, build it, and refresh/sign the local repo. See
    dracut's shutdown path and UEFI.
 5. **NetworkManager + iwd.** v1 uses `wpa_supplicant` as NM's backend; switching
    to iwd requires enabling `iwd` and setting `wifi.backend=iwd`.
-6. **Hyprland/dwl.** Not in Void's binary repo. They live in the overlay as
-   experimental packages; the Hyprland stack is large and needs its own
-   packaging pass.
+6. **Hyprland/dwl.** Hyprland is packaged from the `hyprland-void` templates and
+   dwl 0.9 is packaged against `wlroots-0.20`. Both build and are in the local
+   repo; they still need graphical QEMU/hardware smoke tests.
 7. **Installer safety.** Partitioning, chroot install, initramfs and bootloader
-   steps are stubs until tested in a throwaway VM.
+   steps work in QEMU but still need the full matrix and real-hardware tests.
 8. **Signing.** Dev builds auto-generate a signing key and are signed, but
    production needs a protected offline RSA key and a public key shipped in the
    ISO/installed rootfs. The installer's key install path is still a stub.

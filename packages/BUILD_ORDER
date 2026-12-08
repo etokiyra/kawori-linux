@@ -14,9 +14,20 @@ kawori-desktop-cinnamon
 kawori-desktop-mate
 kawori-desktop-lxqt
 kawori-desktop-niri
+hyprland-protocols
+hyprlang
+libspng
+hyprgraphics
+glaze
+aquamarine
+hyprcursor
+sdbus-cpp
+hyprland
+hypridle
+hyprlock
+xdg-desktop-portal-hyprland
 dwm
+dwl
+kawori-desktop-hyprland
 kawori-desktop-dwm
-
-# Experimental (require overlay packages that do not exist yet):
-# kawori-desktop-hyprland
-# kawori-desktop-dwl
+kawori-desktop-dwl

@@ -1,16 +1,35 @@
-# dwl overlay (not yet implemented)
+# dwl overlay
 
-`dwl` is not in Void's binary repository. It is a small wlroots-based Wayland
-compositor, but like dwm it is configured by editing `config.h` and rebuilding.
+Kawori ships **dwl 0.9**, built against Void's `wlroots-0.20`.
 
-## Before packaging
+- Upstream: <https://codeberg.org/dwl/dwl>
+- License: GPL-3.0-or-later
+- Source: `https://codeberg.org/dwl/dwl/archive/v0.9.tar.gz`
 
-- Confirm the upstream license. dwl is GPL-3.0 upstream; the **template** must be
-  GPL-3.0, not GPL-2.0. This is a deliberate exception to the repo default and
-  must be documented in the package metadata.
-- Pick a pinned release/commit and a source mirror.
-- Build against Void's `wlroots` and `wayland` stack.
-- Add a default `config.h` or document that users must provide one.
+## Kawori config
 
-Do not enable `kawori-desktop-dwl` in `BUILD_ORDER` until the package builds and
-the ISO boots with it.
+`files/config.h` is based on dwl's default config with:
+
+- Hanami colours (`#15171c` background, `#d45c92` focus)
+- Super as `MODKEY`
+- `foot` terminal
+- `wofi --show drun` launcher
+- Firefox on `Super+W`
+- `Super+Q` close window, `Super+Shift+Q` quit
+
+## Session
+
+`dwl.desktop` runs:
+
+```text
+kawori-session kawori-dwl
+```
+
+The wrapper starts swaybg, Waybar and mako shortly after dwl comes up, then
+execs `dwl`. greetd/tuigreet is used by the installer profile.
+
+## Testing status
+
+The package builds and is included in the local repo. A graphical dwl session
+still needs a QEMU/hardware smoke test for DRM/GBM, EGL, seatd, the Waybar
+`dwl/tags` module and the keybinds.

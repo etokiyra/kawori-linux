@@ -178,8 +178,8 @@ carry newer Kawori packages.
   partitions and keeps the ESP unless `--format-esp` is used.
 - LUKS uses a separate unencrypted `/boot`; there is no encrypted `/boot` or
   TPM/keyfile unlock yet.
-- Experimental `hyprland`/`dwl` profiles require their overlay packages to be
-  built first.
+- Hyprland and dwl are built in the local repo and can be selected from the
+  profile menu. Their GUI sessions still need hardware/QEMU testing.
 - A full install needs a real VM/hardware test before it is trusted.
 - `hwclock` is enabled on installed systems but disabled on the live ISO to
   avoid QEMU RTC timeouts.

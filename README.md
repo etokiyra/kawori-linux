@@ -30,13 +30,13 @@ experience, without adopting systemd.
   partition, ext4/XFS/Btrfs root, a swapfile, and optional LUKS2 root
   encryption with a separate unencrypted `/boot`.
 - The installer checks internet access first and offers a Wi-Fi helper when
-  the live image is offline. It then offers desktop/WM selection, stable or LTS
-  kernels, non-free and multilib repositories, audio and Bluetooth toggles, and
-  a recommended CLI toolkit.
+  the live image is offline. It then offers desktop/WM selection, stable, LTS
+  or mainline kernels, non-free and multilib repositories, audio and Bluetooth
+  toggles, and a recommended CLI toolkit.
 - `rei` provides a friendlier XBPS interface and an opt-in workflow for
   building and installing Void source packages.
 - XFCE, KDE Plasma 6, Cinnamon, MATE, LXQt, niri, Hyprland, dwm and dwl have
-  installer profiles. Hyprland and dwl are experimental.
+  installer profiles.
 - The live image carries a signed local Kawori package repository so the
   installer can bootstrap a target without a remote Kawori server.
 
@@ -86,15 +86,13 @@ The installer is designed to offer:
 - **MATE** — classic GTK desktop.
 - **LXQt** — lightweight Qt desktop.
 - **niri** — scrollable Wayland compositor.
-- **Hyprland** — dynamic Wayland compositor, **experimental**.
-- **dwm** — minimal X11 window manager, configured by rebuilding.
-- **dwl** — minimal Wayland window manager, **experimental**.
+- **Hyprland** — dynamic Wayland compositor.
+- **dwm** — minimal X11 window manager with Kawori defaults; rebuildable.
+- **dwl** — minimal Wayland window manager.
 
-Every supported profile ships a basic Kawori rice: the Hanami wallpaper,
-Arc-Dark and Papirus-Dark where the desktop supports them, and Waybar +
-wofi/mako or dunst/rofi for the window managers. Hyprland and dwl have configs
-ready but remain experimental until their overlay packages are built. See
-[`docs/desktop.md`](docs/desktop.md).
+Every profile ships a basic Kawori rice: the Hanami wallpaper, Arc-Dark and
+Papirus-Dark where the desktop supports them, and Waybar + wofi/mako or
+dunst/rofi for the window managers. See [`docs/desktop.md`](docs/desktop.md).
 
 GNOME is not a planned v1 profile because its user-session assumptions are too
 systemd-shaped for this base.

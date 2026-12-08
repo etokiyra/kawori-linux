@@ -31,13 +31,20 @@ while IFS= read -r pkgdir; do
 	cp -a "$pkgdir" "$VP/srcpkgs/$pkg"
 done < <(find "$ROOT/packages" -mindepth 1 -maxdepth 1 -type d)
 
+# Third-party sonames used by the Hyprland stack.  void-packages maps shlibs to
+# package providers; add the Hyprland entries when the stack is present.
+SHLIB_EXTRA="$ROOT/scripts/hyprland-void.shlibs"
+if [ -f "$SHLIB_EXTRA" ]; then
+	while read -r soname pkg; do
+		[ -n "$soname" ] || continue
+		grep -q "^${soname} " "$VP/common/shlibs" || printf '%s %s\n' "$soname" "$pkg" >> "$VP/common/shlibs"
+	done < "$SHLIB_EXTRA"
+fi
+
 if [ -n "${KAWORI_PACKAGES:-}" ]; then
 	PKGS="$KAWORI_PACKAGES"
 else
 	PKGS="$(sed -e 's/#.*//' -e 's/[[:space:]]//g' "$ROOT/packages/BUILD_ORDER" | grep -v '^$')"
-	if [ "${KAWORI_EXPERIMENTAL:-0}" = "1" ]; then
-		PKGS="$PKGS kawori-desktop-hyprland kawori-desktop-dwl"
-	fi
 fi
 
 log "building: $(echo "$PKGS" | tr '\n' ' ')"

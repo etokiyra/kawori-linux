@@ -15,8 +15,8 @@ researching it.
 | Artix OpenRC | <https://github.com/artix-linux/openrc> | BSD-2-Clause | Reference for OpenRC on a non-systemd glibc distro. Local Artix install used for service/runlevel reference. |
 | Artix service scripts | installed at `/etc/init.d` on the reference host | GPL-2.0 (mostly Gentoo/Artix) | Behavioural reference; adapted scripts keep their copyright headers. |
 | Gentoo udev scripts | <https://github.com/gentoo/gentoo> | GPL-2.0 | Origin of the udev/udev-trigger/udev-settle scripts (via Artix). |
-| Hyprland | <https://github.com/hyprwm/Hyprland> | BSD-3-Clause | Experimental overlay package; not in Void binary repos. |
-| dwl | <https://codeberg.org/dwl/dwl> | GPL-3.0 (upstream; check) | Experimental overlay package; not in Void binary repos. License needs confirmation before inclusion. |
+| Hyprland | <https://github.com/hyprwm/Hyprland> | BSD-3-Clause | Overlay package; templates adapted from hyprland-void. |
+| dwl | <https://codeberg.org/dwl/dwl> | GPL-3.0-or-later | Overlay package; not in Void binary repos. |
 
 > **dwl licensing note:** dwl is GPL-3.0 upstream. Including a GPL-3.0 binary
 > package is fine for the distro, but a *template* adapted from GPL-3.0 code
@@ -138,38 +138,38 @@ after package installation.
 
 ### niri
 
-`niri`, `greetd`, `tuigreet`, `seatd`, `xwayland-satellite`, `yambar`, `foot`,
-`fuzzel`, `swaybg`, `swaylock`, `swayidle`, `grim`, `slurp`, `wl-clipboard`,
-`xdg-desktop-portal-wlr`, `polkit-gnome`.
+`niri`, `greetd`, `tuigreet`, `seatd`, `xwayland-satellite`, `Waybar`, `foot`,
+`wofi`, `mako`, `swaybg`, `swaylock`, `swayidle`, `grim`, `slurp`,
+`wl-clipboard`, `xdg-desktop-portal-wlr`, `polkit-gnome`.
 
-> `waybar` is **not** in Void's binary repo at the pinned date. `yambar` is the
-> default bar; waybar can be added to the overlay later.
+Void packages `Waybar` with the Wayland layer-shell and niri/dwl modules.
 
-### Hyprland (experimental)
+### Hyprland
 
-`hyprland`, `hyprpaper`, `hypridle`, `hyprlock`,
-`xdg-desktop-portal-hyprland`, `greetd`, `tuigreet`, `seatd`, `yambar`, `foot`,
-`fuzzel`, `swaybg`, `grim`, `slurp`, `wl-clipboard`, `polkit-gnome`.
+`hyprland`, `hypridle`, `hyprlock`, `xdg-desktop-portal-hyprland`, `greetd`,
+`tuigreet`, `seatd`, `Waybar`, `foot`, `wofi`, `mako`, `swaybg`, `grim`,
+`slurp`, `wl-clipboard`, `polkit-gnome`.
 
-Void has `hyprutils` and `hyprwayland-scanner` but **not** `hyprland`,
-`hyprlang`, `hyprcursor`, `aquamarine`, `hyprgraphics`, `hyprpaper`, `hypridle`,
-`hyprlock`, or `xdg-desktop-portal-hyprland`. This is a multi-package packaging
-project; see `packages/hyprland/README.md`.
+Templates are adapted from `Makrennel/hyprland-void` (Hyprland 0.49.0) and built
+against the current Void `hyprutils`/`hyprwayland-scanner`. See
+`packages/hyprland/README.md`.
 
 ### dwm
 
-`dwm`, `dmenu`, `st` (or `xterm`), `xorg-minimal`, `lightdm`,
-`lightdm-gtk-greeter`, `picom`.
+`dwm` (Kawori overlay build), `rofi`, `st`, `xterm`, `xorg-minimal`, `lightdm`,
+`lightdm-gtk-greeter`, `dunst`, `feh`, `picom`.
 
-`dwm` is configured by editing `config.h` and rebuilding; the installer can only
-install a default build. Document this in the profile.
+The overlay `config.h` uses Hanami colours, Super keybinds, `st`, rofi and
+Firefox.
 
-### dwl (experimental)
+### dwl
 
-`dwl`, `dmenu`, `foot`, `greetd`, `tuigreet`, `seatd`, `swaybg`, `swaylock`,
-`grim`, `slurp`, `wl-clipboard`, `xdg-desktop-portal-wlr`, `polkit-gnome`.
+`dwl` (Kawori overlay build), `Waybar`, `wofi`, `mako`, `foot`, `greetd`,
+`tuigreet`, `seatd`, `swaybg`, `swaylock`, `grim`, `slurp`, `wl-clipboard`,
+`xdg-desktop-portal-wlr`, `polkit-gnome`.
 
-`dwl` is not in Void; it needs an overlay template against `wlroots`.
+dwl 0.9 is built against `wlroots-0.20`; `config.h` ships Kawori colours and
+Super keybinds.
 
 ## void-mklive assumptions to patch
 

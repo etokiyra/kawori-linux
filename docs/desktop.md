@@ -99,8 +99,10 @@ kawori-session kawori-dwl
 kawori-session kawori-dwm
 ```
 
-## Limitations
+## Hyprland and dwl packaging
 
-Hyprland and dwl are still experimental because their overlay packages are not
-built yet. Their configs and wrappers are included so the profiles work once
-those packages exist.
+Hyprland 0.49.0 is built from the `hyprland-void` templates against Void's
+current `hyprutils`; dwl 0.9 is built against `wlroots-0.20`. Both profiles
+are included in the local Kawori repo and can be selected in `kawori-install`.
+The remaining work is GUI/hardware testing; their configs and session wrappers
+are already installed by `kawori-rice`.

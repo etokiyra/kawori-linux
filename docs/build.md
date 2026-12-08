@@ -90,9 +90,9 @@ kawori-desktop-niri
 kawori-desktop-dwm
 ```
 
-`kawori-desktop-hyprland` and `kawori-desktop-dwl` are experimental and are not
-built by default (`KAWORI_EXPERIMENTAL=1` includes them once their packages
-exist).
+All desktop profiles, including Hyprland and dwl, are built by default. The
+Hyprland stack takes significantly longer to compile than the rest of the
+overlay.
 
 ### Signing the repo
 
@@ -152,7 +152,7 @@ Useful environment variables:
 | `KAWORI_SERIAL=1` | Add `console=ttyS0,115200` to the kernel command line. |
 | `KAWORI_KEEP_BUILD=1` | Keep mklive's build directory for debugging. |
 | `KAWORI_OUT=path.iso` | Override output path. |
-| `KAWORI_EXPERIMENTAL=1` | Include experimental desktop metas (only if their packages exist). |
+| `KAWORI_EXPERIMENTAL=1` | Kept for compatibility; all supported profiles are built by default. |
 
 ## 6. Run in QEMU
 

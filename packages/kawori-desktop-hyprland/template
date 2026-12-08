@@ -1,9 +1,8 @@
 # Template file for 'kawori-desktop-hyprland'
-# EXPERIMENTAL: Hyprland and its helpers are not in Void's binary repo.
-# Build packages/hyprland and its dependencies before enabling this profile.
+# Kawori ships the Hyprland stack from the hyprland-void templates.
 pkgname=kawori-desktop-hyprland
 version=0.1.0
-revision=2
+revision=4
 metapackage=yes
 depends="
  kawori-desktop-common>=0.1.0
@@ -11,13 +10,13 @@ depends="
  wofi
  mako
  hyprland
- hyprpaper
  hypridle
  hyprlock
  xdg-desktop-portal-hyprland
  greetd
  tuigreet
  seatd
+ xorg-server-xwayland
  foot
  swaybg
  grim
@@ -26,7 +25,7 @@ depends="
  polkit-gnome
  network-manager-applet
 "
-short_desc="Kawori Hyprland Wayland profile (experimental)"
+short_desc="Kawori Hyprland Wayland profile (Kawori defaults)"
 maintainer="Kawori Linux <etokiyra@users.noreply.github.com>"
 license="Public Domain"
 homepage="https://kaworilinux.org"

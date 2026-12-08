@@ -19,8 +19,8 @@ Ship installer profiles for:
 - **Cinnamon**, **MATE**, **LXQt** — X11/GTK/Qt alternatives;
 - **niri** — Wayland, greetd + tuigreet + seatd + yambar;
 - **dwm** — X11, installed as a default build; users rebuild for customization;
-- **Hyprland** — **experimental**, packaged by Kawori (large dependency stack);
-- **dwl** — **experimental**, packaged by Kawori against wlroots.
+- **Hyprland** — packaged by Kawori (large dependency stack);
+- **dwl** — packaged by Kawori against wlroots.
 
 Do **not** ship GNOME in v1. Its session/portal assumptions are systemd-shaped
 and Artix has already dropped official GNOME support. Revisit only with a
@@ -28,7 +28,7 @@ dedicated effort.
 
 ## Consequences
 
-- Nine profiles, two explicitly experimental.
+- Nine profiles, all packaged; GUI testing still required.
 - Hyprland and dwl need overlay packaging before their profiles can install;
   the metapackages are present but excluded from the default build.
 - `waybar` is not in Void at the pinned date; niri/Hyprland default to `yambar`.

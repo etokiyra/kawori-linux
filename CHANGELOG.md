@@ -11,6 +11,12 @@ format may change before the first release.
   Arc-Dark/Papirus-Dark defaults, `kawori-rice-apply` first-login setup, Waybar
   configurations for niri/Hyprland/dwl, wofi, rofi, dunst, mako, foot and
   session wrappers for niri, Hyprland, dwl and dwm.
+- Hyprland 0.49.0 and its runtime stack are packaged from templates adapted
+  from `hyprland-void` and built against Void's current `hyprutils`.
+- dwl 0.9 is packaged against `wlroots-0.20` with a Kawori `config.h`.
+- Both Hyprland and dwl profiles are now built by default, included in the
+  local repo and selectable from `kawori-install` instead of being disabled
+  experiments.
 
 - Initial repository scaffold: architecture docs, ADRs, roadmap and upstream
   asset research.
