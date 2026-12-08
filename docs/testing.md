@@ -342,6 +342,7 @@ Remove the marker and log out/in to reapply the defaults.
 For each profile, at minimum:
 
 - display manager starts and accepts the user;
+- the QEMU window grabs the keyboard, so `Super` shortcuts reach the guest;
 - session starts with `kawori-session`;
 - `wpctl status` shows a sink;
 - `nm-applet`/`plasma-nm`/`nm-tray` can see the network;

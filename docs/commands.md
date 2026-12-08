@@ -152,7 +152,7 @@ not point at the deleted disk.
 ## Booting
 
 ```sh
-# newest ISO, UEFI, GUI
+# newest ISO, UEFI, GUI (keyboard grabs on hover)
 ./scripts/vm/run-vm.sh
 
 # newest ISO, serial console attached to the terminal
@@ -188,6 +188,22 @@ Follow it with:
 ```sh
 tail -f build/vm/serial.log
 ```
+
+## Keyboard focus in the VM
+
+The QEMU window uses `grab-on-hover=on`: move the pointer into the VM window
+and it takes the keyboard. This matters for Wayland compositors because the
+host window manager otherwise eats `Super` shortcuts.
+
+Toggle the grab manually with:
+
+```text
+Ctrl+Alt+G
+```
+
+If `Super+Enter` still opens a host terminal, the QEMU window does not have the
+keyboard grab. Move the pointer into the VM and try again, or press
+`Ctrl+Alt+G`.
 
 ## Installer
 
@@ -406,3 +422,5 @@ wrapper unsets it for dwl) or remove the variable from `/usr/bin/kawori-dwl`.
 - Using `ssh -p 22` against the VM. The host forwards port `2222`.
 - Expecting the live image to autologin. Log in as `root` / `kawori`.
 - Expecting the installer to start automatically. Run `kawori-install`.
+- Pressing `Super` shortcuts while the QEMU window is not grabbed. Use
+  `Ctrl+Alt+G` or move the pointer into the VM window.

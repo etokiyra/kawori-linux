@@ -96,6 +96,17 @@ format may change before the first release.
 
 ### Fixed
 
+- All graphical profiles now pull `mesa-dri`, so Wayland compositors and X11
+  desktops have working Mesa/EGL/GBM drivers on new installs.
+- greetd no longer shares VT1 with `agetty.tty1`. Wayland profiles run greetd
+  on VT2 and disable `agetty.tty2`; tty1 remains a recovery console.
+- dwl is built with XWayland support, and the profile installs
+  `xorg-server-xwayland`.
+- The dwl session wrapper no longer exports `WAYLAND_DISPLAY` to dwl itself,
+  which made wlroots choose the nested Wayland backend and fail. Only the
+  helper clients get `WAYLAND_DISPLAY=wayland-0`.
+- `run-vm.sh` now uses `grab-on-hover=on` so `Super` shortcuts reach the guest
+  instead of the host window manager; `Ctrl+Alt+G` toggles the grab.
 - The installer kernel menu now distinguishes 6.18 LTS (`stable`, default),
   6.12 LTS (`lts`) and 7.3 (`mainline`). Void already packages all three; no
   Kawori kernel fork is required for 7.3.

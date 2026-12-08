@@ -83,7 +83,7 @@ ARGS=(
 	-usb -device usb-tablet
 	-nic "user,model=virtio-net-pci,hostfwd=tcp:127.0.0.1:$SSH_PORT-:22"
 	-virtfs "local,path=$SHARE_DIR,mount_tag=hostshare,security_model=none"
-	-display gtk
+	-display "gtk,grab-on-hover=on"
 )
 
 # QEMU 6.1+ can relay the SPICE vdagent protocol to the GTK clipboard.
