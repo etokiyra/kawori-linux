@@ -1,0 +1,22 @@
+#!/bin/sh
+# Start the Kawori dwm session with wallpaper, notifications and compositing.
+set -eu
+
+wall=/usr/share/backgrounds/kawori/kawori-dark-1920x1080.png
+runtime="${XDG_RUNTIME_DIR:-/tmp}"
+
+if [ -f "$HOME/.Xresources" ] && command -v xrdb >/dev/null 2>&1; then
+	xrdb -merge "$HOME/.Xresources" >/dev/null 2>&1 || true
+fi
+
+start() {
+	name=$1
+	shift
+	pgrep -u "$(id -u)" -x "$name" >/dev/null 2>&1 && return 0
+	"$@" >"${runtime}/kawori-${name}.log" 2>&1 &
+}
+
+start feh feh --bg-fill "$wall"
+start dunst dunst
+start picom picom
+exec dwm "$@"

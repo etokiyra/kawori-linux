@@ -304,6 +304,27 @@ Expected:
 | Bluetooth | best effort in VM | best effort |
 | Shutdown/reboot | required | required |
 
+## Desktop rice checks
+
+Every profile should come up with a usable first rice:
+
+```sh
+ls /usr/share/backgrounds/kawori
+ls ~/.config/waybar ~/.config/wofi ~/.config/rofi ~/.config/dunst ~/.config/mako
+```
+
+- XFCE, Cinnamon, MATE, LXQt and Plasma: wallpaper applied on first login,
+  Arc-Dark / Papirus-Dark where supported.
+- niri/Hyprland/dwl: Waybar visible, wallpaper visible, mako notifications.
+- dwm: feh wallpaper, dunst notifications, dwm bar.
+- `kawori-rice-apply` marker exists after first login:
+
+  ```sh
+  ls ~/.config/kawori/rice-applied
+  ```
+
+Remove the marker and log out/in to reapply the defaults.
+
 ## Desktop smoke tests
 
 For each profile, at minimum:

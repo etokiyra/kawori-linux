@@ -1,0 +1,37 @@
+# Template file for 'kawori-rice'
+# Shared Kawori desktop defaults: wallpapers, theme settings, Waybar, rofi,
+# wofi, dunst, mako and first-login setup for the DEs and WMs.
+pkgname=kawori-rice
+version=0.1.0
+revision=5
+depends="kawori-branding>=0.1.0 arc-theme papirus-icon-theme adwaita-icon-theme
+ hicolor-icon-theme noto-fonts-ttf dejavu-fonts-ttf"
+short_desc="Kawori desktop defaults, wallpapers and WM configs"
+maintainer="Kawori Linux <etokiyra@users.noreply.github.com>"
+license="CC0-1.0"
+homepage="https://kaworilinux.org"
+
+do_install() {
+	vmkdir usr/share/backgrounds/kawori
+	for f in kawori-dark-1920x1080 kawori-dark-2560x1440 kawori-dark-3840x2160; do
+		vinstall "${FILESDIR}/wallpapers/${f}.png" 644 usr/share/backgrounds/kawori
+	done
+
+	for f in kawori-rice-apply kawori-dwm kawori-dwl kawori-hyprland kawori-niri; do
+		vbin "${FILESDIR}/bin/${f}"
+	done
+
+	vinstall "${FILESDIR}/autostart/kawori-rice.desktop" 644 etc/xdg/autostart
+
+	vmkdir etc/skel
+	cp -a "${FILESDIR}/skel/." "${DESTDIR}/etc/skel/"
+
+	vinstall "${FILESDIR}/xdg/kdeglobals" 644 etc/xdg
+	vinstall "${FILESDIR}/xdg/rofi/themes/kawori.rasi" 644 usr/share/rofi/themes
+	vinstall "${FILESDIR}/xdg/xfce4/xfconf/xfce-perchannel-xml/xsettings.xml" \
+		644 etc/xdg/xfce4/xfconf/xfce-perchannel-xml
+	vinstall "${FILESDIR}/xdg/xfce4/xfconf/xfce-perchannel-xml/xfwm4.xml" \
+		644 etc/xdg/xfce4/xfconf/xfce-perchannel-xml
+	vinstall "${FILESDIR}/xdg/xfce4/xfconf/xfce-perchannel-xml/xfce4-desktop.xml" \
+		644 etc/xdg/xfce4/xfconf/xfce-perchannel-xml
+}

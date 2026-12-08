@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Kawori desktop defaults
+Comment=Apply the Kawori wallpaper and theme on first login
+Exec=/usr/bin/kawori-rice-apply
+Terminal=false
+NoDisplay=true
+X-GNOME-Autostart-enabled=true

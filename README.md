@@ -90,6 +90,12 @@ The installer is designed to offer:
 - **dwm** — minimal X11 window manager, configured by rebuilding.
 - **dwl** — minimal Wayland window manager, **experimental**.
 
+Every supported profile ships a basic Kawori rice: the Hanami wallpaper,
+Arc-Dark and Papirus-Dark where the desktop supports them, and Waybar +
+wofi/mako or dunst/rofi for the window managers. Hyprland and dwl have configs
+ready but remain experimental until their overlay packages are built. See
+[`docs/desktop.md`](docs/desktop.md).
+
 GNOME is not a planned v1 profile because its user-session assumptions are too
 systemd-shaped for this base.
 
@@ -146,6 +152,7 @@ See [`docs/roadmap.md`](docs/roadmap.md) for the detailed roadmap.
 
 - [`docs/architecture.md`](docs/architecture.md) — design and layers
 - [`docs/branding.md`](docs/branding.md) — final Hanami logo and palette
+- [`docs/desktop.md`](docs/desktop.md) — desktop/WM defaults and keybinds
 - [`docs/build.md`](docs/build.md) — building from source
 - [`docs/packaging.md`](docs/packaging.md) — Kawori overlay and `kawori-src`
 - [`docs/rei.md`](docs/rei.md) — the `rei` package helper and source builder

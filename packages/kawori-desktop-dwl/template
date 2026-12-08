@@ -2,10 +2,13 @@
 # EXPERIMENTAL: dwl is not in Void's binary repo.  Build packages/dwl first.
 pkgname=kawori-desktop-dwl
 version=0.1.0
-revision=1
+revision=2
 metapackage=yes
 depends="
  kawori-desktop-common>=0.1.0
+ Waybar
+ wofi
+ mako
  dwl
  dmenu
  foot

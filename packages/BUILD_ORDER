@@ -2,6 +2,7 @@
 openrc
 kawori-services
 kawori-branding
+kawori-rice
 kawori-session
 rei
 kawori-base
@@ -13,6 +14,7 @@ kawori-desktop-cinnamon
 kawori-desktop-mate
 kawori-desktop-lxqt
 kawori-desktop-niri
+dwm
 kawori-desktop-dwm
 
 # Experimental (require overlay packages that do not exist yet):

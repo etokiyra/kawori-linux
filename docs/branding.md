@@ -72,6 +72,19 @@ versions are installed by `kawori-branding`:
 `design/ascii/` for terminal emulators and the website; they are not installed
 because the raw Linux console only supports 16 colors.
 
+## Wallpapers
+
+`kawori-rice` installs three Hanami wallpapers:
+
+```text
+/usr/share/backgrounds/kawori/kawori-dark-1920x1080.png
+/usr/share/backgrounds/kawori/kawori-dark-2560x1440.png
+/usr/share/backgrounds/kawori/kawori-dark-3840x2160.png
+```
+
+All three are the same 16:9 composition: a dark plum radial gradient, a faint
+oversized Hanami watermark, the mark, the wordmark and `kaworilinux.org`.
+
 ## Boot splash
 
 `packages/kawori-branding/files/boot/splash.png` is the 1024x768 black boot

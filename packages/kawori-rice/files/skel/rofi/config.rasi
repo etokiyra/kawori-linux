@@ -1,0 +1,10 @@
+configuration {
+    modi: "drun,run,window";
+    font: "Noto Sans 11";
+    show-icons: true;
+    icon-theme: "Papirus-Dark";
+    display-drun: "Apps";
+    display-run: "Run";
+    display-window: "Windows";
+}
+@theme "/usr/share/rofi/themes/kawori.rasi"

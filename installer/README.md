@@ -79,6 +79,14 @@ Manual layout is an advanced path. It formats the selected root and `/boot`
 partitions; the ESP is kept unless `--format-esp` is given. With `--yes`,
 manual layout also needs the partition arguments explicitly.
 
+## Desktop defaults
+
+Every desktop/WM profile pulls `kawori-rice`, which installs the Hanami
+wallpapers, Arc-Dark/Papirus-Dark defaults and per-user configs under
+`/etc/skel`. LightDM profiles set their matching `user-session`; niri,
+Hyprland and dwl start through `kawori-session kawori-<wm>` with Waybar and
+mako. See [`docs/desktop.md`](../docs/desktop.md).
+
 ## Kernels
 
 Void packages the newest longterm kernel as `linux`; this ISO is built from

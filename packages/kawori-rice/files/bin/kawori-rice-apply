@@ -1,0 +1,82 @@
+#!/bin/sh
+# Apply Kawori desktop defaults once per user.  The DE-specific settings
+# daemons are already running when this starts from XDG autostart.
+set -eu
+
+wall=/usr/share/backgrounds/kawori/kawori-dark-1920x1080.png
+[ -f "$wall" ] || exit 0
+
+marker="${XDG_CONFIG_HOME:-$HOME/.config}/kawori/rice-applied"
+[ -e "$marker" ] && exit 0
+
+desktop="${XDG_CURRENT_DESKTOP:-${DESKTOP_SESSION:-}}"
+case "$desktop" in
+	*XFCE*|*xfce*)
+		if command -v xfconf-query >/dev/null 2>&1; then
+			for prop in $(xfconf-query -c xfce4-desktop -l 2>/dev/null |
+				grep '/backdrop/.*/last-image$'); do
+				xfconf-query -c xfce4-desktop -p "$prop" -s "$wall" \
+					>/dev/null 2>&1 || true
+			done
+			for prop in $(xfconf-query -c xfce4-desktop -l 2>/dev/null |
+				grep '/backdrop/.*/image-style$'); do
+				xfconf-query -c xfce4-desktop -p "$prop" -s 5 \
+					>/dev/null 2>&1 || true
+			done
+			xfconf-query -c xsettings -p /Net/ThemeName -s Arc-Dark \
+				>/dev/null 2>&1 || true
+			xfconf-query -c xsettings -p /Net/IconThemeName -s Papirus-Dark \
+				>/dev/null 2>&1 || true
+		fi
+		;;
+	*X-Cinnamon*|*Cinnamon*|*cinnamon*)
+		if command -v gsettings >/dev/null 2>&1; then
+			gsettings set org.cinnamon.desktop.background picture-uri \
+				"file://$wall" >/dev/null 2>&1 || true
+			gsettings set org.cinnamon.desktop.background picture-options \
+				'zoom' >/dev/null 2>&1 || true
+			gsettings set org.cinnamon.desktop.interface gtk-theme \
+				'Arc-Dark' >/dev/null 2>&1 || true
+			gsettings set org.cinnamon.desktop.interface icon-theme \
+				'Papirus-Dark' >/dev/null 2>&1 || true
+			gsettings set org.cinnamon.desktop.interface cursor-theme \
+				'Adwaita' >/dev/null 2>&1 || true
+			gsettings set org.cinnamon.desktop.wm.preferences theme \
+				'Arc-Dark' >/dev/null 2>&1 || true
+		fi
+		;;
+	*MATE*|*mate*)
+		if command -v gsettings >/dev/null 2>&1; then
+			gsettings set org.mate.background picture-filename "$wall" \
+				>/dev/null 2>&1 || true
+			gsettings set org.mate.interface gtk-theme 'Arc-Dark' \
+				>/dev/null 2>&1 || true
+			gsettings set org.mate.interface icon-theme 'Papirus-Dark' \
+				>/dev/null 2>&1 || true
+			gsettings set org.mate.interface cursor-theme 'Adwaita' \
+				>/dev/null 2>&1 || true
+			gsettings set org.mate.Marco.general theme 'Arc-Dark' \
+				>/dev/null 2>&1 || true
+		fi
+		;;
+	*LXQt*|*lxqt*)
+		if command -v pcmanfm-qt >/dev/null 2>&1; then
+			pcmanfm-qt --set-wallpaper="$wall" >/dev/null 2>&1 || true
+		fi
+		;;
+	*KDE*|*Plasma*|*plasma*)
+		if command -v plasma-apply-wallpaperimage >/dev/null 2>&1; then
+			plasma-apply-wallpaperimage "$wall" >/dev/null 2>&1 || true
+		fi
+		if command -v plasma-apply-lookandfeel >/dev/null 2>&1; then
+			plasma-apply-lookandfeel -a org.kde.breezedark.desktop \
+				>/dev/null 2>&1 || true
+		fi
+		;;
+	*)
+		exit 0
+		;;
+esac
+
+mkdir -p "$(dirname "$marker")"
+: > "$marker"

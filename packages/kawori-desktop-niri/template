@@ -1,18 +1,19 @@
 # Template file for 'kawori-desktop-niri'
 pkgname=kawori-desktop-niri
 version=0.1.0
-revision=1
+revision=2
 metapackage=yes
 depends="
  kawori-desktop-common>=0.1.0
+ Waybar
+ wofi
+ mako
  niri
  greetd
  tuigreet
  seatd
  xwayland-satellite
- yambar
  foot
- fuzzel
  swaybg
  swaylock
  swayidle

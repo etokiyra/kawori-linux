@@ -234,9 +234,9 @@ EOF
 			enable_service seatd default
 			mkdir -p "$KAWORI_TARGET/etc/greetd"
 			case "$PROFILE" in
-				niri) wm="niri" ;;
-				hyprland) wm="Hyprland" ;;
-				dwl) wm="dwl" ;;
+				niri) wm="kawori-niri" ;;
+				hyprland) wm="kawori-hyprland" ;;
+				dwl) wm="kawori-dwl" ;;
 			esac
 			cat > "$KAWORI_TARGET/etc/greetd/config.toml" <<EOF
 [terminal]
@@ -249,22 +249,24 @@ EOF
 			;;
 		dwm)
 			enable_service lightdm default
-			mkdir -p "$KAWORI_TARGET/usr/share/xsessions"
 			mkdir -p "$KAWORI_TARGET/etc/lightdm/lightdm.conf.d"
-			cat > "$KAWORI_TARGET/usr/share/xsessions/kawori-dwm.desktop" <<'EOF'
-[Desktop Entry]
-Name=dwm (Kawori)
-Comment=dwm with D-Bus, PipeWire and WirePlumber
-Exec=kawori-session dwm
-Type=Application
-EOF
 			cat > "$KAWORI_TARGET/etc/lightdm/lightdm.conf.d/10-kawori.conf" <<'EOF'
 [Seat:*]
-user-session=kawori-dwm
+user-session=dwm
 EOF
 			;;
 		*)
 			enable_service lightdm default
+			;;
+	esac
+
+	case "$PROFILE" in
+		xfce|cinnamon|mate|lxqt)
+			mkdir -p "$KAWORI_TARGET/etc/lightdm/lightdm.conf.d"
+			cat > "$KAWORI_TARGET/etc/lightdm/lightdm.conf.d/10-kawori.conf" <<EOF
+[Seat:*]
+user-session=$PROFILE
+EOF
 			;;
 	esac
 

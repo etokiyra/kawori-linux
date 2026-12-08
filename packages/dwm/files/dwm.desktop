@@ -1,0 +1,7 @@
+[Desktop Entry]
+Encoding=UTF-8
+Name=dwm (Kawori)
+Comment=Dynamic window manager with Kawori defaults
+Exec=kawori-session kawori-dwm
+Icon=dwm
+Type=XSession

@@ -1,7 +1,7 @@
 # Template file for 'kawori-desktop-plasma'
 pkgname=kawori-desktop-plasma
 version=0.1.0
-revision=1
+revision=2
 metapackage=yes
 depends="
  kawori-desktop-common>=0.1.0

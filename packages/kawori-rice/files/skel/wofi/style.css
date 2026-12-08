@@ -1,0 +1,34 @@
+window {
+    background-color: #15171c;
+    border: 2px solid #d45c92;
+    border-radius: 10px;
+    font-family: "Noto Sans";
+    font-size: 14px;
+}
+
+#input {
+    margin: 10px;
+    padding: 9px;
+    border: 1px solid #3a1f38;
+    border-radius: 6px;
+    background-color: #1f2229;
+    color: #f4e9ef;
+}
+
+#entry {
+    padding: 7px;
+    border-radius: 6px;
+}
+
+#entry:selected {
+    background-color: #d45c92;
+    color: #15171c;
+}
+
+#text {
+    color: #f4e9ef;
+}
+
+#text:selected {
+    color: #15171c;
+}

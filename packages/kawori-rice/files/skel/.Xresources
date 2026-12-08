@@ -1,0 +1,20 @@
+! Kawori X11 colors for st, dmenu and other Xresources-aware tools.
+*.foreground: #f4e9ef
+*.background: #15171c
+*.cursorColor: #d45c92
+*.color0: #15171c
+*.color1: #d64f5d
+*.color2: #8fbf7f
+*.color3: #d6a84f
+*.color4: #7d8fc9
+*.color5: #d45c92
+*.color6: #8fbcbb
+*.color7: #cfc7d6
+*.color8: #3a1f38
+*.color9: #f06a75
+*.color10: #a8d59a
+*.color11: #e8c56a
+*.color12: #9aa9e0
+*.color13: #e78ab4
+*.color14: #a8d5d4
+*.color15: #f4e9ef

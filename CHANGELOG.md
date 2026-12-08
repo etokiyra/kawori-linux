@@ -7,6 +7,11 @@ format may change before the first release.
 
 ### Added
 
+- Every desktop and WM profile now installs a Kawori rice: Hanami wallpapers,
+  Arc-Dark/Papirus-Dark defaults, `kawori-rice-apply` first-login setup, Waybar
+  configurations for niri/Hyprland/dwl, wofi, rofi, dunst, mako, foot and
+  session wrappers for niri, Hyprland, dwl and dwm.
+
 - Initial repository scaffold: architecture docs, ADRs, roadmap and upstream
   asset research.
 - XBPS overlay with `openrc`, `base-system` replacement, `kawori-base`,

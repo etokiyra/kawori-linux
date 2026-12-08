@@ -3,10 +3,13 @@
 # Build packages/hyprland and its dependencies before enabling this profile.
 pkgname=kawori-desktop-hyprland
 version=0.1.0
-revision=1
+revision=2
 metapackage=yes
 depends="
  kawori-desktop-common>=0.1.0
+ Waybar
+ wofi
+ mako
  hyprland
  hyprpaper
  hypridle
@@ -15,9 +18,7 @@ depends="
  greetd
  tuigreet
  seatd
- yambar
  foot
- fuzzel
  swaybg
  grim
  slurp
