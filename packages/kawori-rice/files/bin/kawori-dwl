@@ -2,6 +2,8 @@
 # Start the Kawori dwl session with Waybar and mako.
 set -eu
 
+export MOZ_ENABLE_WAYLAND=1
+
 runtime="${XDG_RUNTIME_DIR:-/tmp}"
 
 start() {

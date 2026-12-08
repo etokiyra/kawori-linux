@@ -2,7 +2,7 @@
 # Kawori ships a dwl build with Hanami colours and sane keybinds.
 pkgname=kawori-desktop-dwl
 version=0.1.0
-revision=4
+revision=5
 metapackage=yes
 depends="
  kawori-desktop-common>=0.1.0
@@ -11,6 +11,7 @@ depends="
  mako
  dwl
  foot
+ xorg-server-xwayland
  greetd
  tuigreet
  seatd

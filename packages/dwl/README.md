@@ -28,6 +28,12 @@ kawori-session kawori-dwl
 The wrapper starts swaybg, Waybar and mako shortly after dwl comes up, then
 execs `dwl`. greetd/tuigreet is used by the installer profile.
 
+## XWayland
+
+The package is built with XWayland support and the profile installs
+`xorg-server-xwayland`. `kawori-dwl` also sets `MOZ_ENABLE_WAYLAND=1` for
+Firefox.
+
 ## Testing status
 
 The package builds and is included in the local repo. A graphical dwl session
