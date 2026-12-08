@@ -36,11 +36,13 @@ SPLASH="$ROOT/packages/kawori-branding/files/boot/splash.png"
 if [ -f "$SPLASH" ]; then
 	cp -f "$SPLASH" "$WORK/mklive/data/splash.png"
 fi
-# Boot menus use the Hanami splash on black, with the same magenta/red accents
-# as the mark.  The menu text stays on the left; the logo lockup sits on the
-# right so it does not collide with the entries.
-sed -i 's/#FF5255FF/#FFd45c92/g' "$WORK/mklive/isolinux/isolinux.cfg.in"
-sed -i '/^set pager=/a set color_normal=white/black\nset color_highlight=black/magenta' \
+# Boot menus use the centered Hanami splash on black.  Keep the text mono:
+# white on black with a white selection bar, no purple/red accents.
+sed -i \
+	-e 's|^MENU COLOR title.*|MENU COLOR title        * #FFFFFFFF *|' \
+	-e 's|^MENU COLOR sel.*|MENU COLOR sel          * #FF000000 #FFFFFFFF *|' \
+	"$WORK/mklive/isolinux/isolinux.cfg.in"
+sed -i '/^set pager=/a set color_normal=white/black\nset color_highlight=black/white' \
 	"$WORK/mklive/grub/grub_void.cfg.pre"
 # openrc-init treats unknown kernel argv as a runlevel, so mklive's rd.*
 # arguments produce "rd.luks=0 is an invalid runlevel".  They are dracut

@@ -28,16 +28,22 @@ file out/kawori-*.iso
 xorriso -indev out/kawori-*.iso -find / -name openrc-init
 ```
 
-Boot the ISO with serial console:
+Boot the ISO. For a serial console, build a serial image once and attach the
+serial port:
 
 ```sh
-KAWORI_SERIAL=1 ./scripts/vm/run-vm.sh --serial
+KAWORI_SERIAL=1 sudo ./iso/build-iso.sh
+./scripts/vm/run-vm.sh --serial
 ```
+
+Also boot once **without** a serial console. A normal GUI boot must reach the
+getty; a dracut "Signal caught!" debug shell here means a sourced pre-pivot
+hook called `exit`.
 
 Check, in order:
 
-1. GRUB/Syslinux menu appears on the Hanami black splash with magenta/red
-   menu accents (no Void art, no plain black-only screen).
+1. GRUB/Syslinux menu appears on the centered Hanami black splash with
+   monochrome menu text (no Void art, no plain black-only screen).
 2. Kernel and initramfs load; dracut reaches `switch_root`.
 3. OpenRC starts `sysinit` and `boot` without failed services.
 4. `udev` populated `/dev`; `/dev/kvm` is not required in the guest.

@@ -128,7 +128,7 @@ Root is required for loop devices, mounts and mksquashfs. The script:
 
 1. copies `vendor/void-mklive` to a disposable `build/mklive`;
 2. installs the Hanami boot splash from `iso/assets/splash.png` and keeps the
-   GRUB/Syslinux background enabled with magenta/red menu accents;
+   GRUB/Syslinux background enabled with black/white menu text;
 3. overlays `iso/dracut/vmklive/` (OpenRC, root live login and serial patches);
 4. creates a temporary include tree with `installer/`, the live login profile
    (`iso/includes/etc/profile.d/99-kawori-live.sh`) and the signed

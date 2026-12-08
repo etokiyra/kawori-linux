@@ -75,14 +75,14 @@ because the raw Linux console only supports 16 colors.
 ## Boot splash
 
 `packages/kawori-branding/files/boot/splash.png` is the 1024x768 black boot
-background with the dark Hanami mark and wordmark on the right. It is installed
+background with the dark Hanami mark and wordmark centered. It is installed
 as `/usr/share/kawori/boot/splash.png` and copied by the installer to
 `/boot/grub/kawori-splash.png`, where `/etc/default/grub` points
 `GRUB_BACKGROUND` at it. `iso/assets/splash.png` is the same image for the live
 media; `iso/build-iso.sh` prefers the packaged copy.
 
 GRUB and Syslinux use the image through void-mklive's `background_image` /
-`MENU BACKGROUND` directives; menu text stays on the left and uses magenta/red
-accents.
+`MENU BACKGROUND` directives. Menu text stays monochrome: white on black with
+a white selection bar.
 
 The branding package is CC0-1.0.

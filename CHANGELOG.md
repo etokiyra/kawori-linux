@@ -36,7 +36,7 @@ format may change before the first release.
   Bluetooth toggles, multilib by default, and a recommended CLI toolkit.
 - Kawori ASCII installer banner, colored installer UI, and a rewritten live motd.
 - The live ISO boots on the Hanami splash: a black background with the
-  magenta/purple/red mark and wordmark, plus matching GRUB/Syslinux accents.
+  magenta/purple/red mark and wordmark, centered, with black/white menu text.
   Installed systems get the same splash as their GRUB background.
 - Fix profile-menu output capture, accept lowercase timezone abbreviations, and
   add `poweroff`/`reboot`/`halt` wrappers plus ncurses/terminfo and a dracut
@@ -76,6 +76,13 @@ format may change before the first release.
   offers a NetworkManager Wi-Fi picker, `nmtui`, retry diagnostics and abort.
 - Branding URLs now point at `https://kaworilinux.org`. Void's binary mirrors
   still provide the packages, so the installer network check remains required.
+
+### Fixed
+
+- Live ISO no longer drops to the dracut debug shell on a normal, non-serial
+  boot. The patched `getty-serial.sh` pre-pivot hook used `exit 0`; dracut
+  sources hooks into PID 1, so that exit fired dracut's EXIT trap. It now
+  returns from the hook.
 
 ### Verified
 

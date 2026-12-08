@@ -351,7 +351,7 @@ install_bootloader() {
 		}
 		set_grub_var GRUB_BACKGROUND /boot/grub/kawori-splash.png
 		set_grub_var GRUB_COLOR_NORMAL white/black
-		set_grub_var GRUB_COLOR_HIGHLIGHT black/magenta
+		set_grub_var GRUB_COLOR_HIGHLIGHT black/white
 	fi
 	if is_uefi; then
 		target_chroot grub-install --target=x86_64-efi \
