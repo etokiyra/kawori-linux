@@ -51,9 +51,11 @@ Check, in order:
 6. `NetworkManager` starts; `nmcli general status` works.
 7. `bluetoothd` starts (may report no adapter in a VM).
 8. An `agetty` getty appears on tty1 and on `ttyS0` when serial is enabled.
-   The pre-login screen shows the block logo and "Welcome to Kawori Linux".
-9. Log in as `root` with password `kawori`. The motd shows the Hanami block
-   logo, and the profile asks "Start the installer now? [Y/n]".
+   The pre-login screen shows "Welcome to Kawori Linux!", the block logo, and
+   "Log in as: root / Password: kawori".
+9. Log in as `root` with password `kawori`. The motd welcomes you, points at
+   `https://kaworilinux.org`, and says to run `kawori-install`. It must not
+   repeat the logo or auto-start the installer.
 10. `rc-status` shows no `crashed` services (some may be `stopped` by design).
 11. `poweroff`/`reboot` via `openrc-shutdown` works.
 

@@ -130,8 +130,7 @@ Root is required for loop devices, mounts and mksquashfs. The script:
 2. installs the Hanami boot splash from `iso/assets/splash.png` and keeps the
    GRUB/Syslinux background enabled with black/white menu text;
 3. overlays `iso/dracut/vmklive/` (OpenRC, root live login and serial patches);
-4. creates a temporary include tree with `installer/`, the live login profile
-   (`iso/includes/etc/profile.d/99-kawori-live.sh`) and the signed
+4. creates a temporary include tree with `installer/` and the signed
    `build/repo` at `/var/db/kawori/repo`;
 5. runs `mklive.sh` with:
    - `-b kawori-base`
@@ -142,8 +141,9 @@ Root is required for loop devices, mounts and mksquashfs. The script:
 6. writes `out/kawori-x86_64-<date>.iso`.
 
 The live image finishes at a getty login prompt. Log in as `root` with password
-`kawori`; the profile then offers to launch `kawori-install`. There is no
-default `kawori` live user, and no autologin on the normal boot entry.
+`kawori`; the motd then points at `https://kaworilinux.org` and tells you to run
+`kawori-install`. There is no default `kawori` live user, no autologin on the
+normal boot entry, and the installer is not started automatically.
 
 Useful environment variables:
 

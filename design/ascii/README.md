@@ -40,5 +40,5 @@ If the mark changes, regenerate rather than hand-editing the blocks.
 
 The plain small/medium/large versions are installed by `kawori-branding` as
 `/usr/share/kawori/logo-small.txt`, `logo-medium.txt` and `logo-large.txt`;
-`/etc/issue` and `/etc/motd` use the small mark. The ANSI files remain design
-assets for terminal emulators and the website.
+`/etc/issue` uses the small mark; `/etc/motd` is deliberately text-only. The
+ANSI files remain design assets for terminal emulators and the website.

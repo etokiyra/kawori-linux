@@ -67,8 +67,8 @@ versions are installed by `kawori-branding`:
 /usr/share/kawori/logo-large.txt    34 x 16
 ```
 
-`/etc/issue` and `/etc/motd` use the small mark, so the pre-login console and
-the login message both show the logo. The 24-bit ANSI variants stay in
+`/etc/issue` uses the small mark, so the pre-login console shows the logo.
+`/etc/motd` is text-only to avoid repeating the art after login. The 24-bit ANSI variants stay in
 `design/ascii/` for terminal emulators and the website; they are not installed
 because the raw Linux console only supports 16 colors.
 

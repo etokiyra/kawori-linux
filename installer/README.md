@@ -38,8 +38,8 @@ sudo kawori-install --layout manual \
 ```
 
 In the live ISO, the image boots to a root login prompt (password `kawori`).
-After login, the live profile offers to start `kawori-install`; you can also
-run it yourself:
+After login, the motd points at `https://kaworilinux.org` and tells you to run
+`kawori-install`:
 
 ```sh
 kawori-install

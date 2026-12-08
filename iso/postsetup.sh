@@ -44,11 +44,16 @@ apply_file usr/share/kawori/config/conf.d/keymaps etc/conf.d/keymaps 644
 apply_file usr/share/kawori/config/conf.d/hostname etc/conf.d/hostname 644
 apply_file usr/share/kawori/config/conf.d/hwclock etc/conf.d/hwclock 644
 
-log "adding the live login notice"
+log "adding the live login and installer notes"
 cat >> "$ROOTFS/etc/issue" <<'EOF'
 
-Live environment: log in as root (password: kawori).
+Log in as: root
+Password:  kawori
 EOF
+{
+	echo
+	printf '\033[1;33mYou can run "kawori-install" to install Kawori.\033[0m\n'
+} >> "$ROOTFS/etc/motd"
 
 ensure_group() {
 	local group="$1" gid="${2:-}"

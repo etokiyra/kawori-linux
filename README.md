@@ -21,8 +21,9 @@ experience, without adopting systemd.
 ## What works today
 
 - A Kawori live ISO boots with `openrc-init` as PID 1, shows the Hanami mark
-  in the boot menu and console, and logs in as `root` with password `kawori`.
-  No live `kawori` user or autologin is created.
+  in the boot menu and pre-login console, and logs in as `root` with password
+  `kawori`. No live `kawori` user or autologin is created; the motd tells you to
+  run `kawori-install`.
 - D-Bus, elogind, NetworkManager, BlueZ, chrony, cronie, udev and OpenRC gettys
   start in the live environment.
 - The installer can plan and perform a GPT install with an EFI or BIOS boot

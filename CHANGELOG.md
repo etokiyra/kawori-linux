@@ -67,11 +67,11 @@ format may change before the first release.
 - Final Kawori logo: **Hanami**, a three-arm interlocking fork with a central
   octagonal negative space, in magenta/purple/red. Includes light, dark, mono,
   wordmark and lockup assets.
-- Hanami terminal art in `/etc/issue`, `/etc/motd` and `/usr/share/kawori/`
+- Hanami terminal art in `/etc/issue` and `/usr/share/kawori/`
   (`logo.txt`, `logo-small.txt`, `logo-medium.txt`, `logo-large.txt`).
 - The live image now logs in as `root` with password `kawori`; the normal boot
-  entry has no autologin and no default `kawori` live user. After login, a live
-  profile offers to start `kawori-install`.
+  entry has no autologin and no default `kawori` live user. The live motd points
+  at the website and tells you to run `kawori-install`; nothing is auto-started.
 - The installer checks internet access before asking for disk options and
   offers a NetworkManager Wi-Fi picker, `nmtui`, retry diagnostics and abort.
 - Branding URLs now point at `https://kaworilinux.org`. Void's binary mirrors
