@@ -162,12 +162,12 @@ EOF
 	ensure_target_user chrony chrony /var/lib/chrony
 
 	log "Creating user $USERNAME"
-	for group in wheel audio video input network bluetooth; do
+	for group in wheel audio video input network bluetooth _seatd; do
 		ensure_target_group "$group"
 	done
 	if ! target_chroot id "$USERNAME" >/dev/null 2>&1; then
 		target_chroot useradd -m \
-			-G wheel,audio,video,input,network,bluetooth \
+			-G wheel,audio,video,input,network,bluetooth,_seatd \
 			-s /bin/bash -c "$USERNAME" "$USERNAME" ||
 			die "could not create user $USERNAME"
 	fi
