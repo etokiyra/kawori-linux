@@ -62,6 +62,9 @@ format may change before the first release.
   automatically; SSH remains opt-in.
 - `kawori-install` alone now performs the interactive install; `--dry-run`
   and `--plan` keep the non-destructive plan mode.
+- Final Kawori logo: **Hanami**, a three-arm interlocking fork with a central
+  octagonal negative space, in magenta/purple/red. Includes light, dark, mono,
+  wordmark and lockup assets.
 
 ### Verified
 
