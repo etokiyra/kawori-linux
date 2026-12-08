@@ -110,6 +110,27 @@ The installer must handle an offline live image before it touches a disk.
 4. Run `kawori-install` again and confirm it reports "Network is online" before
    the desktop menu.
 
+## SSH into the installed system
+
+`kawori-base` installs OpenSSH, but `sshd` is not enabled by the installer. On
+the installed system's console, log in as the first user and run:
+
+```sh
+sudo rc-update add sshd default
+sudo rc-service sshd start
+rc-service sshd status
+```
+
+Then from the host, while `run-vm.sh` is running:
+
+```sh
+ssh -p 2222 <your-user>@127.0.0.1
+```
+
+The QEMU helper forwards host port `2222` to guest port `22`. To make SSH
+permanent, keep the `rc-update add sshd default` line; `rc-service sshd start`
+is only needed for the current boot.
+
 ## Host/guest copy-paste and file sharing
 
 `run-vm.sh` now gives you three ways to move text and files between the host and

@@ -144,6 +144,9 @@ carry newer Kawori packages.
 - No LVM or RAID.
 - Single-disk installs only.
 - No separate swap partition, only `/swapfile` (works on ext4, XFS and Btrfs).
+- XFS is created with `exchange=0`, `parent=0` and `metadir=0` because GRUB
+  2.12 cannot read those incompatible features. The root still uses CRC,
+  reflink, bigtime and `nrext64`.
 - Manual partitioning is an advanced path; it formats the selected root/boot
   partitions and keeps the ESP unless `--format-esp` is used.
 - LUKS uses a separate unencrypted `/boot`; there is no encrypted `/boot` or

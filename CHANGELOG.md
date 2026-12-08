@@ -79,6 +79,9 @@ format may change before the first release.
 
 ### Fixed
 
+- XFS installs no longer fail at `grub-install` with "unknown filesystem".
+  `mkfs.xfs` now disables the `exchange`, `parent` and `metadir` incompatible
+  features that GRUB 2.12 cannot read.
 - Live ISO no longer drops to the dracut debug shell on a normal, non-serial
   boot. The patched `getty-serial.sh` pre-pivot hook used `exit 0`; dracut
   sources hooks into PID 1, so that exit fired dracut's EXIT trap. It now

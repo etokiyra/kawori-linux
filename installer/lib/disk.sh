@@ -283,7 +283,25 @@ make_root_filesystem() {
 	local dev="$1"
 	case "$FILESYSTEM" in
 		ext4) mkfs.ext4 -F -L KAWORI_ROOT "$dev" >/dev/null ;;
-		xfs) mkfs.xfs -f -L KAWORI_ROOT "$dev" >/dev/null ;;
+		xfs)
+			# GRUB 2.12 cannot read the exchange, parent or metadir
+			# incompatible XFS features. Newer xfsprogs enables exchange and
+			# parent by default, so disable the features the local mkfs.xfs
+			# knows about and keep /boot readable by GRUB.
+			local -a xfs_opts=()
+			local xfs_usage
+			xfs_usage="$(mkfs.xfs 2>&1 || true)"
+			if grep -q 'exchange=' <<<"$xfs_usage"; then
+				xfs_opts+=(-i exchange=0)
+			fi
+			if grep -q 'metadir=' <<<"$xfs_usage"; then
+				xfs_opts+=(-m metadir=0)
+			fi
+			if grep -q 'parent=' <<<"$xfs_usage"; then
+				xfs_opts+=(-n parent=0)
+			fi
+			mkfs.xfs -f -L KAWORI_ROOT "${xfs_opts[@]}" "$dev" >/dev/null
+			;;
 		btrfs) mkfs.btrfs -f -L KAWORI_ROOT "$dev" >/dev/null ;;
 		*) die "unsupported filesystem: $FILESYSTEM" ;;
 	esac
