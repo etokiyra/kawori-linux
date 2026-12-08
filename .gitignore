@@ -26,3 +26,8 @@
 *.qcow2
 *.tar.xz
 *.tar.gz
+
+# makepkg scratch and package outputs
+pkg/
+src/
+*.pkg.tar.*

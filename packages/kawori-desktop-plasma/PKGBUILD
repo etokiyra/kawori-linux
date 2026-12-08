@@ -1,0 +1,22 @@
+# Maintainer: Kawori Linux <etokiyra@users.noreply.github.com>
+pkgname=kawori-desktop-plasma
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="Kawori KDE Plasma 6 desktop profile (Wayland/X11, SDDM)"
+arch=('any')
+url="https://kaworilinux.org"
+license=('Public Domain')
+depends=(
+  kawori-desktop-common
+  plasma-meta
+  plasma-nm plasma-pa bluedevil polkit-kde-agent
+  xdg-desktop-portal-kde
+  dolphin konsole
+  sddm sddm-openrc
+  firefox
+)
+source=()
+
+package() {
+  :
+}

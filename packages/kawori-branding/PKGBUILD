@@ -1,0 +1,41 @@
+# Maintainer: Kawori Linux <etokiyra@users.noreply.github.com>
+pkgname=kawori-branding
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="Kawori Linux branding, os-release, console identity and logo"
+arch=('any')
+url="https://kaworilinux.org"
+license=('CC0-1.0')
+depends=('coreutils')
+install=kawori-branding.install
+source=()
+
+package() {
+  install -d "$pkgdir/usr/share/kawori"
+
+  install -Dm644 "$startdir/files/os-release" "$pkgdir/usr/share/kawori/os-release"
+  install -Dm644 "$startdir/files/issue" "$pkgdir/usr/share/kawori/issue"
+  install -Dm644 "$startdir/files/motd" "$pkgdir/usr/share/kawori/motd"
+  install -Dm644 "$startdir/files/kawori-release" "$pkgdir/usr/share/kawori/kawori-release"
+
+  for f in logo.txt logo-small.txt logo-medium.txt logo-large.txt; do
+    install -Dm644 "$startdir/files/$f" "$pkgdir/usr/share/kawori/$f"
+  done
+
+  install -d "$pkgdir/usr/share/kawori/logo"
+  for f in kawori-logo kawori-logo-dark kawori-logo-mono kawori-wordmark \
+    kawori-wordmark-dark kawori-lockup kawori-lockup-dark; do
+    install -Dm644 "$startdir/files/logo/$f.svg" \
+      "$pkgdir/usr/share/kawori/logo/$f.svg"
+  done
+  install -Dm644 "$startdir/files/logo/kawori-logo.svg" \
+    "$pkgdir/usr/share/icons/hicolor/scalable/apps/kawori.svg"
+
+  install -Dm644 "$startdir/files/boot/splash.png" \
+    "$pkgdir/usr/share/kawori/boot/splash.png"
+
+  install -Dm755 "$startdir/files/kawori-apply-branding" \
+    "$pkgdir/usr/bin/kawori-apply-branding"
+  install -Dm644 "$startdir/files/kawori-branding.hook" \
+    "$pkgdir/usr/share/libalpm/hooks/95-kawori-branding.hook"
+}

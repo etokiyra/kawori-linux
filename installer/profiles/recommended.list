@@ -18,7 +18,7 @@ starship
 tree
 unzip
 zip
-p7zip
+7zip
 rsync
 tmux
 jq
@@ -28,8 +28,6 @@ smartmontools
 lm_sensors
 ncdu
 duf
-dust
-procs
 tealdeer
 xdg-user-dirs
 xdg-utils

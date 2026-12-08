@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Kawori audio session
+Comment=Start PipeWire and WirePlumber for this user
+Exec=/usr/bin/kawori-audio
+Terminal=false
+NoDisplay=true
+X-GNOME-Autostart-enabled=true
+X-GNOME-Autostart-Phase=Initialization

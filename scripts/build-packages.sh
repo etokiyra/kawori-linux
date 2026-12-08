@@ -1,98 +1,81 @@
 #!/usr/bin/env bash
-# Build the Kawori overlay into build/repo.
+# Build every Kawori PKGBUILD into build/repo and create a signed pacman repo.
 set -eu
 
 ROOT="$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)"
-# shellcheck source=../upstream/versions.env
-. "$ROOT/upstream/versions.env"
-VP="$ROOT/vendor/void-packages"
 REPO="$ROOT/build/repo"
+KEYS="$ROOT/build/keys"
+GNUPGHOME="$KEYS/gnupg"
+export GNUPGHOME
 
 if [ "$(id -u)" -eq 0 ]; then
-	echo "Do not run this as root; xbps-src builds as a normal user." >&2
+	echo "Do not run this as root; makepkg must run as a normal user." >&2
 	exit 1
 fi
-[ -d "$VP/srcpkgs" ] || { echo "missing $VP; run ./scripts/fetch-upstream.sh first" >&2; exit 1; }
-[ -d "$VP/masterdir-${KAWORI_ARCH}" ] || {
-	echo "missing masterdir; run ./scripts/bootstrap.sh first" >&2
-	exit 1
-}
 
-export PATH="$ROOT/vendor/xbps-static/usr/bin:$PATH"
-mkdir -p "$REPO"
+command -v makepkg >/dev/null 2>&1 || { echo "missing makepkg" >&2; exit 1; }
+command -v repo-add >/dev/null 2>&1 || { echo "missing repo-add" >&2; exit 1; }
+command -v gpg >/dev/null 2>&1 || { echo "missing gpg" >&2; exit 1; }
 
 log() { printf '==> %s\n' "$*"; }
 
-log "copying overlay templates into $VP/srcpkgs"
-while IFS= read -r pkgdir; do
-	pkg="$(basename "$pkgdir")"
-	[ -f "$pkgdir/template" ] || continue
-	rm -rf "$VP/srcpkgs/$pkg"
-	cp -a "$pkgdir" "$VP/srcpkgs/$pkg"
-done < <(find "$ROOT/packages" -mindepth 1 -maxdepth 1 -type d)
+mkdir -p "$REPO" "$GNUPGHOME"
+chmod 700 "$GNUPGHOME"
 
-# Third-party sonames used by the Hyprland stack.  void-packages maps shlibs to
-# package providers; add the Hyprland entries when the stack is present.
-SHLIB_EXTRA="$ROOT/scripts/hyprland-void.shlibs"
-if [ -f "$SHLIB_EXTRA" ]; then
-	while read -r soname pkg; do
-		[ -n "$soname" ] || continue
-		grep -q "^${soname} " "$VP/common/shlibs" || printf '%s %s\n' "$soname" "$pkg" >> "$VP/common/shlibs"
-	done < "$SHLIB_EXTRA"
-fi
-
-if [ -n "${KAWORI_PACKAGES:-}" ]; then
-	PKGS="$KAWORI_PACKAGES"
+# A development signing key is generated on first use. Production should set
+# KAWORI_SIGN_KEY_FPR to an offline, passphrase-protected key.
+KEYID_FILE="$KEYS/kawori-keyid"
+if [ -n "${KAWORI_SIGN_KEY_FPR:-}" ]; then
+	KEYID="$KAWORI_SIGN_KEY_FPR"
+elif [ -s "$KEYID_FILE" ] && gpg --list-secret-keys "$(cat "$KEYID_FILE")" >/dev/null 2>&1; then
+	KEYID="$(cat "$KEYID_FILE")"
 else
-	PKGS="$(sed -e 's/#.*//' -e 's/[[:space:]]//g' "$ROOT/packages/BUILD_ORDER" | grep -v '^$')"
+	log "generating a Kawori development signing key"
+	# --pinentry-mode loopback keeps this working on a headless build host.
+	gpg --batch --pinentry-mode loopback --passphrase '' --quick-generate-key \
+		"Kawori Linux (package signing) <etokiyra@users.noreply.github.com>" \
+		rsa4096 sign 0
+	KEYID="$(gpg --list-keys --with-colons \
+		"etokiyra@users.noreply.github.com" |
+		awk -F: '/^fpr:/ {print $10; exit}')"
+	[ -n "$KEYID" ] || { echo "could not determine signing key" >&2; exit 1; }
+	printf '%s\n' "$KEYID" > "$KEYID_FILE"
 fi
+[ -n "$KEYID" ] || { echo "no signing key" >&2; exit 1; }
+printf '%s\n' "$KEYID" > "$KEYID_FILE"
+log "signing key: $KEYID"
 
-log "building: $(echo "$PKGS" | tr '\n' ' ')"
-cd "$VP"
-for pkg in $PKGS; do
-	log "building package: $pkg"
-	# -f forces the package stage even when the builddir already exists.
-	./xbps-src -f pkg "$pkg"
+log "cleaning $REPO"
+rm -rf "$REPO"
+mkdir -p "$REPO"
+
+log "building packages"
+for dir in "$ROOT"/packages/*/; do
+	[ -f "$dir/PKGBUILD" ] || continue
+	log "makepkg $(basename "$dir")"
+	( cd "$dir" && PKGDEST="$REPO" makepkg -f --noconfirm --nodeps --nocheck )
+	rm -rf "$dir/pkg" "$dir/src"
 done
 
-log "collecting packages"
 shopt -s nullglob
-built=("$VP"/hostdir/binpkgs/*.xbps)
-shopt -u nullglob
-[ "${#built[@]}" -gt 0 ] || { echo "no packages were produced" >&2; exit 1; }
-cp -f "${built[@]}" "$REPO"/
-for sig in "$VP"/hostdir/binpkgs/*.xbps.sig; do
-	[ -e "$sig" ] && cp -f "$sig" "$REPO"/
+pkgs=("$REPO"/*.pkg.tar.*)
+[ "${#pkgs[@]}" -gt 0 ] || { echo "no packages were produced" >&2; exit 1; }
+
+log "signing ${#pkgs[@]} packages"
+for pkg in "${pkgs[@]}"; do
+	rm -f "$pkg.sig"
+	gpg --batch --yes --detach-sign --no-armor --local-user "$KEYID" "$pkg"
 done
 
-log "indexing $REPO (forcing hash refresh)"
-# -f is required: rebuilt packages keep the same pkgver, and without it
-# xbps-rindex skips them, leaving stale filename-sha256 entries.
-"$ROOT/vendor/xbps-static/usr/bin/xbps-rindex" -a -f "$REPO"/*.xbps
+log "creating repository index"
+rm -f "$REPO"/kawori.db* "$REPO"/kawori.files*
+repo-add --sign --key "$KEYID" "$REPO/kawori.db.tar.gz" "${pkgs[@]}"
 
-# XBPS ignores unsigned repositories, so even the dev repo must be signed.
-# Production should set KAWORI_SIGN_KEY to a passphrase-protected key.
-SIGN_KEY="${KAWORI_SIGN_KEY:-$ROOT/build/keys/kawori-dev.pem}"
-if [ ! -f "$SIGN_KEY" ]; then
-	log "generating dev signing key: $SIGN_KEY"
-	mkdir -p "$(dirname "$SIGN_KEY")"
-	ssh-keygen -q -t rsa -b 4096 -m PEM -N "" -f "$SIGN_KEY"
-fi
+# Export the public key next to the repo so the ISO and the installer can
+# import it without a keyserver.
+gpg --export --armor "$KEYID" > "$REPO/kawori.asc"
+gpg --export "$KEYID" > "$REPO/kawori.gpg"
+cp -f "$REPO/kawori.asc" "$KEYS/kawori.asc"
 
-log "signing repository and packages"
-"$ROOT/vendor/xbps-static/usr/bin/xbps-rindex" --sign --force \
-	--signedby "Kawori Linux" --privkey "$SIGN_KEY" "$REPO"
-rm -f "$REPO"/*.xbps.sig2
-"$ROOT/vendor/xbps-static/usr/bin/xbps-rindex" --sign-pkg \
-	--privkey "$SIGN_KEY" "$REPO"/*.xbps
-
-# Extract the public key in XBPS's <fingerprint>.plist form so mklive can
-# preload it into the live/rootfs keyring before installing from our repo.
-KEYROOT="$ROOT/build/keys/keyroot"
-rm -rf "$KEYROOT"
-mkdir -p "$KEYROOT"
-yes | "$ROOT/vendor/xbps-static/usr/bin/xbps-install" -y -r "$KEYROOT" \
-	-R "$REPO" -S >/dev/null 2>&1 || true
-cp -f "$KEYROOT"/var/db/xbps/keys/*.plist "$ROOT/build/keys/" 2>/dev/null || true
-
-log "done: $(find "$REPO" -maxdepth 1 -name '*.xbps' | wc -l) packages in $REPO"
+log "done: ${#pkgs[@]} packages in $REPO"
+log "public key: $REPO/kawori.asc"

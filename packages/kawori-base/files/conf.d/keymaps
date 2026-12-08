@@ -1,6 +1,0 @@
-# /etc/conf.d/keymaps - OpenRC console keymap
-keymap="us"
-windowkeys="YES"
-extended_keymaps=""
-dumpkeys_charset=""
-fix_euro="NO"

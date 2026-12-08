@@ -1,33 +1,19 @@
-# Stable packages built by default, in dependency order.
-openrc
-kawori-services
-kawori-branding
-kawori-rice
-kawori-session
-rei
-kawori-base
-base-system
-kawori-desktop-common
-kawori-desktop-xfce
-kawori-desktop-plasma
-kawori-desktop-cinnamon
-kawori-desktop-mate
-kawori-desktop-lxqt
-kawori-desktop-niri
-hyprland-protocols
-hyprlang
-libspng
-hyprgraphics
-glaze
-aquamarine
-hyprcursor
-sdbus-cpp
-hyprland
-hypridle
-hyprlock
-xdg-desktop-portal-hyprland
-dwm
-dwl
-kawori-desktop-hyprland
-kawori-desktop-dwm
-kawori-desktop-dwl
+# Build order
+
+With makepkg the order below is documentation, not a requirement: packages are
+built independently and `scripts/build-packages.sh` signs and indexes them at
+the end. Keep dependencies pointing at the `kawori-*` names, never at versions
+from the old XBPS overlay.
+
+1. `kawori-branding`
+2. `kawori-session`
+3. `kawori-rice`
+4. `kawori-base`
+5. `kawori-desktop-common`
+6. `kawori-desktop-xfce`
+7. `kawori-desktop-plasma`
+8. `kawori-desktop-cinnamon`
+9. `kawori-desktop-mate`
+10. `kawori-desktop-lxqt`
+11. `kawori-installer`
+12. `rei`

@@ -1,3 +1,0 @@
-# Kawori Linux: tty1 getty options.
-# The live ISO/installer may add: agetty_options="--noclear -a <user>"
-agetty_options="--noclear"

@@ -5,50 +5,64 @@ more useful than large speculative rewrites.
 
 ## Ground rules
 
-- **Do not add systemd.** This includes units, `systemctl` calls, sd-bus
-  assumptions, and packages that hard-require systemd user sessions.
-- **Keep the overlay small.** If a package works unmodified from Void's binary
-  repo, do not rebuild it just to remove `/etc/sv` files. Handle runit leftovers
-  in one place (see `packages/kawori-services` and the installer) until a
-  package genuinely needs patching.
-- **Use GPL-2.0-compatible code.** Artix/Gentoo service scripts are GPL-2.0;
-  Alpine's `alpine-conf` is MIT. Keep copyright headers when adapting scripts.
-- **Never put destructive installer code behind a default path.** The installer
-  must default to a dry-run/plan. Destructive steps require an explicit flag and
-  a confirmation.
-- **Test in QEMU.** A change to init, services or the installer is not done until
-  it has been booted in a VM.
+- **Do not add systemd.** This includes units, `systemctl` calls and packages
+  that hard-require a systemd user session.
+- **Keep the overlay small.** If a package works unmodified from the Artix
+  repositories, use it instead of packaging a copy. The overlay exists for
+  branding, the installer, session helpers, the rice and metapackages.
+- **Use Artix service packages.** Do not write new OpenRC init scripts unless
+  the daemon has no `*-openrc` package; prefer `*-openrc` from Artix.
+- **Use GPL-2.0-compatible code.** Keep copyright headers when adapting
+  scripts.
+- **Never put destructive installer code behind a default path.** The
+  installer must default to a dry-run/plan. Destructive steps require an
+  explicit flag and a confirmation.
+- **Test in QEMU.** A change to the installer, services or ISO is not done
+  until it has booted in a VM.
 
 ## Development flow
 
 ```sh
-./scripts/check-host.sh
-./scripts/fetch-upstream.sh
-./scripts/bootstrap.sh
-./scripts/build-packages.sh
+make check
+make fetch
+make packages
 sudo ./iso/build-iso.sh
 ./scripts/vm/run-vm.sh
 ```
 
 ## Package conventions
 
-- Put overlay packages in `packages/<pkgname>/`.
-- The directory name must match `pkgname` in `template`.
-- Use `metapackage=yes` for dependency-only packages.
+- Put overlay packages in `packages/<pkgname>/` with a `PKGBUILD`.
+- The directory name must match `pkgname`.
+- Use a metapackage (`package() { :; }`) for dependency-only packages.
+- Do not depend on package groups in `depends=`; enumerate members.
 - Add a short comment at the top explaining why the package exists in Kawori.
-- Pin versions and checksums; never build from an unpinned branch.
-- Keep service scripts in `kawori-services` until a package needs its own
-  private service unit.
+- Never ship a file owned by another package. Use an install script or a
+  libalpm hook.
+- Pin external downloads and checksums; do not build from an unpinned branch.
+
+## Testing
+
+At minimum:
+
+```sh
+bash -n scripts/*.sh installer/kawori-install installer/lib/*.sh iso/*.sh
+cd packages/<pkg> && makepkg -f
+make verify-repo
+```
+
+Then boot the ISO in QEMU and run the relevant parts of
+[`docs/testing.md`](docs/testing.md).
 
 ## Commit messages
 
 Use a conventional-ish subject:
 
 ```
-openrc: add initial xbps template
-services: add elogind and NetworkManager scripts
-installer: add disk plan and profile loader
-docs: record void-mklive runit assumptions
+packages: port kawori-rice to PKGBUILD
+installer: bootstrap the target with pacman
+iso: remaster the Artix base image
+docs: describe the Artix base
 ```
 
 ## License

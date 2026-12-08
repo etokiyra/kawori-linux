@@ -1,0 +1,29 @@
+# Maintainer: Kawori Linux <etokiyra@users.noreply.github.com>
+pkgname=kawori-desktop-mate
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="Kawori MATE desktop profile (X11, LightDM)"
+arch=('any')
+url="https://kaworilinux.org"
+license=('Public Domain')
+depends=(
+  kawori-desktop-common
+  caja marco mate-backgrounds mate-control-center mate-desktop
+  mate-icon-theme mate-menus mate-notification-daemon mate-panel
+  mate-polkit mate-session-manager mate-settings-daemon mate-themes
+  mate-user-guide
+  atril caja-audio-video-properties caja-image-converter
+  caja-open-terminal caja-sendto caja-share caja-wallpaper caja-xattr-tags
+  engrampa eom mate-applets mate-calc mate-media mate-netbook
+  mate-power-manager mate-screensaver mate-sensors-applet
+  mate-system-monitor mate-terminal mate-user-share mate-utils mozo
+  pluma
+  network-manager-applet
+  lightdm lightdm-gtk-greeter lightdm-openrc
+  firefox
+)
+source=()
+
+package() {
+  :
+}

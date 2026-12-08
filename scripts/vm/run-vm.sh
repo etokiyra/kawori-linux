@@ -19,7 +19,8 @@ usage() {
 usage: run-vm.sh [options]
 
   --bios           use SeaBIOS instead of UEFI/OVMF
-  --serial         attach serial console to stdio
+  --serial         attach serial console to stdio (ISO built with
+                   KAWORI_SERIAL=1)
   --disk-only      boot the installed qcow2 instead of the ISO
   --iso PATH       ISO to boot (default: newest out/*.iso)
   --disk PATH      qcow2 disk (default: build/vm/kawori.qcow2)

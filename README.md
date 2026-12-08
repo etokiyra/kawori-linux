@@ -1,13 +1,13 @@
 # Kawori Linux
 
-Kawori is a **glibc, x86_64 Linux distribution built on Void Linux**. It keeps
-Void's XBPS package manager, binary package repositories and rolling-release
-base, but replaces runit with **OpenRC** and adds a friendlier installer with
-preconfigured desktop and window-manager profiles.
+Kawori is a **glibc, x86_64 Linux distribution built on Artix Linux**. It keeps
+Artix's pacman package manager, rolling-release base and native **OpenRC**
+service scripts, and adds a friendlier installer with preconfigured desktop
+profiles, a Hanami rice and a small Kawori package repository.
 
-> **Status: pre-alpha.** The Kawori live ISO boots under OpenRC and the core
-> services are working. The installer is still being validated end to end.
-> **There is no public ISO yet** — Kawori is not ready for daily use.
+> **Status: pre-alpha.** The live ISO and the installer are still being
+> validated end to end. **There is no public ISO yet** — Kawori is not ready
+> for daily use.
 
 Website: <https://kaworilinux.org>
 
@@ -15,32 +15,34 @@ Quick command reference: [`docs/commands.md`](docs/commands.md)
 
 ## Why Kawori?
 
-Void is an excellent minimal base, but it is deliberately runit-only. Kawori
-explores a different point in the design space: Void's package model and glibc
-userland, with OpenRC's dependency-ordered services and a more guided first-boot
-experience, without adopting systemd.
+Artix already gives a systemd-free, OpenRC-first Arch derivative with a large
+binary package set, the AUR and service scripts for every daemon. Kawori sits on
+top of that base and focuses on the parts Artix leaves to the user:
+
+- a guided, interactive installer with sane storage defaults;
+- a Kawori rice applied on first login;
+- a consistent identity, boot experience and documentation;
+- a small signed overlay for Kawori's own packages.
+
+Kawori does **not** fork Artix, rebuild its packages, or replace OpenRC. It
+consumes Artix's repositories and adds a thin layer.
 
 ## What works today
 
-- A Kawori live ISO boots with `openrc-init` as PID 1, shows the Hanami mark
-  in the boot menu and pre-login console, and logs in as `root` with password
-  `kawori`. No live `kawori` user or autologin is created; the motd tells you to
-  run `kawori-install`.
-- D-Bus, elogind, NetworkManager, BlueZ, chrony, cronie, udev and OpenRC gettys
-  start in the live environment.
+- A Kawori live ISO boots the pinned Artix OpenRC base image, shows the Hanami
+  mark in the GRUB menu, and logs in as `root` with password `kawori`. The motd
+  tells you to run `kawori-install`.
 - The installer can plan and perform a GPT install with an EFI or BIOS boot
   partition, ext4/XFS/Btrfs root, a swapfile, and optional LUKS2 root
   encryption with a separate unencrypted `/boot`.
 - The installer checks internet access first and offers a Wi-Fi helper when
-  the live image is offline. It then offers desktop/WM selection, stable, LTS
-  or mainline kernels, non-free and multilib repositories, audio and Bluetooth
-  toggles, and a recommended CLI toolkit.
-- `rei` provides a friendlier XBPS interface and an opt-in workflow for
-  building and installing Void source packages.
-- XFCE, KDE Plasma 6, Cinnamon, MATE, LXQt, niri, Hyprland, dwm and dwl have
-  installer profiles.
+  the live image is offline. It then offers a desktop selection, an LTS,
+  mainline or Zen kernel, the lib32 repository, audio and Bluetooth toggles,
+  and a recommended CLI toolkit.
+- `rei` provides a friendlier pacman interface and an opt-in AUR workflow.
+- XFCE, KDE Plasma 6, Cinnamon, MATE and LXQt have installer profiles.
 - The live image carries a signed local Kawori package repository so the
-  installer can bootstrap a target without a remote Kawori server.
+  installer can install Kawori packages without a remote Kawori server.
 
 ## What is not ready yet
 
@@ -69,61 +71,60 @@ hardware or disks you care about.
 
 ## Planned defaults
 
-- **Base:** Void Linux glibc binary repositories, XBPS, rolling release.
-- **Init:** OpenRC (`openrc-init`), with no runit or systemd.
+- **Base:** Artix Linux rolling, pacman, glibc, x86_64.
+- **Init:** OpenRC (`openrc-init`), with no systemd.
 - **Network:** NetworkManager for wired and wireless connections.
 - **Audio:** PipeWire and WirePlumber in the user session.
 - **Bluetooth:** BlueZ, enabled by default.
-- **Services:** D-Bus, elogind, polkit, udev, chrony, cronie and acpid.
-- **Boot:** GRUB on UEFI and BIOS, with dracut initramfs images.
-- **Package overlay:** a small Kawori repository for OpenRC, base packages,
-  service scripts, branding, session helpers and desktop metapackages.
+- **Services:** D-Bus, elogind, polkit, udev, NetworkManager, chrony, cronie
+  and acpid.
+- **Boot:** GRUB on UEFI and BIOS, with mkinitcpio images.
+- **Package overlay:** a small Kawori repository for branding, the installer,
+  session helpers, the rice and desktop metapackages.
 
 ## Desktop profiles
 
-The installer is designed to offer:
+The installer offers:
 
-- **XFCE** — default, light X11 desktop.
-- **KDE Plasma 6** — full Wayland/X11 desktop.
-- **Cinnamon** — modern GTK desktop.
-- **MATE** — classic GTK desktop.
-- **LXQt** — lightweight Qt desktop.
-- **niri** — scrollable Wayland compositor.
-- **Hyprland** — dynamic Wayland compositor.
-- **dwm** — minimal X11 window manager with Kawori defaults; rebuildable.
-- **dwl** — minimal Wayland window manager.
+- **XFCE** — default, light X11 desktop (LightDM).
+- **KDE Plasma 6** — full Wayland/X11 desktop (SDDM).
+- **Cinnamon** — modern GTK desktop (LightDM).
+- **MATE** — classic GTK desktop (LightDM).
+- **LXQt** — lightweight Qt desktop (LightDM).
 
-Every profile ships a basic Kawori rice: the Hanami wallpaper, Arc-Dark and
-Papirus-Dark where the desktop supports them, and Waybar + wofi/mako or
-dunst/rofi for the window managers. See [`docs/desktop.md`](docs/desktop.md).
+Every profile ships a basic Kawori rice: the Hanami wallpaper in light and dark
+variants, Arc-Dark and Papirus-Dark where the desktop supports them, and a
+first-login hook that applies the wallpaper and theme. See
+[`docs/desktop.md`](docs/desktop.md).
 
-GNOME is not a planned v1 profile because its user-session assumptions are too
-systemd-shaped for this base.
+Window managers are not installer profiles in v1. Artix packages Hyprland,
+niri, sway, dwm and dwl, and `pacman -S` installs them, but Kawori does not
+promise a tested rice or session for them.
 
 ## Package management
 
-Kawori uses Void's XBPS package manager. A small helper, `rei`, is installed by
-default:
+Kawori uses **pacman** and the Artix repositories. The small `rei` helper is
+installed by default:
 
 ```sh
 rei install firefox
 rei update
 rei search editor
-rei install-src <package>
+rei aur install <package>
 ```
 
-`rei install` and `rei update` use XBPS underneath. `rei install-src` builds a
-package from a Void source template with `xbps-src`; that is community code, is
-not tested by Kawori, and may fail or take a long time to compile. `rei` warns
-before every source build.
+`rei` maps its commands to pacman. `rei aur install` clones an AUR package,
+builds it with `makepkg` and installs the result with pacman; that is community
+code, is not tested by Kawori, and may fail or take a long time to compile.
 
 See [`docs/rei.md`](docs/rei.md) for the full workflow.
 
 ## Requirements
 
-Kawori targets **x86_64 PCs with UEFI or BIOS firmware**. Exact RAM, disk and
-firmware requirements will be published with the first ISO. The installer
-currently expects a whole disk and will erase it after confirmation.
+Kawori targets **x86_64 PCs with UEFI or BIOS firmware**. The installer
+currently expects a whole disk and will erase it after confirmation. Budget at
+least 20 GiB of disk, 4 GiB of RAM for the live image, and an internet
+connection for the initial package install.
 
 ## Getting Kawori
 
@@ -154,10 +155,10 @@ See [`docs/roadmap.md`](docs/roadmap.md) for the detailed roadmap.
 - [`docs/commands.md`](docs/commands.md) — build, VM, install, SSH and update commands
 - [`docs/architecture.md`](docs/architecture.md) — design and layers
 - [`docs/branding.md`](docs/branding.md) — final Hanami logo and palette
-- [`docs/desktop.md`](docs/desktop.md) — desktop/WM defaults and keybinds
+- [`docs/desktop.md`](docs/desktop.md) — desktop defaults and the rice
 - [`docs/build.md`](docs/build.md) — building from source
-- [`docs/packaging.md`](docs/packaging.md) — Kawori overlay and `kawori-src`
-- [`docs/rei.md`](docs/rei.md) — the `rei` package helper and source builder
+- [`docs/packaging.md`](docs/packaging.md) — Kawori overlay and PKGBUILDs
+- [`docs/rei.md`](docs/rei.md) — the `rei` package helper and AUR builder
 - [`docs/services.md`](docs/services.md) — supported OpenRC services
 - [`docs/testing.md`](docs/testing.md) — VM and installed-system test plans
 - [`docs/upstream-assets.md`](docs/upstream-assets.md) — pinned upstream sources
@@ -175,5 +176,5 @@ Kawori distribution code and packages are GPL-2.0. Documentation is
 CC-BY-SA-4.0 unless otherwise stated. Upstream components retain their own
 licenses; see [`docs/upstream-assets.md`](docs/upstream-assets.md).
 
-Kawori is an independent project and is not affiliated with the Void Linux
-project.
+Kawori is an independent project and is not affiliated with Artix Linux, Arch
+Linux or the Void Linux project.

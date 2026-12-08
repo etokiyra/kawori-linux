@@ -1,74 +1,50 @@
 #!/usr/bin/env bash
-# Fetch and pin every upstream input.  Idempotent.
+# Fetch and verify the pinned Artix base image used to build Kawori ISOs.
+# Idempotent: an already verified image is left alone.
 set -eu
 
 ROOT="$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)"
 # shellcheck source=../upstream/versions.env
 . "$ROOT/upstream/versions.env"
-VENDOR="$ROOT/vendor"
-mkdir -p "$VENDOR"
+
+ISO_DIR="${KAWORI_ISO_CACHE:-$ROOT/build/iso}"
+ISO="$ISO_DIR/$ARTIX_ISO_NAME"
 
 log() { printf '==> %s\n' "$*"; }
 
-fetch_commit() {
-	local name="$1" repo="$2" commit="$3" dir="$VENDOR/$1"
+mkdir -p "$ISO_DIR"
 
-	if [ -d "$dir/.git" ] && [ "$(git -C "$dir" rev-parse HEAD 2>/dev/null || true)" = "$commit" ]; then
-		log "$name already at $commit"
-		return 0
+if [ -f "$ISO" ]; then
+	actual="$(sha256sum "$ISO" | cut -d' ' -f1)"
+	if [ "$actual" = "$ARTIX_ISO_SHA256" ]; then
+		log "Artix base image already verified: $ISO"
+	else
+		log "checksum mismatch on $ISO; downloading again"
+		rm -f "$ISO"
 	fi
-
-	if [ ! -d "$dir/.git" ]; then
-		rm -rf "$dir"
-		mkdir -p "$dir"
-		git -C "$dir" init -q
-		git -C "$dir" remote add origin "$repo"
-	fi
-
-	log "$name -> $commit"
-	git -C "$dir" fetch -q --depth 1 origin "$commit"
-	git -C "$dir" checkout -q --detach FETCH_HEAD
-}
-
-verify_sha256() {
-	local file="$1" expected="$2"
-	printf '%s  %s\n' "$expected" "$file" | sha256sum -c - >/dev/null
-}
-
-fetch_commit "void-packages" "$VOID_PACKAGES_REPO" "$VOID_PACKAGES_COMMIT"
-fetch_commit "void-mklive" "$VOID_MKLIVE_REPO" "$VOID_MKLIVE_COMMIT"
-fetch_commit "alpine-conf" "$ALPINE_CONF_REPO" "$ALPINE_CONF_COMMIT"
-
-XBPS_TAR="$VENDOR/xbps-static-latest.x86_64-musl.tar.xz"
-if [ ! -f "$XBPS_TAR" ]; then
-	log "downloading static XBPS"
-	curl -fL --retry 3 -o "$XBPS_TAR" "$XBPS_STATIC_URL"
-else
-	log "static XBPS already downloaded"
-fi
-verify_sha256 "$XBPS_TAR" "$XBPS_STATIC_SHA256" || {
-	echo "static XBPS checksum mismatch" >&2
-	exit 1
-}
-if [ ! -x "$VENDOR/xbps-static/usr/bin/xbps-install" ]; then
-	rm -rf "$VENDOR/xbps-static"
-	mkdir -p "$VENDOR/xbps-static"
-	tar -xJf "$XBPS_TAR" -C "$VENDOR/xbps-static"
 fi
 
-if [ "${KAWORI_FETCH_IMAGES:-0}" = "1" ]; then
-	ROOTFS="$VENDOR/void-x86_64-ROOTFS-20250202.tar.xz"
-	ISO="$VENDOR/void-live-x86_64-20250202-base.iso"
-	if [ ! -f "$ROOTFS" ]; then
-		log "downloading Void ROOTFS"
-		curl -fL --retry 3 -o "$ROOTFS" "$VOID_ROOTFS_URL"
-	fi
-	verify_sha256 "$ROOTFS" "$VOID_ROOTFS_SHA256"
-	if [ ! -f "$ISO" ]; then
-		log "downloading Void base ISO"
-		curl -fL --retry 3 -o "$ISO" "$VOID_BASE_ISO_URL"
-	fi
-	verify_sha256 "$ISO" "$VOID_BASE_ISO_SHA256"
+if [ ! -f "$ISO" ]; then
+	log "downloading $ARTIX_ISO_NAME"
+	curl -fL --retry 3 --continue-at - --progress-bar \
+		-o "$ISO" "$ARTIX_ISO_URL"
 fi
 
-log "upstreams ready in $VENDOR"
+log "verifying SHA-256"
+printf '%s  %s\n' "$ARTIX_ISO_SHA256" "$ISO" | sha256sum -c -
+
+if command -v gpg >/dev/null 2>&1 &&
+	[ -f /usr/share/pacman/keyrings/artix.gpg ]; then
+	log "checking the Artix release signature"
+	if [ ! -f "$ISO.sig" ]; then
+		curl -fL --retry 3 -o "$ISO.sig" "$ARTIX_ISO_SIG_URL" || true
+	fi
+	if [ -f "$ISO.sig" ]; then
+		gpg --no-default-keyring --keyring /usr/share/pacman/keyrings/artix.gpg \
+			--verify "$ISO.sig" "$ISO" >/dev/null 2>&1 &&
+			log "signature OK" ||
+			printf 'warning: could not verify the Artix ISO signature\n' >&2
+	fi
+fi
+
+log "base image ready: $ISO"

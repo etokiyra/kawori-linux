@@ -1,0 +1,15 @@
+#!/bin/sh
+# Re-apply Kawori identity after package upgrades. /usr/lib/os-release is owned
+# by the Artix filesystem package, so it is overwritten in place instead of
+# being packaged as a conflicting file.
+set -eu
+
+[ -f /usr/share/kawori/os-release ] || exit 0
+
+install -Dm644 /usr/share/kawori/os-release /usr/lib/os-release
+if [ ! -e /etc/os-release ]; then
+  ln -s ../usr/lib/os-release /etc/os-release
+fi
+install -Dm644 /usr/share/kawori/issue /etc/issue
+install -Dm644 /usr/share/kawori/motd /etc/motd
+install -Dm644 /usr/share/kawori/kawori-release /etc/kawori-release

@@ -1,0 +1,20 @@
+# Maintainer: Kawori Linux <etokiyra@users.noreply.github.com>
+pkgname=kawori-desktop-common
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="Kawori shared desktop dependencies for X11, Wayland, audio and portals"
+arch=('any')
+url="https://kaworilinux.org"
+license=('Public Domain')
+depends=(
+  kawori-base kawori-session kawori-rice
+  mesa xorg-server xorg-xinit xf86-input-libinput
+  xdg-desktop-portal xdg-desktop-portal-gtk xdg-utils
+  blueman pavucontrol
+  ttf-dejavu noto-fonts
+)
+source=()
+
+package() {
+  :
+}

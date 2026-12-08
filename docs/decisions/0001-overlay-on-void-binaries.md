@@ -1,41 +1,33 @@
-# ADR 0001: Overlay on Void binaries, not a full fork
+# 0001 — Build on Artix and keep a small Kawori overlay
 
-- **Status:** accepted
-- **Date:** 2026-11-30
+## Status
+
+Accepted. Replaces the earlier Void/XBPS overlay decision.
 
 ## Context
 
-Void does not package OpenRC, and `base-system` hard-depends on `runit-void`.
-Kawori needs OpenRC, service scripts, branding, an installer and desktop
-metapackages. Two broad strategies exist:
-
-1. fork `void-packages` and rebuild the world with runit removed at package
-   level;
-2. consume Void's signed binary repos and maintain a small overlay repo.
-
-A full fork gives maximum control but requires building and maintaining ~20k
-templates, a large build farm, and constant merge work. The first bootable ISO
-would be far away.
+The Void-based design required Kawori to package OpenRC itself, ship its own
+PID 1 wrapper and maintain OpenRC service scripts for every daemon. Void has no
+OpenRC service set, so that maintenance cost grew with every package Kawori
+wanted to support. It also left Kawori with Void's smaller package set and no
+AUR access.
 
 ## Decision
 
-Use **Void's glibc binary repositories as upstream** and maintain a small Kawori
-XBPS overlay containing only:
+Kawori uses **Artix Linux** as its base:
 
-- `openrc` and `base-system` replacement;
-- `kawori-base`, `kawori-services`, `kawori-branding`, `kawori-session`;
-- desktop metapackages;
-- packages we must patch (starting with Hyprland/dwl).
+- Artix `system`, `world`, `galaxy` and `lib32` repositories;
+- pacman and makepkg;
+- Artix's native OpenRC service packages;
+- a small signed Kawori pacman repository for branding, the installer, session
+  helpers, the rice and desktop metapackages.
 
-Runit service directories installed by upstream packages are removed centrally
-by the ISO/installer cleanup. Package-level removal is deferred until there is a
-concrete reason to rebuild a package.
+Kawori does not fork Artix or rebuild its package set.
 
 ## Consequences
 
-- Fast iteration and a realistic path to a first ISO.
-- The installed system is binary-compatible with Void.
-- Some `/etc/sv` files exist transiently until cleanup; package upgrades can
-  reintroduce them (a trigger/cleanup service will handle this later).
-- A future full fork remains possible: the overlay layout and pinned upstream
-  commits make migration incremental.
+- The OpenRC fork and the hand-written service scripts are gone.
+- Most packaging work disappears; Artix and the AUR cover the long tail.
+- Kawori inherits Artix's rolling-release breakage and AUR/systemd edge cases.
+- The installer, repo tooling and ISO builder had to be ported from
+  XBPS/Void-mklive to pacman/Artix.

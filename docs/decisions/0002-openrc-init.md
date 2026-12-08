@@ -1,34 +1,28 @@
-# ADR 0002: Use openrc-init as PID 1
+# 0002 — Use Artix OpenRC as the init system
 
-- **Status:** accepted
-- **Date:** 2026-11-30
+## Status
+
+Accepted.
 
 ## Context
 
-OpenRC is not a PID 1 by itself in the traditional model; it normally runs under
-SysVinit or busybox init. OpenRC 0.44+ ships `openrc-init`, a small PID 1 that
-starts OpenRC's runlevels and handles shutdown/reboot via `openrc-shutdown`.
-
-Void's base is glibc + dash + merged `/usr`; Artix Linux already demonstrates
-`/sbin/init -> openrc-init` with no `/etc/inittab` and gettys as OpenRC services.
-
-Options:
-
-1. `openrc-init` as PID 1 (Artix model);
-2. busybox init + `/etc/inittab` (Alpine model);
-3. SysVinit + inittab running OpenRC.
+Kawori's identity is "no systemd, OpenRC by default". Artix already ships
+`openrc` as PID 1 (`openrc-init`), a complete runlevel skeleton and a
+per-daemon `*-openrc` service package for every package that needs one. The
+previous design reimplemented this on Void and could never keep up.
 
 ## Decision
 
-Use **`openrc-init` as PID 1**. The `openrc` package installs
-`/usr/bin/openrc-init` and a `/usr/bin/init` symlink; `/sbin/init` resolves via
-Void's `/sbin -> /usr/bin` symlink. Gettys are OpenRC services
-(`agetty.tty1..6`), not inittab entries.
+Use Artix's OpenRC packages unchanged:
+
+- `/sbin/init` is `openrc-init`;
+- services are enabled with `rc-update`;
+- Kawori ships **no** init scripts;
+- PipeWire and WirePlumber start in the user session, not as system services.
 
 ## Consequences
 
-- No busybox or SysVinit dependency.
-- Shutdown/reboot uses `openrc-shutdown`; dracut's shutdown path must be tested.
-- Autologin is a `/etc/conf.d/agetty.ttyN` change, not an inittab edit.
-- We must ship agetty symlinks/`conf.d` files ourselves because OpenRC only
-  creates them when built with `-Dsysvinit=true` (which we do not want).
+- Boot ordering and service coverage follow Artix, not Kawori.
+- The `openrc` package provides `sysinit`, `boot`, `default` and `shutdown`,
+  including `agetty.tty1..6`, so the installer only adds Kawori's services.
+- Debugging uses `rc-status`, `rc-service` and `/var/log/rc.log`.

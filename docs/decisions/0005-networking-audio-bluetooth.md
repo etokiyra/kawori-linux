@@ -1,49 +1,30 @@
-# ADR 0005: Networking, audio and Bluetooth defaults
+# 0005 — Networking, audio and Bluetooth from Artix packages
 
-- **Status:** accepted
-- **Date:** 2026-11-30
+## Status
+
+Accepted.
 
 ## Context
 
-Kawori replaces Void's `dhcpcd` + `wpa_supplicant` + runit networking stack with
-NetworkManager, and provides PipeWire/WirePlumber and BlueZ out of the box.
-OpenRC has no systemd-style user manager, so audio user services need a portable
-starting mechanism.
+Artix already packages NetworkManager, wpa_supplicant, PipeWire,
+WirePlumber, BlueZ and their OpenRC services. Kawori only needs to choose
+defaults and start the user-session pieces.
 
 ## Decision
 
-### Networking
+- **Network:** NetworkManager with its internal DHCP client and the
+  wpa_supplicant backend. `dhcpcd` is not installed as a service.
+- **Audio:** PipeWire, `pipewire-pulse`, `pipewire-alsa` and WirePlumber,
+  started in the user session (`kawori-audio` autostart or `kawori-session`).
+- **Bluetooth:** BlueZ with `bluetoothd` enabled by default.
+- **VM:** `spice-vdagent` and `qemu-guest-agent` are optional installer extras.
 
-- **NetworkManager is the only user-facing network manager.**
-- NetworkManager uses its **internal DHCP client**; `dhcpcd` is not installed or
-  enabled.
-- v1 keeps NetworkManager's **`wpa_supplicant` backend**. Void's NetworkManager
-  binary hard-depends on `wpa_supplicant`, and it is reliable. It is not exposed
-  as a service and users do not configure it directly.
-- `iwd` is installed as an option; switching to it requires:
-  `wifi.backend=iwd` and enabling the `iwd` OpenRC service. This is documented,
-  not default.
-- `NetworkManager` provides the OpenRC virtual `net`, so `netmount` works.
-
-### Audio
-
-- PipeWire + WirePlumber are **user-session** services.
-- `kawori-session` starts them (after a D-Bus session) before exec'ing the
-  desktop/WM; `/etc/xdg/autostart` links cover desktops that honour XDG
-  autostart.
-- No system-wide PipeWire service and no systemd user units.
-
-### Bluetooth
-
-- BlueZ is installed and `bluetoothd` is a system OpenRC service.
-- Blueman is the default GUI; Plasma uses Bluedevil.
-- Bluetooth is enabled at boot; VMs without an adapter simply report no
-  controller.
+The Kawori NetworkManager drop-in disables Wi-Fi powersave and keeps DHCP
+internal.
 
 ## Consequences
 
-- Users see one network UI (`nmcli`, `nm-applet`, `plasma-nm`, `nm-tray`).
-- A future rebuild of NetworkManager could remove the `wpa_supplicant`
-  dependency and make iwd the default; not a v1 requirement.
-- Audio depends on the session wrapper. Minimal WMs must be launched through
-  `kawori-session` (or an equivalent user-service setup) to get sound.
+- No Kawori daemon wrappers and no custom service scripts.
+- Audio depends on the desktop honouring XDG autostart, or on a manual
+  `kawori-session`.
+- `/etc/kawori/no-audio` disables the user-session audio start.

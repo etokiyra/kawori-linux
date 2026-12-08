@@ -1,5 +1,0 @@
-#!/bin/sh
-# Start the Kawori niri session. The niri config starts the bar and wallpaper.
-set -eu
-
-exec niri "$@"

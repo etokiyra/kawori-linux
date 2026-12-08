@@ -1,0 +1,12 @@
+[Trigger]
+Operation = Install
+Operation = Upgrade
+Type = Package
+Target = filesystem
+Target = artix-branding-base
+Target = artix-branding-openrc
+
+[Action]
+Description = Re-applying Kawori branding...
+When = PostTransaction
+Exec = /usr/bin/kawori-apply-branding

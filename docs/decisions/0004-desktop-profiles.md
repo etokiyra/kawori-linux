@@ -1,37 +1,32 @@
-# ADR 0004: Desktop/WM profiles
+# 0004 — Support five desktops, no window managers in v1
 
-- **Status:** accepted
-- **Date:** 2026-11-30
+## Status
+
+Accepted.
 
 ## Context
 
-Kawori should preconfigure a few desktops/WMs without becoming a "one desktop"
-distro. Void's binary repo has XFCE, Plasma 6, Cinnamon, MATE, LXQt, niri and
-dwm, but not Hyprland or dwl. `waybar` is also missing from the pinned binary
-repo.
+The previous matrix included XFCE, Plasma, Cinnamon, MATE, LXQt, niri,
+Hyprland, dwm and dwl. Every entry needed a rice, a session wrapper, a display
+manager configuration and tests. Window managers also fail in ways that are
+hard to separate from the VM (keyboard grabs, GPU-less compositing).
 
 ## Decision
 
-Ship installer profiles for:
+Supported installer profiles in v1:
 
-- **XFCE** — default, X11, reliable without systemd;
-- **KDE Plasma 6** — SDDM, plasma-nm, plasma-pa, Bluedevil;
-- **Cinnamon**, **MATE**, **LXQt** — X11/GTK/Qt alternatives;
-- **niri** — Wayland, greetd + tuigreet + seatd + yambar;
-- **dwm** — X11, installed as a default build; users rebuild for customization;
-- **Hyprland** — packaged by Kawori (large dependency stack);
-- **dwl** — packaged by Kawori against wlroots.
+- XFCE (default)
+- KDE Plasma 6
+- Cinnamon
+- MATE
+- LXQt
 
-Do **not** ship GNOME in v1. Its session/portal assumptions are systemd-shaped
-and Artix has already dropped official GNOME support. Revisit only with a
-dedicated effort.
+Window managers are removed from the installer and from the rice. Artix still
+packages Hyprland, niri, sway, dwm and dwl; users can install them manually.
 
 ## Consequences
 
-- Nine profiles, all packaged; GUI testing still required.
-- Hyprland and dwl need overlay packaging before their profiles can install;
-  the metapackages are present but excluded from the default build.
-- `waybar` is not in Void at the pinned date; niri/Hyprland default to `yambar`.
-  Waybar can be added to the overlay later.
-- Each profile needs its own display-manager/session configuration and a smoke
-  test before release.
+- The test matrix shrinks to five desktops, two firmware types and three
+  filesystems.
+- Kawori no longer promises a tested tiling-WM experience.
+- Reintroducing a WM later needs a named owner and a QEMU test plan.

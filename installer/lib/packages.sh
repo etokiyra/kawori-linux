@@ -1,5 +1,5 @@
 # shellcheck shell=bash
-# Package selection/install backend for kawori-install.
+# Package selection/install backend for kawori-install (pacman).
 if [ -n "${KAWORI_PACKAGES_SH:-}" ]; then
 	return 0
 fi
@@ -7,10 +7,8 @@ KAWORI_PACKAGES_SH=1
 
 KAWORI_LIVE_REPO="${KAWORI_LIVE_REPO:-/var/db/kawori/repo}"
 KAWORI_REMOTE_REPO="${KAWORI_REMOTE_REPO:-https://kaworilinux.org/repo}"
-VOID_REPO="${KAWORI_VOID_REPO:-https://repo-default.voidlinux.org/current}"
-VOID_NONFREE="${KAWORI_VOID_NONFREE:-https://repo-default.voidlinux.org/current/nonfree}"
-VOID_MULTILIB="${KAWORI_VOID_MULTILIB:-https://repo-default.voidlinux.org/current/multilib}"
-VOID_MULTILIB_NONFREE="${KAWORI_VOID_MULTILIB_NONFREE:-https://repo-default.voidlinux.org/current/multilib/nonfree}"
+KAWORI_KEY="${KAWORI_KEY:-/usr/share/kawori/kawori.gpg}"
+KAWORI_KEYID_FILE="${KAWORI_KEYID_FILE:-/usr/share/kawori/kawori-keyid}"
 
 profile_packages() {
 	local profile="$1" f
@@ -20,16 +18,77 @@ profile_packages() {
 	done | awk '!seen[$0]++'
 }
 
+kawori_repo_siglevel() {
+	[ -f "$KAWORI_KEY" ] && printf 'Required DatabaseOptional' ||
+		printf 'Optional TrustAll'
+}
+
 target_prepare() {
 	[ -d "$KAWORI_LIVE_REPO" ] || die "Kawori package repo not found at $KAWORI_LIVE_REPO"
-	mkdir -p "$KAWORI_TARGET"/var/db/xbps/keys "$KAWORI_TARGET"/etc/xbps.d
-	# Void keys plus the Kawori public key.  Without these XBPS removes the
-	# repositories as unsigned before it even looks for packages.
-	if compgen -G "/var/db/xbps/keys/*.plist" >/dev/null; then
-		cp -a /var/db/xbps/keys/*.plist "$KAWORI_TARGET/var/db/xbps/keys/"
+	mkdir -p "$KAWORI_TARGET"/etc/pacman.d \
+		"$KAWORI_TARGET"/var/lib/pacman \
+		"$KAWORI_TARGET"/var/cache/pacman/pkg \
+		"$KAWORI_TARGET"/{dev,proc,sys,run,tmp}
+	chmod 1777 "$KAWORI_TARGET/tmp"
+
+	# pacman needs a keyring in the target. The live image already has an
+	# initialised Artix keyring, so copy it instead of fetching keys again.
+	if [ -d /etc/pacman.d/gnupg ]; then
+		rm -rf "$KAWORI_TARGET/etc/pacman.d/gnupg"
+		cp -a /etc/pacman.d/gnupg "$KAWORI_TARGET/etc/pacman.d/"
 	else
-		die "no XBPS keys in /var/db/xbps/keys"
+		pacman-key --gpgdir "$KAWORI_TARGET/etc/pacman.d/gnupg" --init
+		pacman-key --gpgdir "$KAWORI_TARGET/etc/pacman.d/gnupg" --populate artix
 	fi
+
+	# Mirrorlists are shared by every Artix repository.
+	[ -f /etc/pacman.d/mirrorlist ] &&
+		cp -f /etc/pacman.d/mirrorlist "$KAWORI_TARGET/etc/pacman.d/mirrorlist"
+	if [ -f /etc/pacman.d/mirrorlist-arch ]; then
+		cp -f /etc/pacman.d/mirrorlist-arch "$KAWORI_TARGET/etc/pacman.d/"
+	fi
+
+	write_target_pacman_conf
+
+	if [ -f "$KAWORI_KEY" ]; then
+		pacman-key --gpgdir "$KAWORI_TARGET/etc/pacman.d/gnupg" \
+			--add "$KAWORI_KEY" >/dev/null 2>&1 || true
+		local keyid=""
+		[ -r "$KAWORI_KEYID_FILE" ] && keyid="$(head -1 "$KAWORI_KEYID_FILE")"
+		if [ -z "$keyid" ]; then
+			keyid="$(gpg --with-colons --import-options show-only \
+				--import "$KAWORI_KEY" 2>/dev/null |
+				awk -F: '/^fpr:/ {print $10; exit}')"
+		fi
+		if [ -n "$keyid" ]; then
+			pacman-key --gpgdir "$KAWORI_TARGET/etc/pacman.d/gnupg" \
+				--lsign-key "$keyid" >/dev/null 2>&1 || true
+		fi
+	else
+		warn "Kawori public key not found; the local repo is trusted without signatures"
+	fi
+}
+
+write_target_pacman_conf() {
+	local conf="$KAWORI_TARGET/etc/pacman.conf"
+	if [ -f /etc/pacman.conf ]; then
+		cp -f /etc/pacman.conf "$conf"
+	else
+		die "no /etc/pacman.conf on the live image"
+	fi
+	# Artix ships lib32 disabled by default; enable it when the user asked.
+	if [ "${ENABLE_MULTILIB:-1}" -eq 0 ]; then
+		sed -i '/^\[lib32\]/,/^\[/{/^\[lib32\]/s/^/#/;/^\[/!s/^/#/}' "$conf"
+	fi
+	# Drop any repository stanza a previous run added, then append cleanly.
+	sed -i '/^\[kawori\]/,/^$/d' "$conf"
+	cat >> "$conf" <<EOF
+
+[kawori]
+SigLevel = $(kawori_repo_siglevel)
+Server = file://$KAWORI_LIVE_REPO
+Server = $KAWORI_REMOTE_REPO
+EOF
 }
 
 remote_repo_online() {
@@ -46,44 +105,43 @@ remote_repo_online() {
 	timeout 6 bash -c "exec 3<>/dev/tcp/${host}/${port}" 2>/dev/null
 }
 
-xbps_repo_args() {
-	REPO_ARGS=(-R "$VOID_REPO")
-	if [ "${ENABLE_NONFREE:-1}" -eq 1 ]; then
-		REPO_ARGS+=(-R "$VOID_NONFREE")
-	fi
-	if [ "${ENABLE_MULTILIB:-0}" -eq 1 ]; then
-		REPO_ARGS+=(-R "$VOID_MULTILIB" -R "$VOID_MULTILIB_NONFREE")
-	fi
-	REPO_ARGS+=(-R "$KAWORI_LIVE_REPO")
-	if [ -n "${KAWORI_REMOTE_REPO:-}" ]; then
-		if remote_repo_online; then
-			REPO_ARGS+=(-R "$KAWORI_REMOTE_REPO")
-		else
-			warn "remote Kawori repo is unreachable; using the ISO snapshot"
-		fi
-	fi
-}
-
 install_pkgs() {
 	local -a pkgs=("$@")
 	[ "${#pkgs[@]}" -gt 0 ] || return 0
-	xbps_repo_args
+	mount_pseudo "$KAWORI_TARGET"
 	log "Installing: ${pkgs[*]}"
-	xbps-install -r "$KAWORI_TARGET" -S -y "${REPO_ARGS[@]}" "${pkgs[@]}"
+	pacman --root "$KAWORI_TARGET" \
+		--dbpath "$KAWORI_TARGET/var/lib/pacman" \
+		--cachedir "$KAWORI_TARGET/var/cache/pacman/pkg" \
+		--config "$KAWORI_TARGET/etc/pacman.conf" \
+		--disable-sandbox --noconfirm --needed -Sy "${pkgs[@]}" ||
+		die "pacman failed to install: ${pkgs[*]}"
 }
 
 install_base() {
 	target_prepare
-	install_pkgs kawori-base
+	install_pkgs base kawori-base
+}
+
+kernel_package() {
+	case "${KERNEL:-stable}" in
+		stable|lts) printf 'linux-lts' ;;
+		mainline|latest) printf 'linux' ;;
+		zen) printf 'linux-zen' ;;
+		*) die "unknown kernel selection: $KERNEL" ;;
+	esac
 }
 
 install_kernel() {
-	case "$KERNEL" in
-		stable) install_pkgs linux ;;
-		lts) install_pkgs linux-lts ;;
-		mainline) install_pkgs linux-mainline ;;
-		*) die "unknown kernel selection: $KERNEL" ;;
-	esac
+	install_pkgs "$(kernel_package)"
+	if is_uefi; then
+		install_pkgs grub efibootmgr
+	else
+		install_pkgs grub
+	fi
+	if [ "${ENABLE_FIRMWARE:-0}" -eq 1 ]; then
+		install_pkgs linux-firmware
+	fi
 }
 
 install_profile() {
@@ -102,31 +160,19 @@ install_recommended() {
 
 install_vm_guest() {
 	[ "${ENABLE_VM_GUEST:-0}" -eq 1 ] || return 0
-	install_pkgs spice-vdagent
-}
-
-write_target_repos() {
-	local conf="$KAWORI_TARGET/etc/xbps.d/10-kawori.conf"
-	{
-		echo "repository=$VOID_REPO"
-		if [ "${ENABLE_NONFREE:-1}" -eq 1 ]; then
-			echo "repository=$VOID_NONFREE"
-		fi
-		if [ "${ENABLE_MULTILIB:-0}" -eq 1 ]; then
-			echo "repository=$VOID_MULTILIB"
-			echo "repository=$VOID_MULTILIB_NONFREE"
-		fi
-		echo "repository=/var/db/kawori/repo"
-		if [ -n "${KAWORI_REMOTE_REPO:-}" ]; then
-			echo "repository=$KAWORI_REMOTE_REPO"
-		fi
-	} > "$conf"
-	chmod 644 "$conf"
+	install_pkgs spice-vdagent spice-vdagent-openrc \
+		qemu-guest-agent qemu-guest-agent-openrc
 }
 
 install_repo_copy() {
 	log "Copying the signed Kawori repo into the target"
-	mkdir -p "$KAWORI_TARGET/var/db/kawori/repo"
+	mkdir -p "$KAWORI_TARGET/var/db/kawori/repo" "$KAWORI_TARGET/usr/share/kawori"
 	cp -a "$KAWORI_LIVE_REPO"/. "$KAWORI_TARGET/var/db/kawori/repo/"
 	chown -R root:root "$KAWORI_TARGET/var/db/kawori/repo"
+	if [ -f "$KAWORI_KEY" ]; then
+		cp -f "$KAWORI_KEY" "$KAWORI_TARGET/usr/share/kawori/kawori.gpg"
+	fi
+	if [ -f "$KAWORI_KEYID_FILE" ]; then
+		cp -f "$KAWORI_KEYID_FILE" "$KAWORI_TARGET/usr/share/kawori/kawori-keyid"
+	fi
 }

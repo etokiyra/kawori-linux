@@ -1,5 +1,0 @@
-#!/bin/sh
-# Start the Kawori Hyprland session. The Hyprland config starts the bar and wallpaper.
-set -eu
-
-exec Hyprland "$@"

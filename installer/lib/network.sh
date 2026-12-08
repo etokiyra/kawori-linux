@@ -5,9 +5,9 @@ if [ -n "${KAWORI_NETWORK_SH:-}" ]; then
 fi
 KAWORI_NETWORK_SH=1
 
-KAWORI_NET_CHECK_HOST="${KAWORI_NET_CHECK_HOST:-repo-default.voidlinux.org}"
+KAWORI_NET_CHECK_HOST="${KAWORI_NET_CHECK_HOST:-artixlinux.org}"
 
-# A TCP connect is enough: the Void mirror must be reachable before XBPS can
+# A TCP connect is enough: an Artix mirror must be reachable before pacman can
 # install anything.  bash is always present; curl/wget are not guaranteed on
 # the live image.
 network_online() {

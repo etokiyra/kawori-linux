@@ -5,7 +5,60 @@ format may change before the first release.
 
 ## Unreleased
 
+### Changed
+
+- **Kawori is now an Artix OpenRC distribution.** The Void/XBPS base, the
+  custom OpenRC build and the hand-written service layer are gone. Kawori uses
+  pacman, Artix's `system`/`world`/`galaxy`/`lib32` repositories and Artix's
+  native `*-openrc` service packages.
+- All overlay packages are now PKGBUILDs built with `makepkg` and published as
+  a signed pacman repository (`repo-add --sign`, per-package `.sig`, GPG key in
+  `build/keys`).
+- The installer bootstraps the target with pacman (`pacman --root ... -Sy
+  --needed`, the pacstrap layout), copies the live Artix keyring and
+  mirrorlist, and writes the `[kawori]` repository into the target's
+  `/etc/pacman.conf`.
+- Installed systems use `mkinitcpio` and GRUB instead of dracut. LUKS installs
+  add the `encrypt` hook and `cryptdevice=UUID=...:kawori-root`; GRUB's
+  `GRUB_DEVICE` and `GRUB_DEVICE_UUID` are pinned for the chroot install.
+- Kernels are Artix's `linux-lts` (stable, default), `linux` (mainline) and
+  `linux-zen`; there is no Kawori kernel fork.
+- The live ISO is a remaster of the pinned Artix OpenRC base image. `xorriso`
+  extracts it, the `LiveOS/rootfs.img` squashfs is unpacked and repopulated in
+  a chroot, repacked, and the ISO is rebuilt with the original BIOS/UEFI El
+  Torito images and the volume label `KAWORI`.
+- The installer profiles are now XFCE (default), KDE Plasma 6, Cinnamon, MATE
+  and LXQt. Window-manager profiles and their rice were removed; Artix still
+  packages them for manual installation.
+- `rei` is now a pacman front-end (`install`, `remove`, `update`, `search`,
+  `info`, `files`, `owns`, `orphans`, `autoremove`, `clean`) with an opt-in
+  AUR builder (`rei aur install|build`).
+- `kawori-base` is a metapackage over Artix packages. The Void-era `openrc`,
+  `kawori-services` and `base-system` packages were removed.
+- PipeWire/WirePlumber start from a portable XDG autostart entry
+  (`kawori-audio`) or `kawori-session`, not from a system service.
+- Documentation, the README, the command cheat sheet and the ADRs were
+  rewritten for the Artix base.
+
 ### Added
+
+- A libalpm hook (`95-kawori-branding.hook`) that re-applies Kawori branding
+  after `filesystem` or Artix branding upgrades, so Kawori can own
+  `/usr/lib/os-release` without shipping a conflicting file.
+- `linux-firmware` is an installer option, on by default on bare metal and off
+  in a VM.
+- `spice-vdagent` and `qemu-guest-agent` are installed together for VM guests.
+
+### Removed
+
+- `openrc`, `kawori-services`, `base-system`, the Hyprland stack packages, dwl,
+  dwm and the niri/Hyprland/dwl/dwm profiles.
+- `void-mklive`, `xbps-src`, `kawori-src.sh` and the static XBPS tooling.
+
+## Void-era development (historical, pre-migration)
+
+The entries below describe the original Void/XBPS/OpenRC-fork design. They are
+kept for history and no longer describe Kawori's base.
 
 - Final combined Hanami wallpapers: light and dark versions at 1080p, 1440p and
   4K, with a flowing petal trail, oversized mark, sun ring and wordmark.

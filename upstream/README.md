@@ -1,28 +1,19 @@
-# Upstream sources
+# Upstream inputs
 
-`vendor/` is git-ignored. Everything is pinned in [`versions.env`](versions.env)
-and fetched by `scripts/fetch-upstream.sh`.
+Kawori pins one upstream image; everything else comes from the live Artix
+repositories.
 
-| Input | Why we need it |
+| Input | Role |
 | --- | --- |
-| `void-packages` | Provides `xbps-src`, the build templates, and the `vsv` conventions we are replacing. |
-| `void-mklive` | The live ISO builder. We reuse it but patch its runit-specific dracut hooks. |
-| Static `xbps` | Lets us run `xbps-src` on Artix/other hosts via user namespaces. |
-| `openrc` tarball | Upstream init; packaged by `packages/openrc`. |
-| `alpine-conf` | Reference for the prompt-driven installer (`setup-*` scripts). |
-| Void ROOTFS / ISO | Reference images for behaviour, file paths and rescue/testing. |
+| `artix-base-openrc-<date>-x86_64.iso` | Live ISO base. Kawori remasters its rootfs and boot menu. |
+| Artix `system`/`world`/`galaxy`/`lib32` | Kernel, desktop, service and runtime packages. |
+| Artix GPG keyring | Verifies the base image signature when available. |
 
-## Updating
+The pinned version, URL and SHA-256 live in `upstream/versions.env`.
+`scripts/fetch-upstream.sh` downloads and verifies the image into `build/iso/`.
 
-1. Change the commit/version/checksum in `versions.env`.
-2. Run `./scripts/fetch-upstream.sh`.
-3. Run `./scripts/bootstrap.sh` and rebuild.
-4. Boot the ISO in QEMU before merging.
+There is no vendored source tree and no XBPS/XBPS-static tooling. The old
+`vendor/` directory, if present locally, is ignored by git and is not used.
 
-Do not commit `vendor/`, built packages, ISOs or VM disks.
-
-## Patches
-
-Patches that must be applied to an upstream tree belong in
-`upstream/patches/<project>/`. The first expected set is for `void-mklive`'s
-OpenRC boot integration; see `iso/dracut/vmklive/README.md`.
+See [`docs/upstream-assets.md`](../docs/upstream-assets.md) for the full
+rationale.

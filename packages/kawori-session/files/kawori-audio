@@ -1,0 +1,21 @@
+#!/bin/sh
+# Start PipeWire and WirePlumber once per user session. OpenRC has no systemd
+# user manager, so desktops reach this through XDG autostart and WM sessions
+# call it from kawori-session.
+set -eu
+
+[ -e /etc/kawori/no-audio ] && exit 0
+
+runtime_dir="${XDG_RUNTIME_DIR:-/tmp}"
+
+start_if_missing() {
+  name=$1
+  shift
+  if ! pgrep -u "$(id -u)" -x "$name" >/dev/null 2>&1; then
+    "$@" >"${runtime_dir}/kawori-${name}.log" 2>&1 &
+  fi
+}
+
+command -v pipewire >/dev/null 2>&1 || exit 0
+start_if_missing pipewire pipewire
+start_if_missing wireplumber wireplumber

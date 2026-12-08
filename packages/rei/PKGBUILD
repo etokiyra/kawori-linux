@@ -1,0 +1,17 @@
+# Maintainer: Kawori Linux <etokiyra@users.noreply.github.com>
+pkgname=rei
+pkgver=0.2.0
+pkgrel=1
+pkgdesc="Kawori pacman front-end and opt-in AUR builder"
+arch=('any')
+url="https://kaworilinux.org"
+license=('GPL-2.0-or-later')
+depends=('bash' 'pacman' 'coreutils' 'findutils' 'grep' 'sed' 'gawk' 'curl' 'git' 'sudo')
+source=()
+
+package() {
+  install -Dm755 "$startdir/files/rei" "$pkgdir/usr/bin/rei"
+  install -Dm644 "$startdir/files/rei.1" "$pkgdir/usr/share/man/man1/rei.1"
+  install -Dm644 "$startdir/files/rei.bash" "$pkgdir/usr/share/bash-completion/completions/rei"
+  install -Dm644 "$startdir/files/rei.conf" "$pkgdir/etc/rei/rei.conf"
+}

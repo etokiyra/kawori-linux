@@ -1,0 +1,7 @@
+post_install() {
+  /usr/bin/kawori-apply-branding
+}
+
+post_upgrade() {
+  /usr/bin/kawori-apply-branding
+}

@@ -18,4 +18,4 @@ if [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]; then
 fi
 
 printf 'Kawori wallpaper: %s\n' "$theme"
-printf 'Log out and back in for a window-manager session.\n'
+printf 'Log out and back in for a desktop session.\n'

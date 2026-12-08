@@ -148,8 +148,9 @@ installer_preflight() {
 	require_cmd umount
 	require_cmd mountpoint
 	require_cmd chroot
-	require_cmd xbps-install
-	require_cmd xbps-query
+	require_cmd pacman
+	require_cmd pacman-key
+	require_cmd gpg
 	require_cmd fallocate
 	require_cmd mkswap
 	require_cmd udevadm
@@ -208,12 +209,13 @@ installer_preflight() {
 	[ -d "$KAWORI_LIVE_REPO" ] ||
 		die "Kawori local repo not found at $KAWORI_LIVE_REPO"
 
-	if ! xbps-query -r / -R --repository="$KAWORI_LIVE_REPO" \
-		-S "kawori-desktop-$PROFILE" >/dev/null 2>&1; then
+	shopt -s nullglob
+	local -a profile_pkgs=("$KAWORI_LIVE_REPO"/kawori-desktop-"$PROFILE"-*.pkg.tar.zst)
+	shopt -u nullglob
+	[ "${#profile_pkgs[@]}" -gt 0 ] ||
 		die "profile package kawori-desktop-$PROFILE is not in the local repo (build it first)"
-	fi
 
-	# The installer still needs Void's binary packages for the desktop/base
+	# The installer still needs Artix binary packages for the desktop/base
 	# profile.  Fail before erasing the disk if the network is not up.
 	if command -v nm-online >/dev/null 2>&1; then
 		nm-online -q -t 20 >/dev/null 2>&1 ||
@@ -401,7 +403,10 @@ disk_mount() {
 		mount "$ESP_PART" "$KAWORI_TARGET/boot/efi"
 	fi
 
-	mkdir -p "$KAWORI_TARGET"/{dev,proc,sys,run,etc/xbps.d,var/db/xbps/keys,var/db/kawori/repo}
+	mkdir -p "$KAWORI_TARGET"/{dev,proc,sys,run,tmp} \
+		"$KAWORI_TARGET"/{etc/pacman.d,var/lib/pacman,var/cache/pacman/pkg} \
+		"$KAWORI_TARGET"/{var/db/kawori/repo,usr/share/kawori}
+	chmod 1777 "$KAWORI_TARGET/tmp"
 	create_swapfile "$KAWORI_TARGET"
 }
 

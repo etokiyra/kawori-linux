@@ -1,118 +1,64 @@
-# Kawori desktop defaults
+# Desktops and the rice
 
-Every Kawori desktop and WM profile ships with a small, consistent first rice
-instead of a bare upstream session.
+## Supported profiles
 
-## Shared assets
+| Profile | Desktop | Session | Display manager |
+| --- | --- | --- | --- |
+| `xfce` (default) | XFCE 4.20 | X11 | LightDM |
+| `plasma` | KDE Plasma 6 | Wayland/X11 | SDDM |
+| `cinnamon` | Cinnamon | X11 | LightDM |
+| `mate` | MATE | X11 | LightDM |
+| `lxqt` | LXQt + Openbox | X11 | LightDM |
 
-`kawori-rice` installs:
-
-```text
-/usr/share/backgrounds/kawori/kawori-dark-1920x1080.png
-/usr/share/backgrounds/kawori/kawori-dark-2560x1440.png
-/usr/share/backgrounds/kawori/kawori-dark-3840x2160.png
-```
-
-and per-user defaults under `/etc/skel`:
-
-```text
-~/.config/gtk-3.0/settings.ini
-~/.config/gtk-4.0/settings.ini
-~/.gtkrc-2.0
-~/.Xresources
-~/.config/foot/foot.ini
-~/.config/waybar/
-~/.config/wofi/
-~/.config/rofi/
-~/.config/dunst/
-~/.config/mako/
-~/.config/niri/
-~/.config/hypr/
-~/.config/lxqt/
-~/.config/pcmanfm-qt/
-```
-
-`/etc/skel` is copied when the installer creates the first user, so a new
-install gets the defaults automatically. Existing users can copy the files
-manually or edit their own configuration.
-
-## Theme
-
-The shared GTK/Qt defaults are:
-
-- GTK theme: `Arc-Dark`
-- icon theme: `Papirus-Dark`
-- cursor: `Adwaita`
-- font: `Noto Sans 10`
-- terminal: `foot`, dark Hanami colors
-
-## Desktop environments
-
-`kawori-rice-apply` runs once from XDG autostart and applies:
-
-| Desktop | Wallpaper | Theme |
-| --- | --- | --- |
-| XFCE | `xfconf-query` backdrop | Arc-Dark + Papirus-Dark |
-| Cinnamon | `gsettings` background | Arc-Dark + Papirus-Dark |
-| MATE | `gsettings` background | Arc-Dark + Papirus-Dark |
-| LXQt | `pcmanfm-qt --set-wallpaper` | skel `lxqt.conf` |
-| Plasma | `plasma-apply-wallpaperimage` | Breeze Dark |
-
-A marker at `~/.config/kawori/rice-applied` prevents it from overwriting the
-user's choices on every login. Remove the marker to reapply the defaults.
-
-The wallpaper defaults to dark. Choose the light version with:
-
-```sh
-kawori-wallpaper light
-kawori-wallpaper dark
-```
-
-The setting is stored in `~/.config/kawori/wallpaper` and is used by the DE
-helper and the niri/Hyprland/dwl/dwm session wrappers.
+The installer writes `/etc/lightdm/lightdm.conf.d/10-kawori.conf` with the
+matching `user-session` for the four LightDM profiles. Plasma is selected in
+SDDM.
 
 ## Window managers
 
-Wayland sessions are started through a small wrapper. niri and Hyprland launch
-the wallpaper, bar and notification daemon from their own configs; the dwl
-wrapper starts them shortly after the compositor comes up:
+Window managers are **not** installer profiles in v1. Artix packages Hyprland,
+niri, sway, dwm and dwl, and `pacman -S` installs them, but Kawori does not ship
+a tested rice, session wrapper or display-manager configuration for them. This
+keeps the test matrix to five desktops.
 
-| WM | Session command | Bar | Notifications |
-| --- | --- | --- | --- |
-| niri | `kawori-session kawori-niri` | Waybar (`config-niri`) | mako |
-| Hyprland | `kawori-session kawori-hyprland` | Waybar (`config-hyprland`) | mako |
-| dwl | `kawori-session kawori-dwl` | Waybar (`config-dwl`) | mako |
-| dwm | `kawori-session kawori-dwm` | dwm bar | dunst |
+## The rice
 
-niri and Hyprland defaults:
+Every profile depends on `kawori-desktop-common`, which depends on
+`kawori-rice`. The rice provides:
 
-- `Mod+Return` — `foot`
-- `Mod+D` — `wofi --show drun`
-- `Mod+Q` — close window
-- `Mod+Shift+E` — exit
-- `Mod+H/J/K/L` — focus
-- `Mod+Shift+H/J/K/L` — move
-- `Mod+1..6` — switch workspace
-- `Mod+Shift+1..6` — move window to workspace
+- Hanami wallpapers in light and dark variants at 1920x1080, 2560x1440 and
+  3840x2160 under `/usr/share/backgrounds/kawori`;
+- Arc-Dark and Papirus-Dark as the default GTK/icon themes;
+- Adwaita and Noto/DejaVu font defaults;
+- `/etc/skel` defaults for GTK 3/4, LXQt, PCManFM-Qt and `.Xresources`;
+- `/etc/xdg/xfce4/...` defaults for XFCE;
+- `/etc/xdg/kdeglobals` for Plasma;
+- `/usr/bin/kawori-rice-apply`, run once per user from XDG autostart.
 
-dwm uses the Kawori overlay build, not Void's default: Hanami bar colours,
-`Super` as the modifier, `Super+Return` for `st`, `Super+D` for rofi,
-`Super+W` for Firefox, and the usual dwm tag/layout bindings. `feh`, `dunst`,
-`picom` and Xresources colors are started by the wrapper.
+`kawori-rice-apply` detects the desktop and applies the wallpaper and theme:
 
-## Manual launch
+- XFCE: `xfconf-query`;
+- Cinnamon/MATE: `gsettings`;
+- LXQt: `pcmanfm-qt --set-wallpaper`;
+- Plasma: `plasma-apply-wallpaperimage`.
+
+It writes `~/.config/kawori/rice-applied` so later logins do not overwrite the
+user's changes. Delete that marker to re-apply the defaults.
+
+## Light and dark wallpapers
 
 ```sh
-kawori-session kawori-niri
-kawori-session kawori-hyprland
-kawori-session kawori-dwl
-kawori-session kawori-dwm
+kawori-wallpaper dark
+kawori-wallpaper light
 ```
 
-## Hyprland and dwl packaging
+The preference is stored in `~/.config/kawori/wallpaper` and the rice marker is
+removed so the next login applies it. Full desktops apply the change
+immediately; log out and back in if the desktop does not.
 
-Hyprland 0.49.0 is built from the `hyprland-void` templates against Void's
-current `hyprutils`; dwl 0.9 is built against `wlroots-0.20`. Both profiles
-are included in the local Kawori repo and can be selected in `kawori-install`.
-The remaining work is GUI/hardware testing; their configs and session wrappers
-are already installed by `kawori-rice`.
+## Audio
+
+`kawori-session` starts D-Bus, PipeWire and WirePlumber and then execs a
+command. Full desktops use `/etc/xdg/autostart/kawori-audio.desktop` instead.
+Create `/etc/kawori/no-audio` to opt out; the installer does this for
+`--no-audio`.

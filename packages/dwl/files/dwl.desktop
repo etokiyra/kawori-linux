@@ -1,5 +1,0 @@
-[Desktop Entry]
-Name=dwl (Kawori)
-Comment=dwm for Wayland with Kawori defaults
-Exec=kawori-session kawori-dwl
-Type=Application

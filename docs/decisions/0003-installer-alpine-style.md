@@ -1,42 +1,34 @@
-# ADR 0003: Alpine-style installer, simple storage first
+# 0003 — Keep the Alpine-style CLI installer, port the backend
 
-- **Status:** accepted
-- **Date:** 2026-11-30
+## Status
+
+Accepted.
 
 ## Context
 
-Void's installer is a `dialog`/newt TUI. Alpine's `setup-alpine` family is a
-prompt-driven sequence of small scripts with sensible defaults and a separate
-`setup-disk`. Kawori's goal is a friendly but minimal CLI installer, closer to
-Alpine's model.
-
-Storage features are the main complexity multiplier. A shipped installer that
-half-supports LUKS/LVM/RAID is worse than a small reliable one.
+The installer is one of Kawori's differentiators. It is a small, auditable,
+prompt-driven shell program. Calamares would give a graphical installer but
+would replace the project's own UX and add a large dependency.
 
 ## Decision
 
-- Build a prompt-driven installer in the style of `setup-alpine`, split into
-  small library modules (`common`, `disk`, `packages`, `system`).
-- **Default to a dry-run/plan.** Destructive operations require `--execute` and
-  an explicit confirmation.
-- v1 storage: GPT, 512 MiB ESP (UEFI) or 1 MiB BIOS boot, ext4 root, swapfile.
-- Defer LUKS, LVM, RAID, btrfs subvolumes and multi-disk layouts.
+Keep `kawori-install` and its `lib/` backends. Port only the platform-specific
+parts:
+
+- **packages:** a pacstrap-style bootstrap with `pacman --root`,
+  `--dbpath`, `--config`, `-Sy --needed`;
+- **keys:** copy the live Artix keyring and import the Kawori key;
+- **initramfs:** `mkinitcpio -P`, with the `encrypt` hook for LUKS;
+- **kernel command line:** `cryptdevice=UUID=...:kawori-root`;
+- **bootloader:** GRUB with `GRUB_DEVICE`/`GRUB_DEVICE_UUID` pinned because
+  `grub-probe` cannot see the chroot target as `/`;
+- **services:** Artix service names (`NetworkManager`, `elogind`,
+  `bluetoothd`, ...).
+
+The disk, layout, filesystem, swapfile and confirmation logic is unchanged.
 
 ## Consequences
 
-- The first installer is auditable and testable in a throwaway VM.
-- Laptop users who need encryption must wait for a later release; this is
-  documented.
-- A TUI frontend can be added later over the same backend.
-
-## Implementation update (2026-12-08)
-
-The storage scope was extended after the first `--execute` tests:
-
-- ext4, XFS and Btrfs roots are supported;
-- full-disk and manual partition layouts are supported;
-- LUKS2 root encryption is supported with a separate unencrypted `/boot`;
-- the default command is now the interactive install; `--dry-run`/`--plan` keeps
-  the original plan-only behavior;
-- LVM, RAID, encrypted `/boot`, TPM/keyfile unlock and multi-disk layouts remain
-  deferred.
+- The installer stays dependency-light and scriptable.
+- It still needs the full UEFI/BIOS × filesystem × LUKS test matrix.
+- A future graphical front-end can reuse the same backends.

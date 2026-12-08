@@ -1,77 +1,41 @@
 # Roadmap
 
-## Phase 0 — Scaffold (current)
+Kawori is pre-alpha. The order below reflects risk, not ambition.
 
-- [x] Decide overlay-on-Void architecture.
-- [x] Pin upstream sources and checksums.
-- [x] Add OpenRC, base, service, branding, session and desktop templates.
-- [x] Add installer skeleton with explicit plan mode and profile lists.
-- [x] Add xbps-src/ISO/QEMU scripts.
-- [ ] Validate the OpenRC template build.
-- [ ] Boot a minimal Kawori rootfs in QEMU.
+## Now: make the Artix base installable
 
-## Phase 1 — First boot
+- [x] Move the overlay from XBPS templates to PKGBUILDs.
+- [x] Replace the custom OpenRC/Void service layer with Artix `*-openrc`
+      packages.
+- [x] Port the installer to a pacman bootstrap, mkinitcpio and Artix service
+      names.
+- [x] Remaster the pinned Artix OpenRC image into a Kawori live ISO.
+- [x] Sign the Kawori repository with GPG.
+- [ ] Validate the repacked live rootfs through the full chroot setup.
+- [ ] Validate UEFI and BIOS installs in QEMU.
+- [ ] Validate ext4, XFS and Btrfs, with and without LUKS.
+- [ ] Validate the five desktop profiles and their display managers.
 
-- [x] Build `openrc`, `kawori-services`, `kawori-base`, `base-system`.
-- [x] Produce an ISO that reaches an OpenRC getty.
-- [x] Verify `openrc-init` is `/sbin/init` and no runit files remain.
-- [x] Verify D-Bus, elogind, NetworkManager, BlueZ and branding in the live ISO.
-- [x] Verify `openrc-shutdown -r now` reboots.
-- [ ] Verify `openrc-shutdown -p now` powers off.
-- [ ] Add an automated serial-console boot test.
+## Next: first public development ISO
 
-## Phase 2 — Core services
+- [ ] Publish the ISO on GitHub Releases with SHA-256 and a signature.
+- [ ] Publish the signed package repository at `https://kaworilinux.org/repo`.
+- [ ] Test on at least one physical UEFI and one physical BIOS machine.
+- [ ] Verify Wi-Fi, Bluetooth, audio, suspend and shutdown on hardware.
+- [ ] Add a `kawori-install` recovery/repair entry point.
+- [ ] Add an offline install path that does not need Artix mirrors.
 
-- udev/udev-trigger/udev-settle ordering.
-- D-Bus + elogind + polkit.
-- NetworkManager with DHCP and Wi-Fi.
-- PipeWire/WirePlumber in a user session.
-- BlueZ + Blueman.
-- chrony/cronie/acpid.
-- Decide `iwd` vs `wpa_supplicant` backend long-term.
+## Later
 
-## Phase 3 — Installer
+- LVM and RAID layouts.
+- Encrypted `/boot`, TPM unlock and keyfile unlock.
+- Secure Boot signing and reproducible builds.
+- A graphical front-end over the existing installer backend.
+- Optional support for window managers if a maintainer owns the test matrix.
 
-- [x] Disk planning for UEFI and BIOS.
-- [x] GPT + ESP + ext4/XFS/Btrfs root + swapfile.
-- [x] Full-disk and manual partition layouts.
-- [x] Optional LUKS2 root encryption with separate unencrypted `/boot`.
-- [x] xbps bootstrap into the target, chroot configuration, initramfs, GRUB.
-- [x] User, hostname, timezone, locale, keymap.
-- [x] Profile package installation and display-manager/session wiring.
-- [x] Stable/LTS kernel choice, audio/Bluetooth toggles and recommended CLI set.
-- [x] Optional non-free/multilib repos; local Kawori repo copied to target.
-- [ ] Validate full-disk and manual installs on UEFI and BIOS in QEMU.
-- [ ] Validate LUKS first boot, shutdown and reboot.
-- [ ] LVM/RAID and encrypted `/boot`.
+## Explicitly out of scope for v1
 
-## Phase 3.5 — Package tooling
-
-- [x] `rei` XBPS wrapper.
-- [x] `rei install-src` / `build-src` Void source workflow.
-- [x] Explicit source-package warning and opt-in confirmation.
-- [ ] Test source builds on the installed system.
-- [ ] Add a curated community-package index if needed.
-
-## Phase 4 — Desktops
-
-- XFCE (default), Plasma 6, Cinnamon, MATE, LXQt, niri, dwm.
-- Hyprland and dwl overlay packaging.
-- Per-profile configs, autologin, portals, audio, Bluetooth applets.
-- Screenshots and docs for each profile.
-
-## Phase 5 — ISO and release
-
-- Branded GRUB/Syslinux, splash, issue/motd.
-- Live user, autologin, serial/accessibility.
-- Signed repo and key shipping.
-- Release checksums, download page, changelog.
-- Installer rescue mode.
-
-## Phase 6 — Longer term
-
-- Optional full `void-packages` fork for package-level runit removal.
-- Secure boot.
-- Reproducible builds.
-- aarch64 (only after x86_64 is solid).
-- musl edition (explicitly out of scope for now).
+- musl, aarch64 or ARM images.
+- systemd compatibility.
+- Forking or rebuilding the Artix package set.
+- A Kawori kernel fork.

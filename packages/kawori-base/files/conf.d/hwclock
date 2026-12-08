@@ -1,3 +1,0 @@
-# /etc/conf.d/hwclock - OpenRC hardware clock
-clock="UTC"
-clock_args=""

@@ -31,10 +31,10 @@ FILESYSTEM="ext4"
 LAYOUT="full"
 USE_LUKS=0
 LUKS_NAME="kawori-root"
-ENABLE_NONFREE=1
 ENABLE_MULTILIB=1
 ENABLE_AUDIO=1
 ENABLE_BLUETOOTH=1
+ENABLE_FIRMWARE=-1
 INSTALL_RECOMMENDED=1
 ENABLE_VM_GUEST=0
 KAWORI_SWAP_SIZE="${KAWORI_SWAP_SIZE:-4G}"
@@ -54,10 +54,10 @@ FILESYSTEM_SET=0
 LAYOUT_SET=0
 LUKS_SET=0
 FORMAT_ESP_SET=0
-NONFREE_SET=0
 MULTILIB_SET=0
 AUDIO_SET=0
 BLUETOOTH_SET=0
+FIRMWARE_SET=0
 RECOMMENDED_SET=0
 VM_GUEST_SET=0
 
@@ -65,16 +65,15 @@ usage() {
 	cat <<'EOF'
 Usage: kawori-install [options]
 
-  --profile NAME     xfce (default), plasma, cinnamon, mate, lxqt,
-                     niri, hyprland, dwm, dwl
+  --profile NAME     xfce (default), plasma, cinnamon, mate or lxqt
   --disk DEVICE      target block device (e.g. /dev/vda)
   --hostname NAME    default: kawori
   --user NAME        create this user (prompted if omitted)
   --timezone TZ      default: UTC
   --locale LOCALE    default: en_US.UTF-8
   --keymap KEYMAP    default: us
-  --kernel CHOICE    stable (6.18 LTS, default), lts (6.12 LTS),
-                     or mainline (7.3, experts)
+  --kernel CHOICE    stable (6.18 LTS, default), mainline (7.3),
+                     or zen (7.3 desktop)
   --swap-size SIZE   default: 4G
   --fs FS            ext4 (default), xfs or btrfs
   --layout MODE      full (default) or manual
@@ -84,17 +83,17 @@ Usage: kawori-install [options]
   --esp-part DEV     manual UEFI layout: existing EFI System Partition
   --boot-part DEV    manual LUKS layout: existing unencrypted /boot partition
   --format-esp       manual UEFI layout: format the selected ESP
-  --nonfree          enable the Void non-free repo (default)
-  --no-nonfree       disable the Void non-free repo
-  --multilib         enable Void multilib repos (default)
-  --no-multilib      disable multilib
+  --multilib         keep the Artix lib32 repository enabled (default)
+  --no-multilib      disable the lib32 repository
   --audio            enable PipeWire/WirePlumber user audio (default)
   --no-audio         leave audio installed but disabled
   --bluetooth        enable the Bluetooth service (default)
   --no-bluetooth     leave Bluetooth installed but disabled
+  --firmware         install linux-firmware (default on bare metal)
+  --no-firmware      skip linux-firmware (default in a VM)
   --recommended      install the recommended CLI toolkit (default)
   --no-recommended   skip the recommended toolkit
-  --vm-guest         install VM guest integration (spice-vdagent)
+  --vm-guest         install VM guest integration (spice, qemu-guest-agent)
   --no-vm-guest      skip VM guest integration
   --execute          install interactively (default; kept for compatibility)
   --yes              skip the interactive defaults and erase confirmation
@@ -106,7 +105,7 @@ The installer checks for internet access before asking about the target and
 offers a Wi-Fi helper if the live image has no connection.  The Kawori repo
 and its public key are kept on the target as an offline snapshot; the target
 also gets the https://kaworilinux.org/repo repository for online installs and
-updates.
+updates.  Base and desktop packages come from the Artix repositories.
 EOF
 }
 
@@ -135,14 +134,14 @@ while [ "$#" -gt 0 ]; do
 		--esp-part) ESP_PART_ARG="${2:-}"; shift 2 ;;
 		--boot-part) BOOT_PART_ARG="${2:-}"; shift 2 ;;
 		--format-esp) FORMAT_ESP=1; FORMAT_ESP_SET=1; shift ;;
-		--nonfree) ENABLE_NONFREE=1; NONFREE_SET=1; shift ;;
-		--no-nonfree) ENABLE_NONFREE=0; NONFREE_SET=1; shift ;;
 		--multilib) ENABLE_MULTILIB=1; MULTILIB_SET=1; shift ;;
 		--no-multilib) ENABLE_MULTILIB=0; MULTILIB_SET=1; shift ;;
 		--audio) ENABLE_AUDIO=1; AUDIO_SET=1; shift ;;
 		--no-audio) ENABLE_AUDIO=0; AUDIO_SET=1; shift ;;
 		--bluetooth) ENABLE_BLUETOOTH=1; BLUETOOTH_SET=1; shift ;;
 		--no-bluetooth) ENABLE_BLUETOOTH=0; BLUETOOTH_SET=1; shift ;;
+		--firmware) ENABLE_FIRMWARE=1; FIRMWARE_SET=1; shift ;;
+		--no-firmware) ENABLE_FIRMWARE=0; FIRMWARE_SET=1; shift ;;
 		--recommended) INSTALL_RECOMMENDED=1; RECOMMENDED_SET=1; shift ;;
 		--no-recommended) INSTALL_RECOMMENDED=0; RECOMMENDED_SET=1; shift ;;
 		--vm-guest) ENABLE_VM_GUEST=1; VM_GUEST_SET=1; shift ;;
@@ -166,6 +165,14 @@ if [ "$VM_GUEST_SET" -eq 0 ]; then
 		grep -qiE 'qemu|kvm|vmware|virtualbox|hyper-v|bochs' \
 			/sys/class/dmi/id/sys_vendor 2>/dev/null; then
 		ENABLE_VM_GUEST=1
+	fi
+fi
+
+if [ "$FIRMWARE_SET" -eq 0 ] && [ "$ENABLE_FIRMWARE" -eq -1 ]; then
+	if grep -q hypervisor /proc/cpuinfo 2>/dev/null; then
+		ENABLE_FIRMWARE=0
+	else
+		ENABLE_FIRMWARE=1
 	fi
 fi
 
@@ -234,16 +241,13 @@ if [ "$EXECUTE" -eq 1 ]; then
 	fi
 	if [ "$KERNEL_SET" -eq 0 ] && [ "$ASSUME_YES" -eq 0 ]; then
 		section "Kernel"
-		printf '  %sstable%s    6.18 LTS, current default (linux meta)\n' "$C_CYAN" "$C_RESET"
-		printf '  %slts%s       6.12 LTS, conservative (linux-lts meta)\n' "$C_CYAN" "$C_RESET"
-		printf '  %smainline%s  7.3 latest, for experts (linux-mainline meta)\n' "$C_CYAN" "$C_RESET"
+		printf '  %sstable%s    6.18 LTS, current default (linux-lts)\n' "$C_CYAN" "$C_RESET"
+		printf '  %smainline%s  7.3 latest (linux)\n' "$C_CYAN" "$C_RESET"
+		printf '  %szen%s       7.3 desktop-tuned (linux-zen)\n' "$C_CYAN" "$C_RESET"
 		KERNEL="$(prompt_default 'Kernel' "$KERNEL")"
 	fi
-	if [ "$NONFREE_SET" -eq 0 ] && [ "$ASSUME_YES" -eq 0 ]; then
-		yesno "Enable the Void non-free repository?" 1 || ENABLE_NONFREE=0
-	fi
 	if [ "$MULTILIB_SET" -eq 0 ] && [ "$ASSUME_YES" -eq 0 ]; then
-		if yesno "Enable Void multilib repositories?" 1; then
+		if yesno "Keep the Artix lib32 repository enabled?" 1; then
 			ENABLE_MULTILIB=1
 		else
 			ENABLE_MULTILIB=0
@@ -260,6 +264,9 @@ if [ "$EXECUTE" -eq 1 ]; then
 	fi
 	if [ "$RECOMMENDED_SET" -eq 0 ] && [ "$ASSUME_YES" -eq 0 ]; then
 		section "Extras"
+		yesno "Install linux-firmware for real hardware?" \
+			"$([ "$ENABLE_FIRMWARE" -eq 1 ] && echo 1 || echo 0)" ||
+			ENABLE_FIRMWARE=0
 		yesno "Install the recommended CLI toolkit?" 1 || INSTALL_RECOMMENDED=0
 	fi
 fi
@@ -277,8 +284,8 @@ fi
 [ -e "/usr/share/zoneinfo/$TIMEZONE" ] ||
 	die "unknown timezone: $TIMEZONE (try UTC, CET, Europe/Berlin)"
 case "$KERNEL" in
-	stable|lts|mainline) ;;
-	*) die "kernel must be 'stable', 'lts' or 'mainline'" ;;
+	stable|lts|mainline|latest|zen) ;;
+	*) die "kernel must be 'stable', 'mainline' or 'zen'" ;;
 esac
 case "$LAYOUT" in
 	full|manual) ;;
@@ -392,7 +399,6 @@ install_kernel
 install_profile
 install_recommended
 install_vm_guest
-write_target_repos
 install_repo_copy
 
 configure_system

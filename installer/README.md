@@ -1,8 +1,8 @@
 # Kawori installer
 
-A prompt-driven, Alpine-`setup-*`-inspired installer. It is deliberately CLI
-first, but asks for the usual decisions with sane defaults and confirms before
-destroying a disk.
+A prompt-driven, Alpine-`setup-*`-inspired installer for Artix OpenRC. It is
+deliberately CLI first, but asks for the usual decisions with sane defaults and
+confirms before destroying a disk.
 
 ## Status
 
@@ -37,9 +37,7 @@ sudo kawori-install --layout manual \
   --root-part /dev/vda3 --esp-part /dev/vda1
 ```
 
-In the live ISO, the image boots to a root login prompt (password `kawori`).
-After login, the motd points at `https://kaworilinux.org` and tells you to run
-`kawori-install`:
+The live image boots to an autologin root shell. The motd tells you to run:
 
 ```sh
 kawori-install
@@ -49,14 +47,14 @@ kawori-install
 
 | Option | Meaning |
 | --- | --- |
-| `--profile NAME` | `xfce` (default), `plasma`, `cinnamon`, `mate`, `lxqt`, `niri`, `hyprland`, `dwm`, `dwl` |
+| `--profile NAME` | `xfce` (default), `plasma`, `cinnamon`, `mate`, `lxqt` |
 | `--disk DEVICE` | Target disk, e.g. `/dev/vda` or `/dev/nvme0n1` |
 | `--hostname NAME` | Default `kawori` |
 | `--user NAME` | Create this user (prompted otherwise) |
 | `--timezone TZ` | Default `UTC` |
 | `--locale LOCALE` | Default `en_US.UTF-8` |
 | `--keymap KEYMAP` | Default `us` |
-| `--kernel stable\|lts\|mainline` | `stable` = 6.18 LTS (`linux`, default), `lts` = 6.12 LTS (`linux-lts`), `mainline` = 7.3 (`linux-mainline`, experts) |
+| `--kernel stable\|mainline\|zen` | `stable` = 6.18 LTS (`linux-lts`, default), `mainline` = 7.3 (`linux`), `zen` = 7.3 desktop (`linux-zen`) |
 | `--swap-size SIZE` | Default `4G` |
 | `--fs ext4\|xfs\|btrfs` | Root filesystem; default `ext4` |
 | `--layout full\|manual` | Whole-disk install or existing-partition layout; default `full` |
@@ -65,12 +63,12 @@ kawori-install
 | `--esp-part DEV` | Manual UEFI layout: existing EFI System Partition |
 | `--boot-part DEV` | Manual LUKS layout: existing unencrypted `/boot` partition |
 | `--format-esp` | Manual UEFI layout: format the selected ESP (otherwise keep it) |
-| `--nonfree` / `--no-nonfree` | Enable/disable Void non-free repo; enabled by default |
-| `--multilib` / `--no-multilib` | Enable/disable Void multilib; enabled by default |
+| `--multilib` / `--no-multilib` | Keep or disable the Artix `lib32` repository; enabled by default |
 | `--audio` / `--no-audio` | Enable/disable PipeWire/WirePlumber user sessions |
 | `--bluetooth` / `--no-bluetooth` | Enable/disable the Bluetooth service |
+| `--firmware` / `--no-firmware` | Install `linux-firmware`; default on bare metal, off in a VM |
 | `--recommended` / `--no-recommended` | Install/skip the recommended CLI toolkit |
-| `--vm-guest` / `--no-vm-guest` | Install `spice-vdagent` and enable `spice-vdagentd`; auto-detected in VMs |
+| `--vm-guest` / `--no-vm-guest` | Install `spice-vdagent` and `qemu-guest-agent`; auto-detected in VMs |
 | `--execute` | Install (default; kept for compatibility) |
 | `--yes` | Skip interactive defaults and the erase confirmation |
 | `--dry-run` / `--plan` | Print the plan without changing anything |
@@ -81,141 +79,52 @@ manual layout also needs the partition arguments explicitly.
 
 ## Desktop defaults
 
-Every desktop/WM profile pulls `kawori-rice`, which installs the Hanami
-wallpapers, Arc-Dark/Papirus-Dark defaults and per-user configs under
-`/etc/skel`. LightDM profiles set their matching `user-session`; niri,
-Hyprland and dwl start through `kawori-session kawori-<wm>` with Waybar and
-mako. See [`docs/desktop.md`](../docs/desktop.md).
+Every profile pulls `kawori-rice`, which installs the Hanami wallpapers,
+Arc-Dark/Papirus-Dark defaults and per-user configs under `/etc/skel`. LightDM
+profiles set their matching `user-session`; Plasma uses SDDM. See
+[`docs/desktop.md`](../docs/desktop.md).
 
 ## Kernels
 
-Void packages the newest longterm kernel as `linux`; this ISO is built from
-Linux 6.18.67. The installer offers:
+Kawori uses the kernels Artix already ships; no Kawori kernel fork is required.
 
-| Choice | Meta package | Kernel line | Notes |
+| Choice | Package | Kernel line | Notes |
 | --- | --- | --- | --- |
-| `stable` | `linux` | 6.18 LTS | default |
-| `lts` | `linux-lts` | 6.12 LTS | conservative |
-| `mainline` | `linux-mainline` | 7.3 | newest, for experts |
+| `stable` | `linux-lts` | 6.18 LTS | default |
+| `mainline` | `linux` | 7.3 | newest features |
+| `zen` | `linux-zen` | 7.3 + Zen patches | desktop responsiveness |
 
-`mainline` follows Void's mainline meta; it gets new major versions before they
-become LTS. It is not the default because out-of-tree drivers and some
-filesystems tend to break first there.
-
-Kawori does not need a custom kernel to ship 7.3: Void already builds and signs
-it. A Kawori-branded kernel would only be worth maintaining if it needs a
-specific config fragment or patch set.
+Initramfs images are generated with `mkinitcpio`. LUKS installs add the
+`encrypt` hook and boot with
+`cryptdevice=UUID=...:kawori-root` on the kernel command line.
 
 ## Network
 
 Before asking for installer options, `kawori-install` checks that
-`repo-default.voidlinux.org:443` is reachable. If it is not, it offers:
+`artixlinux.org:443` is reachable. If it is not, it offers:
 
 - a Wi-Fi picker backed by NetworkManager (`nmcli`);
 - `nmtui` for advanced wired/Wi-Fi/VPN setup;
 - a retry option with diagnostics (no route, DNS failure, or blocked TCP).
 
-The install cannot proceed without network access because Void packages come
+The install cannot proceed without network access because Artix packages come
 from the online mirrors. The local Kawori repo alone is not enough.
 
-## What it does
+## What the installer does
 
-1. Checks internet access and offers Wi-Fi setup if needed, then validates the
-   target disk/partitions, firmware mode (UEFI/BIOS) and local Kawori repo.
-2. Creates either:
-   - a full GPT layout: ESP (UEFI) or BIOS boot partition, optional unencrypted
-     `/boot` when LUKS is enabled, and the root partition; or
-   - a manual layout using existing root/ESP/boot partitions.
-3. Optionally encrypts the root partition with LUKS2. LUKS installs keep
-   `/boot` on a separate unencrypted ext4 partition.
-4. Creates an ext4, XFS or Btrfs root filesystem and a swapfile. Btrfs uses
-   `btrfs filesystem mkswapfile`; XFS uses a fully allocated file.
-5. Copies XBPS keys into the target and installs `kawori-base`, the selected
-   kernel (`linux` or `linux-lts`), the profile and optional recommended tools
-   from the local Kawori repo + Void mirrors. VM installs also get
-   `spice-vdagent` for host/guest clipboard integration.
-6. Copies the signed Kawori repo to `/var/db/kawori/repo` in the target and
-   configures it as a local repository.
-7. Chroots and configures:
-   - fstab (UUIDs), crypttab, hostname, hosts, timezone, locale, keymap
-   - user, password, root password (empty locks root), sudo for `wheel`
-   - D-Bus, elogind, NetworkManager, cron/chrony/ACPI, gettys
-   - Bluetooth and user audio according to the chosen toggles
-   - `spice-vdagentd` when the installer detects a VM
-   - LightDM/SDDM/greetd and seatd for the chosen profile; greetd uses VT2 and
-     `agetty.tty2` is disabled for niri/Hyprland/dwl
-   - dwm/Wayland sessions through `kawori-session`
-8. Re-applies Kawori branding/OpenRC defaults through the package hooks.
-9. Generates the initramfs (with the `crypt` module for LUKS), installs the
-   Hanami GRUB background, and installs GRUB for UEFI or BIOS.
-10. Unmounts everything, closes the LUKS mapping, and reports completion.
+1. Checks root, network, host tools and the target disk.
+2. Partitions a GPT disk (ESP + root, or ESP + `/boot` + LUKS root), or uses
+   the partitions you selected.
+3. Formats the filesystems, creates the swapfile, and opens the LUKS container.
+4. Copies the Artix keyring and mirrorlist into the target and adds the Kawori
+   repository (local snapshot plus `https://kaworilinux.org/repo`).
+5. Installs `base`, `kawori-base`, the selected kernel and profile with
+   pacman, using the local package cache layout of a normal Artix install.
+6. Creates the user, sets passwords, enables OpenRC services, and writes
+   locale, keymap, timezone and hostname configuration.
+7. Generates the initramfs with `mkinitcpio` and installs GRUB for UEFI or BIOS.
 
-The recommended list lives in `profiles/recommended.list`; it contains the
-usual CLI quality-of-life packages (git, curl, ripgrep, fzf, btop, fastfetch,
-etc.) and can be skipped with `--no-recommended`.
+## Logs
 
-## Repository model
-
-Kawori uses both a local snapshot and a remote repo:
-
-- the ISO contains `/var/db/kawori/repo`;
-- the installer copies it to `/var/db/kawori/repo` on the target;
-- `/etc/xbps.d/10-kawori.conf` points XBPS at the local directory and at
-  `https://kaworilinux.org/repo`;
-- during install, the remote repo is used when reachable and the local
-  snapshot is the fallback.
-
-The local repo makes the Kawori overlay available offline and gives the
-installer a repair path. The remote repo provides newer Kawori packages and
-updates after installation:
-
-```sh
-sudo xbps-install -Su
-rei update
-```
-
-Void's own packages still come from Void mirrors, so the initial desktop
-install requires network access. `scripts/publish-repo.sh` copies the signed
-`build/repo` into `~/Projects/etokiyra.github.io/site/repo` for Pages.
-
-## Known limitations / next work
-
-- No LVM or RAID.
-- Single-disk installs only.
-- No separate swap partition, only `/swapfile` (works on ext4, XFS and Btrfs).
-- XFS is created with `exchange=0`, `parent=0` and `metadir=0` because GRUB
-  2.12 cannot read those incompatible features. The root still uses CRC,
-  reflink, bigtime and `nrext64`.
-- Manual partitioning is an advanced path; it formats the selected root/boot
-  partitions and keeps the ESP unless `--format-esp` is used.
-- LUKS uses a separate unencrypted `/boot`; there is no encrypted `/boot` or
-  TPM/keyfile unlock yet.
-- Hyprland and dwl are built in the local repo and can be selected from the
-  profile menu. Their GUI sessions still need hardware/QEMU testing.
-- A full install needs a real VM/hardware test before it is trusted.
-- `hwclock` is enabled on installed systems but disabled on the live ISO to
-  avoid QEMU RTC timeouts.
-
-## Test checklist in a VM
-
-1. Create a disposable disk and boot the ISO.
-2. Run the dry run first.
-3. Run the interactive install with a throwaway password.
-4. Let it finish, then boot the installed disk with:
-
-   ```sh
-   ./scripts/vm/run-vm.sh --disk-only --serial
-   ```
-
-5. Verify:
-
-```sh
-cat /etc/os-release
-rc-status
-nmcli general status
-getent passwd "$USER"
-sudo -l
-findmnt /
-```
-
-6. Reboot, then repeat with `--no-nonfree` and a different profile.
+The installer tees its output to `/tmp/kawori-install.log` and copies the log to
+`/var/log/kawori-install.log` on the target for post-mortem debugging.

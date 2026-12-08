@@ -1,212 +1,115 @@
 # Building Kawori
 
-The reference build host is Artix Linux (OpenRC) on x86_64. Other glibc distros
-with user namespaces should work; xbps-src's supported path is "any recent Linux"
-with the static XBPS tools.
+## Host requirements
 
-## 1. Host prerequisites
+The reference build host is **Artix Linux**, but any Arch-derived host with the
+same tools works. Install:
 
 ```sh
-sudo pacman -S --needed qemu-desktop edk2-ovmf swtpm libvirt libvirt-openrc \
-  virt-manager dnsmasq openbsd-netcat podman
+sudo pacman -S --needed base-devel git curl xorriso squashfs-tools erofs-utils \
+  syslinux qemu-desktop edk2-ovmf swtpm libvirt libvirt-openrc virt-manager \
+  dnsmasq openbsd-netcat
 sudo rc-update add libvirtd default
 sudo rc-service libvirtd start
 sudo usermod -aG libvirt,kvm "$USER"
 ```
 
-Log out/in after the group change. For BIOS-only VM testing, QEMU alone is
-enough; OVMF is for UEFI tests.
+`syslinux` is only needed for BIOS-bootable USB images. Log out and back in
+after the group change.
 
-`./scripts/check-host.sh` verifies the essentials without changing anything.
-
-## 2. Fetch and pin upstreams
+Check the host without changing anything:
 
 ```sh
-./scripts/fetch-upstream.sh
+make check
 ```
 
-This creates `vendor/` (git-ignored) with:
-
-- `void-packages` at the pinned commit;
-- `void-mklive` at the pinned commit;
-- `alpine-conf` at the pinned commit (reference only);
-- static XBPS tools;
-- optionally, the Void ROOTFS/ISO if `KAWORI_FETCH_IMAGES=1`.
-
-All versions and checksums are in `upstream/versions.env`.
-
-## 3. Bootstrap xbps-src
+## 1. Fetch the Artix base image
 
 ```sh
-./scripts/bootstrap.sh
+make fetch
 ```
 
-This puts `vendor/xbps-static/usr/bin` on `PATH` and runs:
+This downloads the pinned image from `upstream/versions.env` into `build/iso/`,
+verifies its SHA-256 and, when the Artix keyring is installed, checks the Artix
+release signature.
+
+## 2. Build and sign the overlay
 
 ```sh
-cd vendor/void-packages
-./xbps-src binary-bootstrap
+make packages
 ```
 
-xbps-src builds as your user (not root) using user namespaces. If your kernel
-disables unprivileged user namespaces, enable them or use `bwrap`.
+`makepkg` builds every `packages/*/PKGBUILD` into `build/repo`. On first use a
+development GPG key is generated in `build/keys/gnupg`; its fingerprint is kept
+in `build/keys/kawori-keyid`. Every package gets a detached `.sig`, and
+`repo-add --sign` creates `kawori.db`, `kawori.files` and their signatures.
+The public key is exported as `build/repo/kawori.asc` and `kawori.gpg`.
 
-## 4. Build the overlay
+Never run this target as root: `makepkg` refuses to build as root by design.
 
-```sh
-./scripts/build-packages.sh
-```
-
-The script:
-
-1. copies `packages/*/template` into `vendor/void-packages/srcpkgs/`
-   (overwriting upstream `base-system`);
-2. runs `./xbps-src pkg` for the packages in `packages/BUILD_ORDER`;
-3. copies the resulting `.xbps` files into `build/repo`;
-4. indexes the repo with `xbps-rindex -a`.
-
-Verify the result:
-
-```sh
-./scripts/verify-repo.sh
-```
-
-Default build order:
-
-```
-openrc
-kawori-services
-kawori-branding
-kawori-session
-kawori-base
-base-system
-kawori-desktop-common
-kawori-desktop-xfce
-kawori-desktop-plasma
-kawori-desktop-cinnamon
-kawori-desktop-mate
-kawori-desktop-lxqt
-kawori-desktop-niri
-kawori-desktop-dwm
-```
-
-All desktop profiles, including Hyprland and dwl, are built by default. The
-Hyprland stack takes significantly longer to compile than the rest of the
-overlay.
-
-### Signing the repo
-
-XBPS ignores unsigned repositories, so `build-packages.sh` always signs:
-
-- if `KAWORI_SIGN_KEY` is set, it uses that RSA key;
-- otherwise it generates a dev key at `build/keys/kawori-dev.pem`.
-
-It also extracts the public key as `build/keys/<fingerprint>.plist` by doing a
-throwaway `xbps-install -S` key import. `iso/build-iso.sh` copies that key into
-the mklive keyring before installing packages, so the live rootfs trusts the
-Kawori repo.
-
-For production:
-
-```sh
-export KAWORI_SIGN_KEY="$HOME/.ssh/kawori-repo"
-export XBPS_PASSPHRASE='...'   # or enter it interactively
-./scripts/build-packages.sh
-```
-
-Keep the private key offline and publish only the `<fingerprint>.plist` public
-key. The installer copies the live keyring and the local Kawori repo into the
-target before the first target-side `xbps-install`.
-
-### Publishing the remote repo
-
-The installer and installed systems also use the signed repo at
-`https://kaworilinux.org/repo`. Publish the current `build/repo` with:
-
-```sh
-./scripts/publish-repo.sh
-cd ~/Projects/etokiyra.github.io
-git add site/repo
-git commit -m "repo: update Kawori packages"
-git push
-```
-
-The script verifies the repo, replaces `site/repo`, copies the public key and
-writes a small index page. The GitHub Pages workflow deploys it.
-
-## 5. Build the ISO
+## 3. Build the ISO
 
 ```sh
 sudo ./iso/build-iso.sh
 ```
 
-Root is required for loop devices, mounts and mksquashfs. The script:
+The script:
 
-1. copies `vendor/void-mklive` to a disposable `build/mklive`;
-2. installs the Hanami boot splash from `iso/assets/splash.png` and keeps the
-   GRUB/Syslinux background enabled with black/white menu text;
-3. overlays `iso/dracut/vmklive/` (OpenRC, root live login and serial patches);
-4. creates a temporary include tree with `installer/` and the signed
-   `build/repo` at `/var/db/kawori/repo`;
-5. runs `mklive.sh` with:
-   - `-b kawori-base`
-   - `-r $PWD/build/repo`
-   - `DEFAULT_SERVICE_LIST=" "` (disables runit service enabling; mklive's
-     `:=` default means an empty string would not work)
-   - `-x iso/postsetup.sh` (enables OpenRC services in the live rootfs)
-6. writes `out/kawori-x86_64-<date>.iso`.
+1. extracts the Artix ISO with `xorriso`;
+2. unpacks `LiveOS/rootfs.img` (squashfs or erofs);
+3. copies `build/repo` and the Kawori key into the live rootfs;
+4. runs `iso/rootfs-setup.sh` in a chroot (this needs network access for Artix
+   packages);
+5. repacks the rootfs;
+6. writes the Kawori GRUB menu;
+7. rebuilds the ISO with the Artix BIOS/UEFI El Torito images.
 
-The live image finishes at a getty login prompt. Log in as `root` with password
-`kawori`; the motd then points at `https://kaworilinux.org` and tells you to run
-`kawori-install`. There is no default `kawori` live user, no autologin on the
-normal boot entry, and the installer is not started automatically.
+Output is `out/kawori-x86_64-YYYYMMDD.iso` plus a `.sha256` file.
 
 Useful environment variables:
 
-| Variable | Meaning |
+| Variable | Effect |
 | --- | --- |
-| `KAWORI_SERIAL=1` | Add `console=ttyS0,115200` to the kernel command line. |
-| `KAWORI_KEEP_BUILD=1` | Keep mklive's build directory for debugging. |
-| `KAWORI_OUT=path.iso` | Override output path. |
-| `KAWORI_EXPERIMENTAL=1` | Kept for compatibility; all supported profiles are built by default. |
+| `KAWORI_OUT` | Output ISO path. |
+| `KAWORI_BASE_ISO` | Use a different Artix base image. |
+| `KAWORI_SERIAL` | `1` adds a serial console to GRUB and enables `agetty.ttyS0`. |
+| `KAWORI_KEEP_BUILD` | `1` keeps `build/iso-work` for debugging. |
 
-## 6. Run in QEMU
-
-```sh
-./scripts/vm/create-vm.sh          # creates build/vm/kawori.qcow2
-./scripts/vm/run-vm.sh             # uses the newest out/*.iso
-```
-
-Useful options:
+## 4. Test in QEMU
 
 ```sh
-./scripts/vm/run-vm.sh --bios      # SeaBIOS instead of UEFI
-./scripts/vm/run-vm.sh --serial    # serial console on stdio
-./scripts/vm/run-vm.sh --iso path  # explicit ISO
+make vm                 # newest ISO, UEFI, GUI
+./scripts/vm/run-vm.sh --bios
+./scripts/vm/run-vm.sh --disk-only
 ```
 
-The first boot should be tested with the serial console enabled; OpenRC output
-is much easier to diagnose there. The live login is `root` / `kawori`.
+The helper uses KVM when available, q35, OVMF by default, virtio disk/net/vga,
+a 9p share and host SSH forwarding on port 2222. The GTK window grabs the
+keyboard on hover; `Ctrl+Alt+G` toggles the grab.
 
-## Debugging checklist
+Serial is written to `build/vm/serial.log`. `--serial` attaches it to stdio,
+but only produces kernel/OpenRC output when the ISO was built with
+`KAWORI_SERIAL=1`.
 
-- **No `/sbin/init`:** confirm `openrc` installed `/usr/bin/openrc-init` and the
-  `init` symlink; `/sbin` is a symlink to `/usr/bin` on Void.
-- **Kernel panic after switch_root:** check dracut's `--omit systemd` path and
-  that the rootfs actually contains `/usr/bin/openrc-init`.
-- **No getty:** check `/etc/init.d/agetty.tty1` symlink and
-  `/etc/runlevels/default/agetty.tty1`.
-- **udev not running:** check `rc-status sysinit`; `udev` must be in `sysinit`.
-- **D-Bus failures:** `/run/dbus` permissions, `/etc/machine-id`, and whether
-  `dbus` is in `default` before `elogind`/`NetworkManager`.
-- **NetworkManager inactive:** NM marks itself inactive until a connection
-  exists; `nmcli` should still work. Check `rc-service NetworkManager status`.
-- **Audio:** PipeWire is a *user* service; check `pgrep -a pipewire`,
-  `wpctl status`, and `kawori-session` usage.
-- **Runit leftovers:** `/etc/sv` and `/etc/runit` should be absent after the ISO
-  postsetup/installer cleanup.
+## 5. Publish the package repo
 
-## Offline builds
+```sh
+make publish
+```
 
-xbps-src needs network for distfiles and official binary dependencies on the
-first build. Cache them with `XBPS_CACHEDIR`/`hostdir` and reuse `vendor/`.
+This verifies `build/repo`, copies it to
+`~/Projects/etokiyra.github.io/site/repo` and writes an `index.html`. Review
+and push the website repository separately.
+
+## Troubleshooting
+
+- **`repo-add`/GPG errors.** Remove `build/keys/gnupg` and rebuild to generate a
+  fresh development key, or set `KAWORI_SIGN_KEY_FPR` to an existing key.
+- **`pacman -Sy` fails inside the chroot.** The build host has no network, or
+  `/etc/resolv.conf` was not copied. Check the `build/iso-work` tree and rerun
+  with `KAWORI_KEEP_BUILD=1`.
+- **The ISO boots to a GRUB prompt.** The volume label and `label=` on the
+  kernel command line no longer match. Both must be `KAWORI`.
+- **The live rootfs does not mount.** The repacked image is not a valid
+  squashfs/erofs, or the build used a different format than the base image.
+- **No serial output.** Build with `KAWORI_SERIAL=1`.

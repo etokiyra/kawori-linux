@@ -1,0 +1,37 @@
+# Maintainer: Kawori Linux <etokiyra@users.noreply.github.com>
+pkgname=kawori-base
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="Kawori base system for Artix: OpenRC services, networking, audio, Bluetooth and boot tools"
+arch=('x86_64')
+url="https://kaworilinux.org"
+license=('Public Domain')
+depends=(
+  base
+  dbus dbus-openrc
+  elogind elogind-openrc
+  polkit
+  networkmanager networkmanager-openrc wpa_supplicant
+  bluez bluez-utils bluez-openrc
+  pipewire pipewire-pulse pipewire-alsa wireplumber
+  alsa-utils
+  openssh openssh-openrc
+  chrony chrony-openrc
+  cronie cronie-openrc
+  acpid acpid-openrc
+  e2fsprogs dosfstools btrfs-progs xfsprogs f2fs-tools
+  gptfdisk parted cryptsetup
+  intel-ucode amd-ucode
+  mkinitcpio grub efibootmgr
+  sudo less man-db bash-completion
+  usbutils pciutils
+  kawori-branding kawori-session
+)
+source=()
+
+package() {
+  # Metapackage: the dependency list is the payload. Only the NetworkManager
+  # defaults are real files.
+  install -Dm644 "$startdir/files/NetworkManager/20-kawori.conf" \
+    "$pkgdir/etc/NetworkManager/conf.d/20-kawori.conf"
+}

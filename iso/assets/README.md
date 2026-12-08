@@ -1,14 +1,12 @@
 # Boot assets
 
-`splash.png` is the Kawori boot background: a 1024×768 black canvas with the
-Hanami mark and wordmark centered. The GRUB and Syslinux menus write their
-entries over the top-left, above the mark.
+`splash.png` is the Kawori boot background: a 1024x768 black canvas with the
+Hanami mark and wordmark centered.
 
 The same file lives in `packages/kawori-branding/files/boot/splash.png` for the
-installed system. `build-iso.sh` prefers that packaged copy, falls back to this
-one, and copies it to `data/splash.png` in the mklive tree. It keeps the GRUB
-`background_image` / `insmod png` directives and the Syslinux `MENU BACKGROUND`
-directive enabled. Menu colors stay black and white.
+installed system. `iso/build-iso.sh` copies it into the Artix GRUB tree as
+`/boot/grub/kawori.png` and points `background_image` at it. Menu colors stay
+black and white.
 
 Regenerate the source logo pieces with:
 

@@ -5,10 +5,10 @@
 The Kawori mark is **Hanami**: three interlocking Y-shaped arms around a central
 octagonal negative space.
 
-- The three arms represent the Void base, the Kawori overlay, and the
+- The three arms represent the Artix base, the Kawori overlay, and the
   desktop/community layer.
-- The interlocking geometry is the OpenRC dependency cycle and the XBPS package
-  graph.
+- The interlocking geometry is the OpenRC dependency cycle and the pacman
+  package graph.
 - The central octagon is the package core and a compact sun.
 - Hanami is the spring cherry-blossom season: the palette is warm magenta,
   purple and red rather than a dark terminal badge.
@@ -101,10 +101,9 @@ background with the dark Hanami mark and wordmark centered. It is installed
 as `/usr/share/kawori/boot/splash.png` and copied by the installer to
 `/boot/grub/kawori-splash.png`, where `/etc/default/grub` points
 `GRUB_BACKGROUND` at it. `iso/assets/splash.png` is the same image for the live
-media; `iso/build-iso.sh` prefers the packaged copy.
+media; `iso/build-iso.sh` copies it into the Artix GRUB tree as
+`/boot/grub/kawori.png` and points `background_image` at it.
 
-GRUB and Syslinux use the image through void-mklive's `background_image` /
-`MENU BACKGROUND` directives. Menu text stays monochrome: white on black with
-a white selection bar.
+Menu text stays monochrome: white on black with a white selection bar.
 
 The branding package is CC0-1.0.

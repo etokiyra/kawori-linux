@@ -1,0 +1,23 @@
+# Maintainer: Kawori Linux <etokiyra@users.noreply.github.com>
+pkgname=kawori-desktop-xfce
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="Kawori XFCE desktop profile (X11, LightDM)"
+arch=('any')
+url="https://kaworilinux.org"
+license=('Public Domain')
+depends=(
+  kawori-desktop-common
+  exo garcon thunar thunar-volman tumbler xfce4-appfinder xfce4-panel
+  xfce4-power-manager xfce4-session xfce4-settings xfce4-terminal
+  xfconf xfdesktop xfwm4 xfwm4-themes
+  xfce4-pulseaudio-plugin xfce4-notifyd xfce4-screenshooter
+  network-manager-applet polkit-gnome
+  lightdm lightdm-gtk-greeter lightdm-openrc
+  firefox
+)
+source=()
+
+package() {
+  :
+}

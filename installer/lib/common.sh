@@ -39,22 +39,18 @@ banner() {
 		printf '  Kawori Linux\n'
 	fi
 	printf '\n  %sKawori Linux installer%s\n' "$C_BOLD" "$C_RESET"
-	printf '  %sGNU/Linux · Void-based · OpenRC%s\n\n' "$C_DIM" "$C_RESET"
+	printf '  %sGNU/Linux · Artix-based · OpenRC%s\n\n' "$C_DIM" "$C_RESET"
 }
 
 profile_menu() {
 	local current="${1:-xfce}" default=1 i=1 choice
-	local names=(xfce plasma cinnamon mate lxqt niri hyprland dwm dwl)
+	local names=(xfce plasma cinnamon mate lxqt)
 	local descs=(
 		"XFCE 4.20 — light X11 desktop (recommended)"
 		"KDE Plasma 6 — full Wayland/X11 desktop"
 		"Cinnamon — modern GTK desktop"
 		"MATE — classic GTK desktop"
 		"LXQt — lightweight Qt desktop"
-		"niri — scrollable Wayland compositor"
-		"Hyprland — dynamic Wayland compositor"
-		"dwm — minimal X11 WM (Kawori defaults)"
-		"dwl — minimal Wayland WM"
 	)
 	for i in "${!names[@]}"; do
 		if [ "${names[$i]}" = "$current" ]; then
@@ -248,12 +244,18 @@ part_path() {
 mount_pseudo() {
 	local target="$1"
 	mkdir -p "$target/dev" "$target/proc" "$target/sys" "$target/run"
-	mount --rbind /dev "$target/dev"
-	mount --make-rslave "$target/dev"
-	mount --rbind /proc "$target/proc"
-	mount --make-rslave "$target/proc"
-	mount --rbind /sys "$target/sys"
-	mount --make-rslave "$target/sys"
+	mountpoint -q "$target/dev" || {
+		mount --rbind /dev "$target/dev"
+		mount --make-rslave "$target/dev"
+	}
+	mountpoint -q "$target/proc" || {
+		mount --rbind /proc "$target/proc"
+		mount --make-rslave "$target/proc"
+	}
+	mountpoint -q "$target/sys" || {
+		mount --rbind /sys "$target/sys"
+		mount --make-rslave "$target/sys"
+	}
 }
 
 umount_pseudo() {
@@ -279,10 +281,9 @@ print_plan() {
 	printf '  %-10s %s\n' "timezone:" "$TIMEZONE"
 	printf '  %-10s %s\n' "locale:" "$LOCALE"
 	printf '  %-10s %s\n' "keymap:" "$KEYMAP"
-	printf '  %-10s %s\n' "non-free:" "$( [ "$ENABLE_NONFREE" -eq 1 ] && echo yes || echo no )"
-	printf '  %-10s %s\n' "multilib:" "$( [ "$ENABLE_MULTILIB" -eq 1 ] && echo yes || echo no )"
 	printf '  %-10s %s\n' "audio:" "$( [ "$ENABLE_AUDIO" -eq 1 ] && echo yes || echo no )"
 	printf '  %-10s %s\n' "bluetooth:" "$( [ "$ENABLE_BLUETOOTH" -eq 1 ] && echo yes || echo no )"
+	printf '  %-10s %s\n' "firmware:" "$( [ "${ENABLE_FIRMWARE:-0}" -eq 1 ] && echo yes || echo no )"
 	printf '  %-10s %s\n' "recommended:" "$( [ "$INSTALL_RECOMMENDED" -eq 1 ] && echo yes || echo no )"
 	printf '  %-10s %s\n' "vm guest:" "$( [ "$ENABLE_VM_GUEST" -eq 1 ] && echo yes || echo no )"
 	printf '  %-10s %s\n' "target:" "$KAWORI_TARGET"
@@ -293,9 +294,9 @@ print_packages() {
 	local kernel_desc
 	section "Packages"
 	case "$KERNEL" in
-		lts) kernel_desc="linux-lts (6.12 LTS)" ;;
-		mainline) kernel_desc="linux-mainline (7.3)" ;;
-		*) kernel_desc="linux (6.18 LTS)" ;;
+		stable|lts) kernel_desc="linux-lts (6.18 LTS)" ;;
+		mainline|latest) kernel_desc="linux (7.3 mainline)" ;;
+		zen) kernel_desc="linux-zen (7.3 desktop)" ;;
 	esac
 	printf '  %sKernel:%s %s\n' "$C_DIM" "$C_RESET" "$kernel_desc"
 	printf '  %sProfile:%s %s\n' "$C_DIM" "$C_RESET" "$PROFILE"
@@ -306,6 +307,6 @@ print_packages() {
 			grep -v '^$' | sed 's/^/    /'
 	fi
 	if [ "$ENABLE_VM_GUEST" -eq 1 ]; then
-		printf '  %sVM guest:%s spice-vdagent\n' "$C_DIM" "$C_RESET"
+		printf '  %sVM guest:%s spice-vdagent, qemu-guest-agent\n' "$C_DIM" "$C_RESET"
 	fi
 }
