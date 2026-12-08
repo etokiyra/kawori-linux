@@ -203,7 +203,7 @@ meta. VMs generally do not need it.
 
 `installer/kawori-install` is a prompt-driven, Alpine `setup-*`-inspired tool:
 
-- default is a **plan/dry-run**; `--execute` is required for destructive steps;
+- interactive install is the default; `--dry-run`/`--plan` is the non-destructive mode;
 - profiles live in `installer/profiles/*.list`;
 - storage layouts: full GPT with 512 MiB ESP (UEFI) or 1 MiB BIOS boot,
   optional unencrypted `/boot` for LUKS, and manual partition selection;

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Kawori installer - Alpine-style prompts, dry-run by default.
+# Kawori installer - Alpine-style prompts, interactive install by default.
 set -eu
 
 SCRIPT_PATH="$(readlink -f "$0")"
@@ -40,7 +40,7 @@ ROOT_PART_ARG=""
 ESP_PART_ARG=""
 BOOT_PART_ARG=""
 FORMAT_ESP=0
-EXECUTE=0
+EXECUTE=1
 ASSUME_YES=0
 HOSTNAME_SET=0
 USERNAME_SET=0
@@ -93,9 +93,10 @@ Usage: kawori-install [options]
   --no-recommended   skip the recommended toolkit
   --vm-guest         install VM guest integration (spice-vdagent)
   --no-vm-guest      skip VM guest integration
-  --execute          actually partition and install
-  --yes              skip the interactive erase confirmation
-  --dry-run          force plan mode (default)
+  --execute          install interactively (default; kept for compatibility)
+  --yes              skip the interactive defaults and erase confirmation
+  --dry-run          only print the installation plan
+  --plan             alias for --dry-run
   --help             show this help
 
 The installer keeps the Kawori repo and its public key on the target so
@@ -142,7 +143,7 @@ while [ "$#" -gt 0 ]; do
 		--no-vm-guest) ENABLE_VM_GUEST=0; VM_GUEST_SET=1; shift ;;
 		--execute) EXECUTE=1; shift ;;
 		--yes) ASSUME_YES=1; shift ;;
-		--dry-run) EXECUTE=0; shift ;;
+		--dry-run|--plan) EXECUTE=0; shift ;;
 		--help|-h) usage; exit 0 ;;
 		*) die "unknown option: $1 (use --help)" ;;
 	esac
@@ -160,6 +161,10 @@ if [ "$VM_GUEST_SET" -eq 0 ]; then
 			/sys/class/dmi/id/sys_vendor 2>/dev/null; then
 		ENABLE_VM_GUEST=1
 	fi
+fi
+
+if [ "$EXECUTE" -eq 1 ] && [ "$(id -u)" -ne 0 ]; then
+	die "run the installer as root: sudo kawori-install"
 fi
 
 banner
@@ -328,10 +333,10 @@ if [ "$LAYOUT" = "manual" ]; then
 	manual_select
 else
 	if [ -z "$TARGET_DISK" ]; then
+		[ "$ASSUME_YES" -eq 0 ] ||
+			die "--yes requires --disk for a full-disk install"
 		log "Available disks:"
-		list_disks
-		printf '\n'
-		TARGET_DISK="$(prompt 'Target disk (e.g. /dev/vda)')"
+		TARGET_DISK="$(disk_menu "$TARGET_DISK")"
 	fi
 
 	[ -n "$TARGET_DISK" ] || die "no target disk selected"
@@ -351,7 +356,7 @@ print_packages
 
 if [ "$EXECUTE" -eq 0 ]; then
 	log "Dry run complete. Nothing was changed."
-	log "Re-run with --execute after reviewing the plan, in a disposable VM first."
+	log "Run sudo kawori-install after reviewing the plan, in a disposable VM first."
 	exit 0
 fi
 

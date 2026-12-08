@@ -5,7 +5,7 @@
 - [x] Decide overlay-on-Void architecture.
 - [x] Pin upstream sources and checksums.
 - [x] Add OpenRC, base, service, branding, session and desktop templates.
-- [x] Add installer skeleton with dry-run default.
+- [x] Add installer skeleton with explicit plan mode and profile lists.
 - [x] Add xbps-src/ISO/QEMU scripts.
 - [ ] Validate the OpenRC template build.
 - [ ] Boot a minimal Kawori rootfs in QEMU.

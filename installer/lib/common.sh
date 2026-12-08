@@ -171,7 +171,56 @@ is_uefi() {
 }
 
 list_disks() {
-	lsblk -dpno NAME,SIZE,MODEL,TYPE | awk '$4 == "disk"'
+	lsblk -dpno NAME,SIZE,MODEL,TYPE |
+		awk '$NF == "disk" && $1 !~ /^\/dev\/(zram|loop|ram)/ && $2 != "0B"'
+}
+
+disk_menu() {
+	local current="${1:-}" default=1 i=1 choice line name size model rest
+	local -a names=() sizes=() models=()
+
+	while IFS= read -r line; do
+		line="${line% disk}"
+		name="${line%% *}"
+		rest="${line#* }"
+		size="${rest%% *}"
+		if [ "$rest" = "$size" ]; then
+			model=""
+		else
+			model="${rest#* }"
+		fi
+		names+=("$name")
+		sizes+=("$size")
+		models+=("$model")
+	done < <(list_disks)
+
+	[ "${#names[@]}" -gt 0 ] || die "no disks found"
+	for i in "${!names[@]}"; do
+		if [ "${names[$i]}" = "$current" ]; then
+			default=$((i + 1))
+		fi
+	done
+	i=1
+	for name in "${names[@]}"; do
+		printf '  %s%2d)%s %-14s %-8s %s\n' "$C_CYAN" "$i" "$C_RESET" \
+			"$name" "${sizes[$((i - 1))]}" "${models[$((i - 1))]}" >&2
+		i=$((i + 1))
+	done
+	while :; do
+		printf '%sTarget disk [%d]:%s ' "$C_BOLD" "$default" "$C_RESET" >&2
+		read -r choice
+		[ -n "$choice" ] || choice="$default"
+		if [[ "$choice" =~ ^[0-9]+$ ]]; then
+			if [ "$choice" -ge 1 ] && [ "$choice" -le "${#names[@]}" ]; then
+				printf '%s' "${names[$((choice - 1))]}"
+				return 0
+			fi
+		elif [ -b "$choice" ]; then
+			printf '%s' "$choice"
+			return 0
+		fi
+		warn "enter a number from 1 to ${#names[@]} or a block device path"
+	done
 }
 
 is_mounted() {

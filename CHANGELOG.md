@@ -14,7 +14,7 @@ format may change before the first release.
   dependencies and nine desktop/WM metapackages.
 - OpenRC init scripts for udev, D-Bus, elogind, NetworkManager, BlueZ, iwd,
   lightdm, sddm, greetd, seatd, acpid, cronie and chrony.
-- Alpine-style installer CLI with dry-run default and profile lists.
+- Alpine-style installer CLI with an interactive install default, explicit dry-run/plan mode, and profile lists.
 - Full installer backend: GPT/ESP/ext4/swapfile, xbps target install, local
   repo/key copy, chroot configuration, users/passwords, OpenRC services,
   dracut and GRUB for UEFI/BIOS, plus opt-in non-free/multilib repos.
@@ -57,6 +57,8 @@ format may change before the first release.
   default.
 - VM installs now install `spice-vdagent` and enable `spice-vdagentd`
   automatically; SSH remains opt-in.
+- `kawori-install` alone now performs the interactive install; `--dry-run`
+  and `--plan` keep the non-destructive plan mode.
 
 ### Verified
 

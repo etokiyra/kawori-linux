@@ -36,5 +36,7 @@ The storage scope was extended after the first `--execute` tests:
 - ext4, XFS and Btrfs roots are supported;
 - full-disk and manual partition layouts are supported;
 - LUKS2 root encryption is supported with a separate unencrypted `/boot`;
+- the default command is now the interactive install; `--dry-run`/`--plan` keeps
+  the original plan-only behavior;
 - LVM, RAID, encrypted `/boot`, TPM/keyfile unlock and multi-disk layouts remain
   deferred.

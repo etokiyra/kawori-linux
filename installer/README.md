@@ -14,30 +14,33 @@ implemented yet.
 ## Usage
 
 ```sh
-# safe plan/dry run (default)
-kawori-install --disk /dev/vda
+# interactive install; this is the normal command
+sudo kawori-install
 
-# interactive install; the profile menu appears automatically
-sudo kawori-install --execute --disk /dev/vda
+# show the plan without changing anything
+kawori-install --dry-run
+
+# interactive install with the disk preselected
+sudo kawori-install --disk /dev/vda
 
 # non-interactive defaults (still prompts for user/password)
-sudo kawori-install --execute --yes --profile plasma --disk /dev/vda
+sudo kawori-install --yes --profile plasma --disk /dev/vda
 
 # XFS root, no encryption
-sudo kawori-install --execute --disk /dev/vda --fs xfs
+sudo kawori-install --disk /dev/vda --fs xfs
 
 # LUKS2-encrypted Btrfs root, separate unencrypted /boot
-sudo kawori-install --execute --disk /dev/vda --fs btrfs --luks
+sudo kawori-install --disk /dev/vda --fs btrfs --luks
 
 # Reuse existing partitions (advanced)
-sudo kawori-install --execute --layout manual \
+sudo kawori-install --layout manual \
   --root-part /dev/vda3 --esp-part /dev/vda1
 ```
 
 In the live ISO:
 
 ```sh
-sudo kawori-install --execute --profile xfce --disk /dev/vda
+sudo kawori-install
 ```
 
 ## Options
@@ -66,9 +69,9 @@ sudo kawori-install --execute --profile xfce --disk /dev/vda
 | `--bluetooth` / `--no-bluetooth` | Enable/disable the Bluetooth service |
 | `--recommended` / `--no-recommended` | Install/skip the recommended CLI toolkit |
 | `--vm-guest` / `--no-vm-guest` | Install `spice-vdagent` and enable `spice-vdagentd`; auto-detected in VMs |
-| `--execute` | Actually partition and install |
-| `--yes` | Skip the `ERASE <disk>` confirmation |
-| `--dry-run` | Force plan mode |
+| `--execute` | Install (default; kept for compatibility) |
+| `--yes` | Skip interactive defaults and the erase confirmation |
+| `--dry-run` / `--plan` | Print the plan without changing anything |
 
 Manual layout is an advanced path. It formats the selected root and `/boot`
 partitions; the ESP is kept unless `--format-esp` is given. With `--yes`,
@@ -133,7 +136,7 @@ carry newer Kawori packages.
   TPM/keyfile unlock yet.
 - Experimental `hyprland`/`dwl` profiles require their overlay packages to be
   built first.
-- `--execute` needs a real VM/hardware test before it is trusted.
+- A full install needs a real VM/hardware test before it is trusted.
 - `hwclock` is enabled on installed systems but disabled on the live ISO to
   avoid QEMU RTC timeouts.
 
@@ -141,7 +144,7 @@ carry newer Kawori packages.
 
 1. Create a disposable disk and boot the ISO.
 2. Run the dry run first.
-3. Run `--execute` with a throwaway password.
+3. Run the interactive install with a throwaway password.
 4. Let it finish, then boot the installed disk with:
 
    ```sh

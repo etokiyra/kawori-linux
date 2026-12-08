@@ -108,13 +108,13 @@ If the clipboard channel does not work, SSH is the reliable fallback.
 Run the plan first:
 
 ```sh
-sudo kawori-install --profile xfce --disk /dev/vda
+kawori-install --dry-run --disk /dev/vda
 ```
 
-Then execute against the disposable VM disk:
+Then install against the disposable VM disk:
 
 ```sh
-sudo kawori-install --execute --disk /dev/vda
+sudo kawori-install --disk /dev/vda
 ```
 
 Choose the desktop/WM and kernel interactively, then set the first user and
@@ -148,19 +148,19 @@ Test the installer variants explicitly:
 
 ```sh
 # ext4 default
-sudo kawori-install --execute --disk /dev/vda
+sudo kawori-install --disk /dev/vda
 
 # XFS
-sudo kawori-install --execute --disk /dev/vda --fs xfs
+sudo kawori-install --disk /dev/vda --fs xfs
 
 # Btrfs
-sudo kawori-install --execute --disk /dev/vda --fs btrfs
+sudo kawori-install --disk /dev/vda --fs btrfs
 
 # LUKS2 + Btrfs, separate unencrypted /boot
-sudo kawori-install --execute --disk /dev/vda --fs btrfs --luks
+sudo kawori-install --disk /dev/vda --fs btrfs --luks
 
 # manual layout: reuse existing partitions
-sudo kawori-install --execute --layout manual \
+sudo kawori-install --layout manual \
   --root-part /dev/vda3 --esp-part /dev/vda1
 ```
 
