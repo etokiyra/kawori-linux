@@ -41,6 +41,8 @@ format may change before the first release.
 - VM helpers now forward host port 2222 to guest SSH, share
   `build/vm/share` over 9p, enable the QEMU/SPICE clipboard channel when
   available, and clear stale OVMF variables when a test disk is recreated.
+- `kawori-services` now ships an OpenRC `sshd` service, so SSH can be enabled
+  in the installed system and in the live image.
 
 ### Verified
 
