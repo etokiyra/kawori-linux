@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-labelledby="title">
+  <title id="title">Kawori - Gate concept, dark</title>
+  <polygon points="186,104 169,145 128,162 87,145 70,104 87,63 128,46 169,63" fill="#ff6b5f"/>
+  <g fill="#f4f0e8">
+    <path d="M28 90 L44 74 L212 74 L228 90 L228 100 L212 86 L44 86 L28 100 Z"/>
+    <path d="M54 112 L202 112 L202 124 L54 124 Z"/>
+    <path d="M74 86 L94 86 L90 202 L70 202 Z"/>
+    <path d="M182 86 L162 86 L166 202 L186 202 Z"/>
+  </g>
+</svg>

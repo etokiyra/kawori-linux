@@ -1,12 +1,19 @@
-# Kawori logo explorations
+# Kawori logo exploration
 
-These are design explorations only. Nothing here is packaged or installed yet.
+One direction: **Kawori Gate**.
 
-| File | Direction |
-| --- | --- |
-| `kitsune-mask.svg` | Kitsune mask, red sun behind the ear |
-| `torii-gate.svg` | Torii gate with rising sun and a terminal-cursor opening |
-| `kitsune-profile.svg` | Fox profile, red sun behind the snout |
+The mark is a sharp, slightly abstract torii gate with an octagonal rising sun
+behind it. Straight beams, chamfered ends and a flat octagonal sun keep it
+angular without becoming busy. The opening is the entry point into the system.
 
-The previous K-in-a-circle mark was rejected and has been removed from the
-branding package. Only the chosen direction will be turned into final assets.
+It borrows the directness of the reference logos: one strong silhouette, a
+small color count, and no dependence on a letter.
+
+Files:
+
+- `kawori-gate.svg` — primary mark
+- `kawori-gate-dark.svg` — mark for dark backgrounds
+- `kawori-gate-mono.svg` — single-color mark
+- `contact-sheet.png` — presentation sheet
+
+Not packaged yet. The previous K-in-a-circle implementation is reverted.
