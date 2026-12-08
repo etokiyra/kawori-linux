@@ -11,6 +11,8 @@ preconfigured desktop and window-manager profiles.
 
 Website: <https://kaworilinux.org>
 
+Quick command reference: [`docs/commands.md`](docs/commands.md)
+
 ## Why Kawori?
 
 Void is an excellent minimal base, but it is deliberately runit-only. Kawori
@@ -149,6 +151,7 @@ See [`docs/roadmap.md`](docs/roadmap.md) for the detailed roadmap.
 
 ## Documentation
 
+- [`docs/commands.md`](docs/commands.md) — build, VM, install, SSH and update commands
 - [`docs/architecture.md`](docs/architecture.md) — design and layers
 - [`docs/branding.md`](docs/branding.md) — final Hanami logo and palette
 - [`docs/desktop.md`](docs/desktop.md) — desktop/WM defaults and keybinds
