@@ -297,9 +297,14 @@ print_plan() {
 }
 
 print_packages() {
+	local kernel_desc
 	section "Packages"
-	printf '  %sKernel:%s %s\n' "$C_DIM" "$C_RESET" \
-		"$( [ "$KERNEL" = "lts" ] && echo "linux-lts (LTS)" || echo "linux (stable)" )"
+	case "$KERNEL" in
+		lts) kernel_desc="linux-lts (6.12 LTS)" ;;
+		mainline) kernel_desc="linux-mainline (7.3)" ;;
+		*) kernel_desc="linux (6.18 LTS)" ;;
+	esac
+	printf '  %sKernel:%s %s\n' "$C_DIM" "$C_RESET" "$kernel_desc"
 	printf '  %sProfile:%s %s\n' "$C_DIM" "$C_RESET" "$PROFILE"
 	profile_packages "$PROFILE" | sed 's/^/    /'
 	if [ "$INSTALL_RECOMMENDED" -eq 1 ]; then

@@ -57,8 +57,9 @@ install_base() {
 
 install_kernel() {
 	case "$KERNEL" in
-		lts) install_pkgs linux-lts ;;
 		stable) install_pkgs linux ;;
+		lts) install_pkgs linux-lts ;;
+		mainline) install_pkgs linux-mainline ;;
 		*) die "unknown kernel selection: $KERNEL" ;;
 	esac
 }

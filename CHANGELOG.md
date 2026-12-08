@@ -79,6 +79,9 @@ format may change before the first release.
 
 ### Fixed
 
+- The installer kernel menu now distinguishes 6.18 LTS (`stable`, default),
+  6.12 LTS (`lts`) and 7.3 (`mainline`). Void already packages all three; no
+  Kawori kernel fork is required for 7.3.
 - XFS installs no longer fail at `grub-install` with "unknown filesystem".
   `mkfs.xfs` now disables the `exchange`, `parent` and `metadir` incompatible
   features that GRUB 2.12 cannot read.

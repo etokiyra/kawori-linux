@@ -73,7 +73,8 @@ Usage: kawori-install [options]
   --timezone TZ      default: UTC
   --locale LOCALE    default: en_US.UTF-8
   --keymap KEYMAP    default: us
-  --kernel CHOICE    stable (default) or lts
+  --kernel CHOICE    stable (6.18 LTS, default), lts (6.12 LTS),
+                     or mainline (7.3, experts)
   --swap-size SIZE   default: 4G
   --fs FS            ext4 (default), xfs or btrfs
   --layout MODE      full (default) or manual
@@ -232,8 +233,9 @@ if [ "$EXECUTE" -eq 1 ]; then
 	fi
 	if [ "$KERNEL_SET" -eq 0 ] && [ "$ASSUME_YES" -eq 0 ]; then
 		section "Kernel"
-		printf '  %sstable%s  latest kernel (linux meta)\n' "$C_CYAN" "$C_RESET"
-		printf '  %slts%s     long-term support (linux-lts meta)\n' "$C_CYAN" "$C_RESET"
+		printf '  %sstable%s    6.18 LTS, current default (linux meta)\n' "$C_CYAN" "$C_RESET"
+		printf '  %slts%s       6.12 LTS, conservative (linux-lts meta)\n' "$C_CYAN" "$C_RESET"
+		printf '  %smainline%s  7.3 latest, for experts (linux-mainline meta)\n' "$C_CYAN" "$C_RESET"
 		KERNEL="$(prompt_default 'Kernel' "$KERNEL")"
 	fi
 	if [ "$NONFREE_SET" -eq 0 ] && [ "$ASSUME_YES" -eq 0 ]; then
@@ -274,8 +276,8 @@ fi
 [ -e "/usr/share/zoneinfo/$TIMEZONE" ] ||
 	die "unknown timezone: $TIMEZONE (try UTC, CET, Europe/Berlin)"
 case "$KERNEL" in
-	stable|lts) ;;
-	*) die "kernel must be 'stable' or 'lts'" ;;
+	stable|lts|mainline) ;;
+	*) die "kernel must be 'stable', 'lts' or 'mainline'" ;;
 esac
 case "$LAYOUT" in
 	full|manual) ;;

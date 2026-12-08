@@ -223,6 +223,9 @@ sudo kawori-install --disk /dev/vda --fs xfs
 # Btrfs
 sudo kawori-install --disk /dev/vda --fs btrfs
 
+# latest 7.3 kernel (expert)
+sudo kawori-install --disk /dev/vda --kernel mainline
+
 # LUKS2 + Btrfs, separate unencrypted /boot
 sudo kawori-install --disk /dev/vda --fs btrfs --luks
 

@@ -56,7 +56,7 @@ kawori-install
 | `--timezone TZ` | Default `UTC` |
 | `--locale LOCALE` | Default `en_US.UTF-8` |
 | `--keymap KEYMAP` | Default `us` |
-| `--kernel stable\|lts` | Kernel meta-package; default `stable` (`linux`), `lts` uses `linux-lts` |
+| `--kernel stable\|lts\|mainline` | `stable` = 6.18 LTS (`linux`, default), `lts` = 6.12 LTS (`linux-lts`), `mainline` = 7.3 (`linux-mainline`, experts) |
 | `--swap-size SIZE` | Default `4G` |
 | `--fs ext4\|xfs\|btrfs` | Root filesystem; default `ext4` |
 | `--layout full\|manual` | Whole-disk install or existing-partition layout; default `full` |
@@ -78,6 +78,25 @@ kawori-install
 Manual layout is an advanced path. It formats the selected root and `/boot`
 partitions; the ESP is kept unless `--format-esp` is given. With `--yes`,
 manual layout also needs the partition arguments explicitly.
+
+## Kernels
+
+Void packages the newest longterm kernel as `linux`; this ISO is built from
+Linux 6.18.67. The installer offers:
+
+| Choice | Meta package | Kernel line | Notes |
+| --- | --- | --- | --- |
+| `stable` | `linux` | 6.18 LTS | default |
+| `lts` | `linux-lts` | 6.12 LTS | conservative |
+| `mainline` | `linux-mainline` | 7.3 | newest, for experts |
+
+`mainline` follows Void's mainline meta; it gets new major versions before they
+become LTS. It is not the default because out-of-tree drivers and some
+filesystems tend to break first there.
+
+Kawori does not need a custom kernel to ship 7.3: Void already builds and signs
+it. A Kawori-branded kernel would only be worth maintaining if it needs a
+specific config fragment or patch set.
 
 ## Network
 
