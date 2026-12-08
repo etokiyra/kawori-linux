@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-labelledby="title">
+  <title id="title">Kawori - Kitsune Profile concept</title>
+  <defs>
+    <mask id="eye-out">
+      <rect width="256" height="256" fill="#fff"/>
+      <path d="M138 94 C146 88 154 90 158 98 C150 102 142 102 138 94 Z" fill="#000"/>
+    </mask>
+  </defs>
+
+  <circle cx="194" cy="62" r="27" fill="#e04b3f"/>
+
+  <g fill="#15171c" mask="url(#eye-out)">
+    <path d="M68 200 L72 122 C74 100 84 86 98 78 L108 32 L132 74 L152 72 L190 86 L210 98 L188 108 L166 114 L152 142 L146 200 Z"/>
+  </g>
+
+  <path d="M188 108 L204 112 L192 120 Z" fill="#e04b3f"/>
+</svg>
