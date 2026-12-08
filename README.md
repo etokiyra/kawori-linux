@@ -1,138 +1,138 @@
 # Kawori Linux
 
-Kawori is a **glibc, x86_64 Linux distribution** built on Void Linux's
-[XBPS](https://github.com/void-linux/xbps) package manager and binary package
-repositories. It keeps Void's minimal, rolling-release character but replaces
-runit with **OpenRC**, uses **NetworkManager**, **PipeWire/WirePlumber**,
-**BlueZ**, **elogind** and **udev**, and ships an **Alpine-style installer** that
-can preconfigure a desktop or window manager.
+Kawori is a **glibc, x86_64 Linux distribution built on Void Linux**. It keeps
+Void's XBPS package manager, binary package repositories and rolling-release
+base, but replaces runit with **OpenRC** and adds a friendlier installer with
+preconfigured desktop and window-manager profiles.
 
-> **Status: pre-alpha, first boot achieved.** A Kawori live ISO boots on
-> OpenRC with Kawori branding, D-Bus, elogind, NetworkManager, BlueZ and gettys
-> running. The installer backend now partitions, installs, configures and
-> installs GRUB, but still needs VM validation before real hardware.
+> **Status: pre-alpha.** The Kawori live ISO boots under OpenRC and the core
+> services are working. The installer is still being validated end to end.
+> **There is no public ISO yet** — Kawori is not ready for daily use.
 
-## Why this exists
+## Why Kawori?
 
 Void is an excellent minimal base, but it is deliberately runit-only. Kawori
 explores a different point in the design space: Void's package model and glibc
-userland, with OpenRC's dependency-ordered services and a friendlier first-boot
+userland, with OpenRC's dependency-ordered services and a more guided first-boot
 experience, without adopting systemd.
 
-## Design principles
+## What works today
 
-- **Void underneath.** Use Void's signed glibc binary repositories as upstream.
-  Keep XBPS, its package format, and its rolling model.
-- **OpenRC as PID 1.** Boot with `openrc-init`, not an inittab or runit shim.
-- **Small Kawori overlay.** Build only what must differ: OpenRC, the base
-  metapackage, service scripts, branding, installer, desktop profiles, and any
-  packages we choose to patch. Do not rebuild the world by default.
-- **Sensible defaults, not a locked desktop.** NetworkManager, PipeWire,
-  WirePlumber, BlueZ, elogind, polkit, udev and a firewall-friendly base should
-  work after install. The installer offers desktop profiles; a text-only install
-  remains possible.
-- **No systemd.** No systemd, systemd-logind, systemd-networkd, or systemd user
-  session assumptions in the default install.
-- **GPL-2.0.** Distribution code and packages are GPL-2.0; documentation is
-  CC-BY-SA-4.0 unless noted.
+- A Kawori live ISO boots with `openrc-init` as PID 1.
+- D-Bus, elogind, NetworkManager, BlueZ, chrony, cronie, udev and OpenRC gettys
+  start in the live environment.
+- The installer can plan and perform a GPT install with an EFI or BIOS boot
+  partition, ext4 root and a swapfile.
+- The installer offers desktop/WM selection, stable or LTS kernels, non-free
+  and multilib repositories, audio and Bluetooth toggles, and a recommended CLI
+  toolkit.
+- XFCE, KDE Plasma 6, Cinnamon, MATE, LXQt, niri, Hyprland, dwm and dwl have
+  installer profiles. Hyprland and dwl are experimental.
+- The live image carries a signed local Kawori package repository so the
+  installer can bootstrap a target without a remote Kawori server.
 
-## Architecture at a glance
+## What is not ready yet
 
-```
-Void glibc binary repos  ──┐
-                           ├──►  Kawori xbps repo  ──►  Kawori ISO / installed system
-Kawori overlay packages ──┘
-```
+- A fully validated install and first boot on both UEFI and BIOS.
+- Real-hardware testing for Wi-Fi, Bluetooth, audio and graphics.
+- Encryption, LVM, Btrfs and manual partitioning.
+- A public download, release signing process and remote package repository.
+- A stable support policy. Expect breaking changes.
 
-- **Upstream:** `void-linux/void-packages` (XBPS + templates) and the official
-  glibc binary repository.
-- **Kawori overlay:** `packages/` — OpenRC, `base-system` replacement,
-  `kawori-base`, service scripts, branding, session helper, desktop
-  metapackages.
-- **ISO:** a lightly patched `void-mklive` tree plus `iso/dracut/` patches for
-  OpenRC's getty/autologin model. The ISO carries the signed Kawori repo so the
-  installer and target work without a remote package server.
-- **Installer:** `installer/` — prompt-driven, Alpine `setup-*` inspired, with a
-  non-destructive plan mode.
-- **VM testing:** QEMU/KVM with OVMF; scripts in `scripts/vm/`.
+## ISO availability
 
-See [`docs/architecture.md`](docs/architecture.md) for the full design,
-[`docs/upstream-assets.md`](docs/upstream-assets.md) for pinned sources, and
-[`docs/packaging.md`](docs/packaging.md) for the `kawori-src` workflow.
+**A public Kawori ISO is coming soon, but it is not available yet.**
 
-## Repository layout
+Before the first public image, these need to pass:
 
-| Path | Purpose |
-| --- | --- |
-| `docs/` | Architecture, build, testing, roadmap and ADRs |
-| `packages/` | Kawori XBPS source packages (overlay) |
-| `installer/` | Alpine-style installer and per-desktop package lists |
-| `iso/` | ISO build wrapper, live-rootfs hooks and patched dracut scripts |
-| `scripts/` | Host checks, upstream fetch, package build, QEMU helpers, `kawori-src` |
-| `config/` | Reference configuration for NetworkManager, PipeWire, Bluetooth, desktops |
-| `upstream/` | Pinned upstream versions and patch notes |
+- full UEFI and BIOS installs in QEMU;
+- first boot to a working display manager;
+- network, audio, Bluetooth and desktop sessions;
+- clean shutdown and reboot;
+- published checksums and signatures.
 
-## Build quickstart
+Until then, development ISOs are for testing only. Do not install Kawori on
+hardware or disks you care about.
 
-Host packages (Artix/Arch):
+## Planned defaults
 
-```sh
-sudo pacman -S --needed qemu-desktop edk2-ovmf swtpm libvirt libvirt-openrc \
-  virt-manager dnsmasq openbsd-netcat podman
-sudo rc-update add libvirtd default
-sudo rc-service libvirtd start
-sudo usermod -aG libvirt,kvm "$USER"
-```
-
-Then:
-
-```sh
-./scripts/check-host.sh
-./scripts/fetch-upstream.sh       # clone/pin void-packages, void-mklive, xbps-static
-./scripts/bootstrap.sh            # xbps-src binary-bootstrap (user namespaces)
-./scripts/build-packages.sh       # build the Kawori overlay into build/repo
-sudo ./iso/build-iso.sh           # needs root for loop mounts / mksquashfs
-./scripts/vm/run-vm.sh            # boot the ISO in QEMU/KVM
-
-# inside the live ISO (the profile/kernel menus appear interactively):
-sudo kawori-install --execute --disk /dev/vda
-```
-
-Full details, including offline/signing notes, are in
-[`docs/build.md`](docs/build.md).
+- **Base:** Void Linux glibc binary repositories, XBPS, rolling release.
+- **Init:** OpenRC (`openrc-init`), with no runit or systemd.
+- **Network:** NetworkManager for wired and wireless connections.
+- **Audio:** PipeWire and WirePlumber in the user session.
+- **Bluetooth:** BlueZ, enabled by default.
+- **Services:** D-Bus, elogind, polkit, udev, chrony, cronie and acpid.
+- **Boot:** GRUB on UEFI and BIOS, with dracut initramfs images.
+- **Package overlay:** a small Kawori repository for OpenRC, base packages,
+  service scripts, branding, session helpers and desktop metapackages.
 
 ## Desktop profiles
 
 The installer is designed to offer:
 
-- XFCE (default, X11)
-- KDE Plasma 6
-- Cinnamon
-- MATE
-- LXQt
-- niri (Wayland)
-- Hyprland (Wayland, **experimental** — packaged by Kawori, not in Void)
-- dwm (X11, **manual config** — dwm is configured by rebuilding it)
-- dwl (Wayland, **experimental** — packaged by Kawori, not in Void)
+- **XFCE** — default, light X11 desktop.
+- **KDE Plasma 6** — full Wayland/X11 desktop.
+- **Cinnamon** — modern GTK desktop.
+- **MATE** — classic GTK desktop.
+- **LXQt** — lightweight Qt desktop.
+- **niri** — scrollable Wayland compositor.
+- **Hyprland** — dynamic Wayland compositor, **experimental**.
+- **dwm** — minimal X11 window manager, configured by rebuilding.
+- **dwl** — minimal Wayland window manager, **experimental**.
 
-GNOME is deliberately not a v1 profile: its user-session assumptions are too
-systemd-shaped for this base. See
-[`docs/decisions/0004-desktop-profiles.md`](docs/decisions/0004-desktop-profiles.md).
+GNOME is not a planned v1 profile because its user-session assumptions are too
+systemd-shaped for this base.
 
-## Roadmap
+## Requirements
 
-1. Build OpenRC, a Kawori base rootfs, and boot it in QEMU with serial console.
-2. Get udev, D-Bus, elogind, NetworkManager, BlueZ, PipeWire and WirePlumber
-   running under OpenRC.
-3. Make the installer actually partition/install (UEFI + BIOS, ext4, swapfile).
-4. Add desktop profiles and display-manager autologin.
-5. Build a branded live ISO with the Kawori installer.
-6. Harden, sign, document, and publish.
+Kawori targets **x86_64 PCs with UEFI or BIOS firmware**. Exact RAM, disk and
+firmware requirements will be published with the first ISO. The installer
+currently expects a whole disk and will erase it after confirmation.
 
-See [`docs/roadmap.md`](docs/roadmap.md).
+## Getting Kawori
+
+There is no download yet. When the first ISO is ready, this section will link to
+the image, its SHA-256 checksum and the signing key.
+
+For now, the source is available on GitHub:
+
+```sh
+git clone https://github.com/etokiyra/kawori-linux.git
+cd kawori-linux
+```
+
+## Project status and roadmap
+
+Kawori is in active pre-alpha development. The current priorities are:
+
+1. Validate the installer and first boot on UEFI and BIOS.
+2. Verify desktop sessions, audio, Bluetooth and shutdown/reboot.
+3. Add disk/filesystem choices, manual partitioning and optional encryption.
+4. Test on real hardware.
+5. Publish a signed ISO and package repository.
+
+See [`docs/roadmap.md`](docs/roadmap.md) for the detailed roadmap.
+
+## Documentation
+
+- [`docs/architecture.md`](docs/architecture.md) — design and layers
+- [`docs/build.md`](docs/build.md) — building from source
+- [`docs/packaging.md`](docs/packaging.md) — Kawori overlay and `kawori-src`
+- [`docs/testing.md`](docs/testing.md) — VM and installed-system test plans
+- [`docs/upstream-assets.md`](docs/upstream-assets.md) — pinned upstream sources
+- [`installer/README.md`](installer/README.md) — installer options and behavior
+
+## Contributing
+
+Kawori is a small project and is not accepting a broad contributor process yet.
+For now, use GitHub issues for bugs and testing reports. Include the ISO name,
+SHA-256, QEMU or hardware details, and the relevant installer or serial log.
 
 ## License
 
-GPL-2.0. See [`LICENSE`](LICENSE). Documentation is CC-BY-SA-4.0 unless
-otherwise stated. Upstream components retain their own licenses; see
-[`docs/upstream-assets.md`](docs/upstream-assets.md).
+Kawori distribution code and packages are GPL-2.0. Documentation is
+CC-BY-SA-4.0 unless otherwise stated. Upstream components retain their own
+licenses; see [`docs/upstream-assets.md`](docs/upstream-assets.md).
+
+Kawori is an independent project and is not affiliated with the Void Linux
+project.
