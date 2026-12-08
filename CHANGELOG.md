@@ -38,6 +38,9 @@ format may change before the first release.
   `reexec` handshake), fixing "loglevel=4 is an invalid runlevel".
 - Patched void-mklive dracut hooks for OpenRC autologin/serial/accessibility.
 - Static-XBPS build scripts, ISO wrapper and QEMU/KVM VM helpers.
+- VM helpers now forward host port 2222 to guest SSH, share
+  `build/vm/share` over 9p, enable the QEMU/SPICE clipboard channel when
+  available, and clear stale OVMF variables when a test disk is recreated.
 
 ### Verified
 

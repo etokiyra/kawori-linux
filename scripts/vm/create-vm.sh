@@ -31,6 +31,8 @@ if [ -e "$DISK" ]; then
 	echo "==> removing $DISK"
 	rm -f "$DISK"
 fi
+# The old UEFI boot entries point at the disk we just removed.
+rm -f "$VM_DIR/OVMF_VARS.fd"
 
 echo "==> creating $DISK ($SIZE)"
 qemu-img create -f qcow2 "$DISK" "$SIZE"

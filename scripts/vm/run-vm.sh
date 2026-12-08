@@ -11,6 +11,8 @@ ISO=""
 DISK="${KAWORI_VM_DISK:-$VM_DIR/kawori.qcow2}"
 MEMORY="${KAWORI_VM_MEMORY:-4096}"
 CPUS="${KAWORI_VM_CPUS:-4}"
+SHARE_DIR="${KAWORI_VM_SHARE:-$VM_DIR/share}"
+SSH_PORT="${KAWORI_VM_SSH_PORT:-2222}"
 
 usage() {
 	cat <<'EOF'
@@ -21,6 +23,8 @@ usage: run-vm.sh [options]
   --disk-only      boot the installed qcow2 instead of the ISO
   --iso PATH       ISO to boot (default: newest out/*.iso)
   --disk PATH      qcow2 disk (default: build/vm/kawori.qcow2)
+  --share DIR      host directory shared with the guest over 9p
+  --ssh-port PORT  host port forwarded to guest sshd (default: 2222)
   --memory MiB     default: 4096
   --cpus N         default: 4
 EOF
@@ -33,6 +37,8 @@ while [ "$#" -gt 0 ]; do
 		--disk-only) DISK_ONLY=1; shift ;;
 		--iso) ISO="${2:-}"; shift 2 ;;
 		--disk) DISK="${2:-}"; shift 2 ;;
+		--share) SHARE_DIR="${2:-}"; shift 2 ;;
+		--ssh-port) SSH_PORT="${2:-}"; shift 2 ;;
 		--memory) MEMORY="${2:-}"; shift 2 ;;
 		--cpus) CPUS="${2:-}"; shift 2 ;;
 		-h|--help) usage; exit 0 ;;
@@ -59,6 +65,7 @@ if [ ! -f "$DISK" ]; then
 fi
 
 mkdir -p "$VM_DIR"
+mkdir -p "$SHARE_DIR"
 ACCEL=(-accel tcg -cpu max)
 if [ -e /dev/kvm ]; then
 	ACCEL=(-enable-kvm -cpu host)
@@ -74,9 +81,20 @@ ARGS=(
 	-drive "file=$DISK,if=virtio,format=qcow2"
 	-device virtio-vga
 	-usb -device usb-tablet
-	-nic user,model=virtio-net-pci
+	-nic "user,model=virtio-net-pci,hostfwd=tcp:127.0.0.1:$SSH_PORT-:22"
+	-virtfs "local,path=$SHARE_DIR,mount_tag=hostshare,security_model=none"
 	-display gtk
 )
+
+# QEMU 6.1+ can relay the SPICE vdagent protocol to the GTK clipboard.
+# The guest still needs spice-vdagent and spice-vdagentd running.
+if qemu-system-x86_64 -chardev help 2>&1 | grep -q qemu-vdagent; then
+	ARGS+=(
+		-device virtio-serial-pci
+		-chardev qemu-vdagent,id=vdagent,name=vdagent,clipboard=on
+		-device virtserialport,chardev=vdagent,name=com.redhat.spice.0
+	)
+fi
 
 if [ "$DISK_ONLY" -eq 0 ]; then
 	ARGS+=(-cdrom "$ISO" -boot order=d,menu=on)
@@ -128,4 +146,6 @@ else
 fi
 echo "==> disk: $DISK"
 echo "==> serial log: $VM_DIR/serial.log"
+echo "==> host share: $SHARE_DIR (guest mount tag: hostshare)"
+echo "==> ssh: ssh -p $SSH_PORT test@127.0.0.1 (enable sshd in the guest)"
 exec qemu-system-x86_64 "${ARGS[@]}"

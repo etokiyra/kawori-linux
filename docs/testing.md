@@ -66,6 +66,41 @@ test ! -d /etc/runit && echo "no runit"
 test ! -d /etc/sv && echo "no /etc/sv"
 ```
 
+## Host/guest copy-paste and file sharing
+
+`run-vm.sh` now gives you three ways to move text and files between the host and
+the guest:
+
+- **SSH:** host port `2222` is forwarded to guest port `22`:
+  ```sh
+  ssh -p 2222 test@127.0.0.1
+  ```
+  Enable `sshd` once in the guest:
+  ```sh
+  sudo rc-update add sshd default
+  sudo rc-service sshd start
+  ```
+  SSH gives normal host-terminal copy/paste and `scp`.
+
+- **9p shared folder:** the host directory `build/vm/share` is exposed with the
+  mount tag `hostshare`. Mount it in the guest:
+  ```sh
+  sudo mkdir -p /mnt/host
+  sudo mount -t 9p -o trans=virtio,version=9p2000.L hostshare /mnt/host
+  ```
+  Override the host directory with `--share DIR`.
+
+- **QEMU clipboard:** when qemu-vdagent is available, the GTK clipboard channel
+  is enabled automatically. Install and start the guest agent:
+  ```sh
+  sudo xbps-install -S spice-vdagent
+  sudo rc-update add spice-vdagentd default
+  sudo rc-service spice-vdagentd start
+  ```
+  Log out and back in so the user-side `spice-vdagent` starts.
+
+If the clipboard channel does not work, SSH is the reliable fallback.
+
 ## Installer test
 
 Run the plan first:
