@@ -29,6 +29,8 @@ format may change before the first release.
   is captured.
 - `kawori-base` now pulls `cryptsetup` so LUKS installs can format and unlock
   the target.
+- New Kawori logo set: open-enso K mark with a vermilion sun, plus light, dark,
+  mono, wordmark and lockup SVGs under `/usr/share/kawori/logo`.
 - `kawori-src` helper for importing and building Void source templates.
 - `kawori-base` now depends on XBPS, so the live image actually has
   `xbps-install`/`xbps-query` for the installer.
