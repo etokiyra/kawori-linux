@@ -33,14 +33,25 @@
 ## Phase 3 — Installer
 
 - [x] Disk planning for UEFI and BIOS.
-- [x] GPT + ESP + ext4 root + swapfile.
+- [x] GPT + ESP + ext4/XFS/Btrfs root + swapfile.
+- [x] Full-disk and manual partition layouts.
+- [x] Optional LUKS2 root encryption with separate unencrypted `/boot`.
 - [x] xbps bootstrap into the target, chroot configuration, initramfs, GRUB.
 - [x] User, hostname, timezone, locale, keymap.
 - [x] Profile package installation and display-manager/session wiring.
 - [x] Stable/LTS kernel choice, audio/Bluetooth toggles and recommended CLI set.
 - [x] Optional non-free/multilib repos; local Kawori repo copied to target.
-- [ ] Validate a full `--execute` install in QEMU.
-- [ ] Optional LUKS (next), then LVM/btrfs.
+- [ ] Validate full-disk and manual installs on UEFI and BIOS in QEMU.
+- [ ] Validate LUKS first boot, shutdown and reboot.
+- [ ] LVM/RAID and encrypted `/boot`.
+
+## Phase 3.5 — Package tooling
+
+- [x] `rei` XBPS wrapper.
+- [x] `rei install-src` / `build-src` Void source workflow.
+- [x] Explicit source-package warning and opt-in confirmation.
+- [ ] Test source builds on the installed system.
+- [ ] Add a curated community-package index if needed.
 
 ## Phase 4 — Desktops
 

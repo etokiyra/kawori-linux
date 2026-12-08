@@ -1,0 +1,83 @@
+.TH REI 1 "2026-12-08" "rei 0.1.0" "Kawori Linux"
+.SH NAME
+rei \- Kawori's friendly XBPS helper and Void source-package builder
+.SH SYNOPSIS
+.B rei
+.I command
+.RI [ arguments ]
+.SH DESCRIPTION
+.B rei
+is a small, friendly wrapper around XBPS for Kawori Linux. It provides
+short commands for common package operations and an opt-in workflow for
+building and installing Void source packages.
+.PP
+Package operations that change the system use
+.B sudo
+when not run as root.
+.SH COMMANDS
+.TP
+.B install \fIpackage\fR...
+Install packages with XBPS.
+.TP
+.B remove \fIpackage\fR...
+Remove packages and their unused dependencies.
+.TP
+.B update
+Synchronise repositories and update the system.
+.TP
+.B search \fIterm\fR...
+Search package repositories.
+.TP
+.B info \fIpackage\fR
+Show package information.
+.TP
+.B list
+List installed packages.
+.TP
+.B autoremove
+Remove orphan packages.
+.TP
+.B clean
+Clean the XBPS package cache.
+.TP
+.B hold \fIpackage\fR...
+Hold packages at their current version.
+.TP
+.B unhold \fIpackage\fR...
+Release held packages.
+.TP
+.B install-src \fIpackage\fR...
+Build a Void source template and install the resulting binary package.
+.TP
+.B build-src \fIpackage\fR...
+Build a source package without installing it.
+.TP
+.B src-init
+Clone and bootstrap a local Void source tree.
+.TP
+.B src-update
+Update the local Void source tree.
+.SH SOURCE PACKAGES
+Source packages are community or third-party code. They are not tested by
+Kawori, may download and execute arbitrary upstream code, may fail, and can
+take a long time to compile. \fBrei\fR always warns before a source build and
+asks for confirmation unless \fB--yes\fR is supplied.
+.PP
+Run \fBrei install-src\fR as a normal user; \fBrei\fR uses sudo only to
+install the built package. Builds happen with \fBxbps-src\fR and are not run
+as root.
+.SH FILES
+.TP
+.I /etc/rei/rei.conf
+Optional system configuration.
+.TP
+.I ~/.config/rei/rei.conf
+Optional per-user configuration.
+.TP
+.I ~/.local/share/rei/void-packages
+Default local Void source tree.
+.SH SEE ALSO
+.BR xbps-install (1),
+.BR xbps-query (1),
+.BR xbps-remove (1),
+.BR xbps-pkgdb (1)

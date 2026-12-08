@@ -205,7 +205,11 @@ meta. VMs generally do not need it.
 
 - default is a **plan/dry-run**; `--execute` is required for destructive steps;
 - profiles live in `installer/profiles/*.list`;
-- v1 layout: GPT, 512 MiB ESP (UEFI) or 1 MiB BIOS boot, ext4 root, swapfile;
+- storage layouts: full GPT with 512 MiB ESP (UEFI) or 1 MiB BIOS boot,
+  optional unencrypted `/boot` for LUKS, and manual partition selection;
+- ext4, XFS or Btrfs root, with a swapfile;
+- optional LUKS2 root encryption (separate unencrypted `/boot`); LVM and RAID
+  remain deferred;
 - it installs from the ISO's signed Kawori repo plus Void mirrors, with
   non-free and multilib enabled by default;
 - the user picks the desktop/WM from a menu, the stable or LTS kernel, and
@@ -215,7 +219,8 @@ meta. VMs generally do not need it.
 - it copies the Kawori repo and public key into the target, configures
   `/etc/xbps.d/10-kawori.conf`, users/passwords, OpenRC services, initramfs and
   GRUB;
-- LUKS, LVM, RAID and btrfs are deliberately deferred (see ADR 0003).
+- LVM, RAID, encrypted `/boot` and multi-disk layouts are still deferred (see
+  ADR 0003 and its implementation update).
 
 The installer is split into `lib/common.sh`, `lib/disk.sh`,
 `lib/packages.sh` and `lib/system.sh` so a TUI frontend can be added later

@@ -7,7 +7,9 @@ destroying a disk.
 ## Status
 
 The backend is implemented but still **pre-alpha**. Test it in a disposable VM
-first. LUKS, LVM, RAID and btrfs are not implemented yet.
+first. The installer supports ext4, XFS and Btrfs, full-disk or manual
+partition selection, and optional LUKS2 root encryption. LVM and RAID are not
+implemented yet.
 
 ## Usage
 
@@ -20,6 +22,16 @@ sudo kawori-install --execute --disk /dev/vda
 
 # non-interactive defaults (still prompts for user/password)
 sudo kawori-install --execute --yes --profile plasma --disk /dev/vda
+
+# XFS root, no encryption
+sudo kawori-install --execute --disk /dev/vda --fs xfs
+
+# LUKS2-encrypted Btrfs root, separate unencrypted /boot
+sudo kawori-install --execute --disk /dev/vda --fs btrfs --luks
+
+# Reuse existing partitions (advanced)
+sudo kawori-install --execute --layout manual \
+  --root-part /dev/vda3 --esp-part /dev/vda1
 ```
 
 In the live ISO:
@@ -41,6 +53,13 @@ sudo kawori-install --execute --profile xfce --disk /dev/vda
 | `--keymap KEYMAP` | Default `us` |
 | `--kernel stable\|lts` | Kernel meta-package; default `stable` (`linux`), `lts` uses `linux-lts` |
 | `--swap-size SIZE` | Default `4G` |
+| `--fs ext4\|xfs\|btrfs` | Root filesystem; default `ext4` |
+| `--layout full\|manual` | Whole-disk install or existing-partition layout; default `full` |
+| `--luks` / `--no-luks` | Encrypt the root filesystem with LUKS2; default no |
+| `--root-part DEV` | Manual layout: existing root partition |
+| `--esp-part DEV` | Manual UEFI layout: existing EFI System Partition |
+| `--boot-part DEV` | Manual LUKS layout: existing unencrypted `/boot` partition |
+| `--format-esp` | Manual UEFI layout: format the selected ESP (otherwise keep it) |
 | `--nonfree` / `--no-nonfree` | Enable/disable Void non-free repo; enabled by default |
 | `--multilib` / `--no-multilib` | Enable/disable Void multilib; enabled by default |
 | `--audio` / `--no-audio` | Enable/disable PipeWire/WirePlumber user sessions |
@@ -51,31 +70,40 @@ sudo kawori-install --execute --profile xfce --disk /dev/vda
 | `--yes` | Skip the `ERASE <disk>` confirmation |
 | `--dry-run` | Force plan mode |
 
+Manual layout is an advanced path. It formats the selected root and `/boot`
+partitions; the ESP is kept unless `--format-esp` is given. With `--yes`,
+manual layout also needs the partition arguments explicitly.
+
 ## What it does
 
-1. Validates the target disk, firmware mode (UEFI/BIOS), local Kawori repo and
-   network.
-2. Partitions GPT:
-   - UEFI: 512 MiB ESP + ext4 root
-   - BIOS: 1 MiB BIOS boot + ext4 root
-3. Creates a 4 GiB swapfile and mounts the target at `/mnt`.
-4. Copies XBPS keys into the target and installs `kawori-base`, the selected
+1. Validates the target disk/partitions, firmware mode (UEFI/BIOS), local Kawori
+   repo and network.
+2. Creates either:
+   - a full GPT layout: ESP (UEFI) or BIOS boot partition, optional unencrypted
+     `/boot` when LUKS is enabled, and the root partition; or
+   - a manual layout using existing root/ESP/boot partitions.
+3. Optionally encrypts the root partition with LUKS2. LUKS installs keep
+   `/boot` on a separate unencrypted ext4 partition.
+4. Creates an ext4, XFS or Btrfs root filesystem and a swapfile. Btrfs uses
+   `btrfs filesystem mkswapfile`; XFS uses a fully allocated file.
+5. Copies XBPS keys into the target and installs `kawori-base`, the selected
    kernel (`linux` or `linux-lts`), the profile and optional recommended tools
    from the local Kawori repo + Void mirrors. VM installs also get
    `spice-vdagent` for host/guest clipboard integration.
-5. Copies the signed Kawori repo to `/var/db/kawori/repo` in the target and
+6. Copies the signed Kawori repo to `/var/db/kawori/repo` in the target and
    configures it as a local repository.
-6. Chroots and configures:
-   - fstab (UUIDs), hostname, hosts, timezone, locale, keymap
+7. Chroots and configures:
+   - fstab (UUIDs), crypttab, hostname, hosts, timezone, locale, keymap
    - user, password, root password (empty locks root), sudo for `wheel`
    - D-Bus, elogind, NetworkManager, cron/chrony/ACPI, gettys
    - Bluetooth and user audio according to the chosen toggles
    - `spice-vdagentd` when the installer detects a VM
    - LightDM/SDDM/greetd and seatd for the chosen profile
    - dwm/Wayland sessions through `kawori-session`
-7. Re-applies Kawori branding/OpenRC defaults through the package hooks.
-8. Generates dracut initramfs and installs GRUB for UEFI or BIOS.
-9. Unmounts everything and reports completion.
+8. Re-applies Kawori branding/OpenRC defaults through the package hooks.
+9. Generates the initramfs (with the `crypt` module for LUKS) and installs GRUB
+   for UEFI or BIOS.
+10. Unmounts everything, closes the LUKS mapping, and reports completion.
 
 The recommended list lives in `profiles/recommended.list`; it contains the
 usual CLI quality-of-life packages (git, curl, ripgrep, fzf, btop, fastfetch,
@@ -96,9 +124,13 @@ carry newer Kawori packages.
 
 ## Known limitations / next work
 
-- No LUKS, LVM, RAID or btrfs.
+- No LVM or RAID.
 - Single-disk installs only.
-- No separate swap partition, only `/swapfile`.
+- No separate swap partition, only `/swapfile` (works on ext4, XFS and Btrfs).
+- Manual partitioning is an advanced path; it formats the selected root/boot
+  partitions and keeps the ESP unless `--format-esp` is used.
+- LUKS uses a separate unencrypted `/boot`; there is no encrypted `/boot` or
+  TPM/keyfile unlock yet.
 - Experimental `hyprland`/`dwl` profiles require their overlay packages to be
   built first.
 - `--execute` needs a real VM/hardware test before it is trusted.

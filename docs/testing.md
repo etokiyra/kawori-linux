@@ -123,17 +123,20 @@ written. To inspect the target manually from the live session after the
 installer unmounts it:
 
 ```sh
-sudo mount /dev/vda2 /mnt
+sudo mount <root-partition> /mnt
 sudo chroot /mnt getent shadow <username> | cut -d: -f2 | cut -c1-3
 sudo umount /mnt
 ```
+
+For LUKS, mount `/dev/mapper/kawori-root` instead.
 
 It must print `$6$`. A `!`, `x`, `*`, or empty field means the password was
 not stored and the display manager will reject the login.
 
 Expected:
 
-- GPT with a 512 MiB ESP and ext4 root;
+- GPT with a 512 MiB ESP, optional unencrypted `/boot` for LUKS, and the chosen
+  root filesystem;
 - `/var/db/kawori/repo` and `/etc/xbps.d/10-kawori.conf` on the target;
 - the internal disk boots to a graphical login with
   `./scripts/vm/run-vm.sh --disk-only --serial`;
@@ -141,11 +144,72 @@ Expected:
   manager;
 - the user is in `wheel` and `sudo -l` works.
 
+Test the installer variants explicitly:
+
+```sh
+# ext4 default
+sudo kawori-install --execute --disk /dev/vda
+
+# XFS
+sudo kawori-install --execute --disk /dev/vda --fs xfs
+
+# Btrfs
+sudo kawori-install --execute --disk /dev/vda --fs btrfs
+
+# LUKS2 + Btrfs, separate unencrypted /boot
+sudo kawori-install --execute --disk /dev/vda --fs btrfs --luks
+
+# manual layout: reuse existing partitions
+sudo kawori-install --execute --layout manual \
+  --root-part /dev/vda3 --esp-part /dev/vda1
+```
+
+For LUKS, verify the passphrase is requested at boot, `/boot` is unencrypted,
+the root mapper is active, and shutdown/reboot still work:
+
+```sh
+findmnt /
+lsblk -f
+sudo cryptsetup status kawori-root
+sudo cat /etc/crypttab
+```
+
+## `rei` test
+
+After a normal install:
+
+```sh
+rei --help
+rei search firefox
+rei info firefox
+rei update
+```
+
+For the source workflow, use a small package and confirm the warning and
+source-tree setup before building:
+
+```sh
+rei src-init
+rei install-src <small-package>
+```
+
+Expected:
+
+- `rei` warns that the package is community/third-party code;
+- the default answer is **no**;
+- the build runs as the normal user, not root;
+- the final `xbps-install` uses sudo;
+- a successful build installs the package from `hostdir/binpkgs`.
+
 ## Installed-system matrix
 
 | Test | UEFI | BIOS |
 | --- | --- | --- |
 | ext4 root, swapfile | required | required |
+| XFS root, swapfile | required | required |
+| Btrfs root, swapfile | required | required |
+| LUKS2 root + ext4 `/boot` | required | required |
+| Manual partition layout | required | best effort |
 | Bootloader install | GRUB EFI | GRUB BIOS |
 | First boot to getty | required | required |
 | NetworkManager DHCP | required | required |

@@ -3,7 +3,7 @@
 # installed on every Kawori system.
 pkgname=kawori-base
 version=0.1.0
-revision=1
+revision=2
 depends="
  base-files>=0.77
  openrc>=0.64.4
@@ -18,6 +18,7 @@ depends="
  NetworkManager wpa_supplicant bluez
  pipewire wireplumber wireplumber-elogind alsa-utils alsa-pipewire
  e2fsprogs dosfstools btrfs-progs xfsprogs f2fs-tools gptfdisk parted
+ cryptsetup
  glibc-locales ca-certificates
  dracut
  grub efibootmgr

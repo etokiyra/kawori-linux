@@ -22,10 +22,13 @@ experience, without adopting systemd.
 - D-Bus, elogind, NetworkManager, BlueZ, chrony, cronie, udev and OpenRC gettys
   start in the live environment.
 - The installer can plan and perform a GPT install with an EFI or BIOS boot
-  partition, ext4 root and a swapfile.
+  partition, ext4/XFS/Btrfs root, a swapfile, and optional LUKS2 root
+  encryption with a separate unencrypted `/boot`.
 - The installer offers desktop/WM selection, stable or LTS kernels, non-free
   and multilib repositories, audio and Bluetooth toggles, and a recommended CLI
   toolkit.
+- `rei` provides a friendlier XBPS interface and an opt-in workflow for
+  building and installing Void source packages.
 - XFCE, KDE Plasma 6, Cinnamon, MATE, LXQt, niri, Hyprland, dwm and dwl have
   installer profiles. Hyprland and dwl are experimental.
 - The live image carries a signed local Kawori package repository so the
@@ -35,7 +38,8 @@ experience, without adopting systemd.
 
 - A fully validated install and first boot on both UEFI and BIOS.
 - Real-hardware testing for Wi-Fi, Bluetooth, audio and graphics.
-- Encryption, LVM, Btrfs and manual partitioning.
+- LVM, RAID, encrypted `/boot`, TPM/keyfile unlock and full-disk encryption
+  beyond LUKS2 root.
 - A public download, release signing process and remote package repository.
 - A stable support policy. Expect breaking changes.
 
@@ -83,6 +87,25 @@ The installer is designed to offer:
 GNOME is not a planned v1 profile because its user-session assumptions are too
 systemd-shaped for this base.
 
+## Package management
+
+Kawori uses Void's XBPS package manager. A small helper, `rei`, is installed by
+default:
+
+```sh
+rei install firefox
+rei update
+rei search editor
+rei install-src <package>
+```
+
+`rei install` and `rei update` use XBPS underneath. `rei install-src` builds a
+package from a Void source template with `xbps-src`; that is community code, is
+not tested by Kawori, and may fail or take a long time to compile. `rei` warns
+before every source build.
+
+See [`docs/rei.md`](docs/rei.md) for the full workflow.
+
 ## Requirements
 
 Kawori targets **x86_64 PCs with UEFI or BIOS firmware**. Exact RAM, disk and
@@ -107,7 +130,7 @@ Kawori is in active pre-alpha development. The current priorities are:
 
 1. Validate the installer and first boot on UEFI and BIOS.
 2. Verify desktop sessions, audio, Bluetooth and shutdown/reboot.
-3. Add disk/filesystem choices, manual partitioning and optional encryption.
+3. Validate ext4/XFS/Btrfs, manual partitioning and LUKS installs.
 4. Test on real hardware.
 5. Publish a signed ISO and package repository.
 
@@ -118,6 +141,7 @@ See [`docs/roadmap.md`](docs/roadmap.md) for the detailed roadmap.
 - [`docs/architecture.md`](docs/architecture.md) — design and layers
 - [`docs/build.md`](docs/build.md) — building from source
 - [`docs/packaging.md`](docs/packaging.md) — Kawori overlay and `kawori-src`
+- [`docs/rei.md`](docs/rei.md) — the `rei` package helper and source builder
 - [`docs/services.md`](docs/services.md) — supported OpenRC services
 - [`docs/testing.md`](docs/testing.md) — VM and installed-system test plans
 - [`docs/upstream-assets.md`](docs/upstream-assets.md) — pinned upstream sources

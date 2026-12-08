@@ -18,6 +18,14 @@ format may change before the first release.
 - Full installer backend: GPT/ESP/ext4/swapfile, xbps target install, local
   repo/key copy, chroot configuration, users/passwords, OpenRC services,
   dracut and GRUB for UEFI/BIOS, plus opt-in non-free/multilib repos.
+- Installer now supports ext4, XFS and Btrfs roots, full-disk or manual
+  partition layouts, and optional LUKS2 root encryption with a separate
+  unencrypted `/boot`. Btrfs and XFS swapfiles use their filesystem-specific
+  creation paths.
+- `rei` package helper: friendly XBPS commands plus opt-in Void source-package
+  build/install via `xbps-src`, with a clear community-code warning.
+- `kawori-base` now pulls `cryptsetup` so LUKS installs can format and unlock
+  the target.
 - `kawori-src` helper for importing and building Void source templates.
 - `kawori-base` now depends on XBPS, so the live image actually has
   `xbps-install`/`xbps-query` for the installer.
@@ -55,8 +63,8 @@ format may change before the first release.
 - `xbps-src binary-bootstrap` succeeds on Artix Linux with user namespaces.
 - `openrc-0.64.4_1.x86_64` builds as a Void package and installs
   `/usr/bin/openrc-init` with a `/usr/bin/init` symlink.
-- The full stable overlay builds: 14 signed packages (OpenRC, base, services,
-  branding, session and seven desktop metas).
+- The full stable overlay builds: 15 signed packages (OpenRC, base, services,
+  branding, session, `rei` and seven desktop metas).
 - The signed local repo is queryable by XBPS with the generated dev public key.
 - Branding and OpenRC config overrides use `INSTALL` hooks instead of
   `replaces`; file ownership conflicts with `base-files`/`openrc` are gone.

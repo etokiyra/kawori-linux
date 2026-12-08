@@ -1,0 +1,17 @@
+# Template file for 'rei'
+pkgname=rei
+version=0.1.0
+revision=1
+depends="bash>=5.0 xbps>=0.56 coreutils findutils grep sed gawk tar xz curl git sudo"
+short_desc="Kawori package helper and Void source-package builder"
+maintainer="Kawori Linux <etokiyra@users.noreply.github.com>"
+license="GPL-2.0-or-later"
+homepage="https://github.com/etokiyra/kawori-linux"
+conf_files="/etc/rei/rei.conf"
+
+do_install() {
+	vbin ${FILESDIR}/rei
+	vinstall ${FILESDIR}/rei.conf 644 etc/rei
+	vinstall ${FILESDIR}/rei.1 644 usr/share/man/man1
+	vinstall ${FILESDIR}/rei.bash 644 usr/share/bash-completion/completions rei
+}

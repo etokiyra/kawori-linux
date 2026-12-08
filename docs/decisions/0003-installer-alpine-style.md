@@ -28,3 +28,13 @@ half-supports LUKS/LVM/RAID is worse than a small reliable one.
 - Laptop users who need encryption must wait for a later release; this is
   documented.
 - A TUI frontend can be added later over the same backend.
+
+## Implementation update (2026-12-08)
+
+The storage scope was extended after the first `--execute` tests:
+
+- ext4, XFS and Btrfs roots are supported;
+- full-disk and manual partition layouts are supported;
+- LUKS2 root encryption is supported with a separate unencrypted `/boot`;
+- LVM, RAID, encrypted `/boot`, TPM/keyfile unlock and multi-disk layouts remain
+  deferred.

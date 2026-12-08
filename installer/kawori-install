@@ -25,6 +25,10 @@ TIMEZONE="UTC"
 LOCALE="en_US.UTF-8"
 KEYMAP="us"
 KERNEL="stable"
+FILESYSTEM="ext4"
+LAYOUT="full"
+USE_LUKS=0
+LUKS_NAME="kawori-root"
 ENABLE_NONFREE=1
 ENABLE_MULTILIB=1
 ENABLE_AUDIO=1
@@ -32,6 +36,10 @@ ENABLE_BLUETOOTH=1
 INSTALL_RECOMMENDED=1
 ENABLE_VM_GUEST=0
 KAWORI_SWAP_SIZE="${KAWORI_SWAP_SIZE:-4G}"
+ROOT_PART_ARG=""
+ESP_PART_ARG=""
+BOOT_PART_ARG=""
+FORMAT_ESP=0
 EXECUTE=0
 ASSUME_YES=0
 HOSTNAME_SET=0
@@ -40,6 +48,10 @@ TIMEZONE_SET=0
 LOCALE_SET=0
 KEYMAP_SET=0
 KERNEL_SET=0
+FILESYSTEM_SET=0
+LAYOUT_SET=0
+LUKS_SET=0
+FORMAT_ESP_SET=0
 NONFREE_SET=0
 MULTILIB_SET=0
 AUDIO_SET=0
@@ -61,6 +73,14 @@ Usage: kawori-install [options]
   --keymap KEYMAP    default: us
   --kernel CHOICE    stable (default) or lts
   --swap-size SIZE   default: 4G
+  --fs FS            ext4 (default), xfs or btrfs
+  --layout MODE      full (default) or manual
+  --luks             encrypt the root filesystem (default: no)
+  --no-luks          do not encrypt the root filesystem
+  --root-part DEV    manual layout: existing root partition
+  --esp-part DEV     manual UEFI layout: existing EFI System Partition
+  --boot-part DEV    manual LUKS layout: existing unencrypted /boot partition
+  --format-esp       manual UEFI layout: format the selected ESP
   --nonfree          enable the Void non-free repo (default)
   --no-nonfree       disable the Void non-free repo
   --multilib         enable Void multilib repos (default)
@@ -100,6 +120,14 @@ while [ "$#" -gt 0 ]; do
 		--keymap) KEYMAP="${2:-}"; KEYMAP_SET=1; shift 2 ;;
 		--kernel) KERNEL="${2:-}"; KERNEL_SET=1; shift 2 ;;
 		--swap-size) KAWORI_SWAP_SIZE="${2:-}"; shift 2 ;;
+		--fs) FILESYSTEM="${2:-}"; FILESYSTEM_SET=1; shift 2 ;;
+		--layout) LAYOUT="${2:-}"; LAYOUT_SET=1; shift 2 ;;
+		--luks) USE_LUKS=1; LUKS_SET=1; shift ;;
+		--no-luks) USE_LUKS=0; LUKS_SET=1; shift ;;
+		--root-part) ROOT_PART_ARG="${2:-}"; shift 2 ;;
+		--esp-part) ESP_PART_ARG="${2:-}"; shift 2 ;;
+		--boot-part) BOOT_PART_ARG="${2:-}"; shift 2 ;;
+		--format-esp) FORMAT_ESP=1; FORMAT_ESP_SET=1; shift ;;
 		--nonfree) ENABLE_NONFREE=1; NONFREE_SET=1; shift ;;
 		--no-nonfree) ENABLE_NONFREE=0; NONFREE_SET=1; shift ;;
 		--multilib) ENABLE_MULTILIB=1; MULTILIB_SET=1; shift ;;
@@ -124,6 +152,7 @@ require_cmd lsblk
 require_cmd awk
 require_cmd sed
 require_cmd readlink
+require_cmd blkid
 
 if [ "$VM_GUEST_SET" -eq 0 ]; then
 	if grep -q hypervisor /proc/cpuinfo 2>/dev/null ||
@@ -163,6 +192,29 @@ if [ "$EXECUTE" -eq 1 ]; then
 	fi
 	if [ "$KEYMAP_SET" -eq 0 ] && [ "$ASSUME_YES" -eq 0 ]; then
 		KEYMAP="$(prompt_default 'Keymap' "$KEYMAP")"
+	fi
+	if [ "$ASSUME_YES" -eq 0 ] &&
+		{ [ "$LAYOUT_SET" -eq 0 ] || [ "$FILESYSTEM_SET" -eq 0 ] || [ "$LUKS_SET" -eq 0 ]; }; then
+		section "Disk layout"
+	fi
+	if [ "$LAYOUT_SET" -eq 0 ] && [ "$ASSUME_YES" -eq 0 ]; then
+		printf '  %sfull%s    use the whole selected disk\n' "$C_CYAN" "$C_RESET"
+		printf '  %smanual%s  choose existing partitions (advanced)\n' \
+			"$C_CYAN" "$C_RESET"
+		LAYOUT="$(prompt_default 'Layout (full/manual)' "$LAYOUT")"
+	fi
+	if [ "$FILESYSTEM_SET" -eq 0 ] && [ "$ASSUME_YES" -eq 0 ]; then
+		printf '  %sext4%s   mature, simple, good default\n' "$C_CYAN" "$C_RESET"
+		printf '  %sxfs%s    journaling, good for large files\n' "$C_CYAN" "$C_RESET"
+		printf '  %sbtrfs%s  checksums, snapshots, CoW\n' "$C_CYAN" "$C_RESET"
+		FILESYSTEM="$(prompt_default 'Filesystem (ext4/xfs/btrfs)' "$FILESYSTEM")"
+	fi
+	if [ "$LUKS_SET" -eq 0 ] && [ "$ASSUME_YES" -eq 0 ]; then
+		if yesno "Encrypt the root filesystem with LUKS?" 0; then
+			USE_LUKS=1
+		else
+			USE_LUKS=0
+		fi
 	fi
 	if [ "$KERNEL_SET" -eq 0 ] && [ "$ASSUME_YES" -eq 0 ]; then
 		section "Kernel"
@@ -211,6 +263,23 @@ case "$KERNEL" in
 	stable|lts) ;;
 	*) die "kernel must be 'stable' or 'lts'" ;;
 esac
+case "$LAYOUT" in
+	full|manual) ;;
+	*) die "layout must be 'full' or 'manual'" ;;
+esac
+case "$FILESYSTEM" in
+	ext4|xfs|btrfs) ;;
+	*) die "filesystem must be 'ext4', 'xfs' or 'btrfs'" ;;
+esac
+[[ "${KAWORI_SWAP_SIZE:-}" =~ ^[1-9][0-9]*[GM]$ ]] ||
+	die "swap size must be like 4G or 4096M"
+if [ "$LAYOUT" = "full" ] &&
+	{ [ -n "$ROOT_PART_ARG" ] || [ -n "$ESP_PART_ARG" ] || [ -n "$BOOT_PART_ARG" ]; }; then
+	die "--root-part/--esp-part/--boot-part require --layout manual"
+fi
+if [ "$LAYOUT" = "manual" ] && [ -n "$BOOT_PART_ARG" ] && [ "$USE_LUKS" -eq 0 ]; then
+	die "--boot-part is only used with --luks"
+fi
 if [ "$EXECUTE" -eq 1 ]; then
 	[ -n "$USERNAME" ] || die "user name must not be empty"
 fi
@@ -238,6 +307,16 @@ if [ "$EXECUTE" -eq 1 ]; then
 			*:*|*$'\n'*) die "root password must not contain ':' or newlines" ;;
 		esac
 	fi
+	if [ "$USE_LUKS" -eq 1 ]; then
+		LUKS_PASSWORD="$(prompt_secret "LUKS passphrase")"
+		local_luks2="$(prompt_secret "Repeat LUKS passphrase")"
+		[ "$LUKS_PASSWORD" = "$local_luks2" ] || die "LUKS passphrases do not match"
+		[ -n "$LUKS_PASSWORD" ] || die "LUKS passphrase must not be empty"
+		case "$LUKS_PASSWORD" in
+			*$'\n'*) die "LUKS passphrase must not contain a newline" ;;
+		esac
+		unset local_luks2
+	fi
 	unset local_pass2 local_root2
 fi
 
@@ -245,17 +324,27 @@ if [ ! -r "${PROFILEDIR}/${PROFILE}.list" ]; then
 	die "unknown profile '${PROFILE}'. Available: $(available_profiles)"
 fi
 
-if [ -z "$TARGET_DISK" ]; then
-	log "Available disks:"
-	list_disks
-	printf '\n'
-	TARGET_DISK="$(prompt 'Target disk (e.g. /dev/vda)')"
-fi
+if [ "$LAYOUT" = "manual" ]; then
+	manual_select
+else
+	if [ -z "$TARGET_DISK" ]; then
+		log "Available disks:"
+		list_disks
+		printf '\n'
+		TARGET_DISK="$(prompt 'Target disk (e.g. /dev/vda)')"
+	fi
 
-[ -n "$TARGET_DISK" ] || die "no target disk selected"
-[ -b "$TARGET_DISK" ] || die "not a block device: $TARGET_DISK"
-is_mounted "$TARGET_DISK" && die "$TARGET_DISK or one of its partitions is mounted"
-is_root_disk "$TARGET_DISK" && die "$TARGET_DISK contains the running root filesystem"
+	[ -n "$TARGET_DISK" ] || die "no target disk selected"
+	[ -b "$TARGET_DISK" ] || die "not a block device: $TARGET_DISK"
+	is_mounted "$TARGET_DISK" && die "$TARGET_DISK or one of its partitions is mounted"
+	is_root_disk "$TARGET_DISK" && die "$TARGET_DISK contains the running root filesystem"
+	GRUB_DISK="$TARGET_DISK"
+	BOOT_PART=""
+	ESP_PART=""
+	if is_uefi; then
+		FORMAT_ESP=1
+	fi
+fi
 
 print_plan
 print_packages
@@ -268,11 +357,17 @@ fi
 
 installer_preflight
 
-warn "This will destroy the contents of $TARGET_DISK."
-confirm_destroy
-
-disk_partition
+if [ "$LAYOUT" = "manual" ]; then
+	confirm_manual_destroy
+else
+	warn "This will destroy the contents of $TARGET_DISK."
+	confirm_destroy
+	disk_partition
+fi
 disk_format
+if [ "$USE_LUKS" -eq 1 ]; then
+	LUKS_PASSWORD=""
+fi
 disk_mount
 
 install_base

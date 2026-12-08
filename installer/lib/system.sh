@@ -51,12 +51,25 @@ set_target_password() {
 write_fstab() {
 	log "Writing /etc/fstab"
 	{
-		printf 'UUID=%s / ext4 defaults,noatime 0 1\n' "$ROOT_UUID"
+		printf 'UUID=%s / %s defaults,noatime 0 1\n' "$ROOT_UUID" "$FILESYSTEM"
+		if [ -n "${BOOT_PART:-}" ]; then
+			printf 'UUID=%s /boot ext4 defaults,noatime 0 2\n' "$BOOT_UUID"
+		fi
 		if [ -n "${ESP_UUID:-}" ]; then
 			printf 'UUID=%s /boot/efi vfat umask=0077 0 2\n' "$ESP_UUID"
 		fi
 		printf '/swapfile none swap defaults 0 0\n'
 	} > "$KAWORI_TARGET/etc/fstab"
+}
+
+write_crypttab() {
+	: > "$KAWORI_TARGET/etc/crypttab"
+	if [ "${USE_LUKS:-0}" -eq 1 ]; then
+		log "Writing /etc/crypttab"
+		printf '%s UUID=%s none luks\n' "$LUKS_NAME" "$LUKS_UUID" \
+			> "$KAWORI_TARGET/etc/crypttab"
+	fi
+	chmod 644 "$KAWORI_TARGET/etc/crypttab"
 }
 
 configure_system() {
@@ -92,6 +105,7 @@ configure_system() {
 	fi
 
 	write_fstab
+	write_crypttab
 
 	log "Configuring hostname, locale, timezone and keymap"
 	printf '%s\n' "$HOSTNAME" > "$KAWORI_TARGET/etc/hostname"
@@ -280,7 +294,7 @@ check_service_coverage() {
 }
 
 install_bootloader() {
-	local kver
+	local kver grub_disk existing
 	kver="$(ls "$KAWORI_TARGET/usr/lib/modules" 2>/dev/null | sort -V | tail -1)"
 	[ -n "$kver" ] || die "no kernel modules found in the target"
 	[ -f "$KAWORI_TARGET/boot/vmlinuz-$kver" ] ||
@@ -291,20 +305,42 @@ install_bootloader() {
 	fi
 
 	log "Generating initramfs for $kver"
-	target_chroot dracut --force --omit systemd "/boot/initramfs-$kver.img" "$kver" ||
+	local -a dracut_args=(--force --omit systemd)
+	if [ "${USE_LUKS:-0}" -eq 1 ]; then
+		dracut_args+=(--add crypt)
+	fi
+	target_chroot dracut "${dracut_args[@]}" \
+		"/boot/initramfs-$kver.img" "$kver" ||
 		die "dracut failed"
 
 	log "Installing GRUB"
+	grub_disk="${GRUB_DISK:-$TARGET_DISK}"
 	if [ -f "$KAWORI_TARGET/etc/default/grub" ]; then
 		sed -i 's|^GRUB_DISTRIBUTOR=.*|GRUB_DISTRIBUTOR="Kawori"|' \
 			"$KAWORI_TARGET/etc/default/grub" || true
+		if [ "${USE_LUKS:-0}" -eq 1 ]; then
+			existing="$(sed -n 's/^GRUB_CMDLINE_LINUX="\(.*\)"/\1/p' \
+				"$KAWORI_TARGET/etc/default/grub" | tail -1)"
+			case " $existing " in
+				*" rd.luks.name=$LUKS_UUID=$LUKS_NAME "*) ;;
+				*) existing="${existing:+$existing }rd.luks.name=$LUKS_UUID=$LUKS_NAME" ;;
+			esac
+			if grep -q '^GRUB_CMDLINE_LINUX=' "$KAWORI_TARGET/etc/default/grub"; then
+				sed -i "s|^GRUB_CMDLINE_LINUX=.*|GRUB_CMDLINE_LINUX=\"$existing\"|" \
+					"$KAWORI_TARGET/etc/default/grub"
+			else
+				printf 'GRUB_CMDLINE_LINUX="%s"\n' "$existing" \
+					>> "$KAWORI_TARGET/etc/default/grub"
+			fi
+		fi
 	fi
 	if is_uefi; then
 		target_chroot grub-install --target=x86_64-efi \
 			--efi-directory=/boot/efi --bootloader-id=Kawori --recheck ||
 			die "grub-install (UEFI) failed"
 	else
-		target_chroot grub-install --target=i386-pc --recheck "$TARGET_DISK" ||
+		[ -b "$grub_disk" ] || die "invalid GRUB disk: $grub_disk"
+		target_chroot grub-install --target=i386-pc --recheck "$grub_disk" ||
 			die "grub-install (BIOS) failed"
 	fi
 	target_chroot grub-mkconfig -o /boot/grub/grub.cfg ||

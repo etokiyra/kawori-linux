@@ -1,6 +1,7 @@
 # Installed for every Kawori system.
 kawori-base
 kawori-session
+rei
 sudo
 nano
 git
