@@ -74,16 +74,25 @@ because the raw Linux console only supports 16 colors.
 
 ## Wallpapers
 
-`kawori-rice` installs three Hanami wallpapers:
+`kawori-rice` installs light and dark Hanami wallpapers at three sizes:
 
 ```text
 /usr/share/backgrounds/kawori/kawori-dark-1920x1080.png
 /usr/share/backgrounds/kawori/kawori-dark-2560x1440.png
 /usr/share/backgrounds/kawori/kawori-dark-3840x2160.png
+/usr/share/backgrounds/kawori/kawori-light-1920x1080.png
+/usr/share/backgrounds/kawori/kawori-light-2560x1440.png
+/usr/share/backgrounds/kawori/kawori-light-3840x2160.png
 ```
 
-All three are the same 16:9 composition: a dark plum radial gradient, a faint
-oversized Hanami watermark, the mark, the wordmark and `kaworilinux.org`.
+The composition combines the paper-poster layout with the Hanami drift: an
+oversized mark, a thin sun ring, a flowing trail of Y-shaped petals, and the
+Kawori wordmark. The dark version is the default; the light version is selected
+with:
+
+```sh
+kawori-wallpaper light
+```
 
 ## Boot splash
 

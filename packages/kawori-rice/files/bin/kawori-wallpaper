@@ -1,0 +1,21 @@
+#!/bin/sh
+# Select the Kawori light or dark wallpaper for the next session/login.
+set -eu
+
+theme="${1:-}"
+case "$theme" in
+	dark|light) ;;
+	*) echo "usage: kawori-wallpaper dark|light" >&2; exit 2 ;;
+esac
+
+dir="${XDG_CONFIG_HOME:-$HOME/.config}/kawori"
+mkdir -p "$dir"
+printf '%s\n' "$theme" > "$dir/wallpaper"
+rm -f "$dir/rice-applied"
+
+if [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]; then
+	kawori-rice-apply >/dev/null 2>&1 || true
+fi
+
+printf 'Kawori wallpaper: %s\n' "$theme"
+printf 'Log out and back in for a window-manager session.\n'

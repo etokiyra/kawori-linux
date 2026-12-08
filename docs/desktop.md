@@ -61,6 +61,16 @@ The shared GTK/Qt defaults are:
 A marker at `~/.config/kawori/rice-applied` prevents it from overwriting the
 user's choices on every login. Remove the marker to reapply the defaults.
 
+The wallpaper defaults to dark. Choose the light version with:
+
+```sh
+kawori-wallpaper light
+kawori-wallpaper dark
+```
+
+The setting is stored in `~/.config/kawori/wallpaper` and is used by the DE
+helper and the niri/Hyprland/dwl/dwm session wrappers.
+
 ## Window managers
 
 Wayland sessions are started through a small wrapper. niri and Hyprland launch

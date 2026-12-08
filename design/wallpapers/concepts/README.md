@@ -1,8 +1,10 @@
 # Kawori wallpaper concepts
 
-These are exploratory 1920x1080 wallpapers, not packaged yet. Pick one and it
-will be produced in 1920x1080, 2560x1440 and 3840x2160 and installed by
-`kawori-rice`.
+These were the exploration set. The selected direction is the combined
+C/A/E composition, now packaged as `kawori-rice`'s light and dark wallpapers:
+`packages/kawori-rice/files/wallpapers/`.
+
+The exploratory images remain for reference.
 
 | File | Direction |
 | --- | --- |

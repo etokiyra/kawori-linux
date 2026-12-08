@@ -7,6 +7,9 @@ format may change before the first release.
 
 ### Added
 
+- Final combined Hanami wallpapers: light and dark versions at 1080p, 1440p and
+  4K, with a flowing petal trail, oversized mark, sun ring and wordmark.
+  `kawori-wallpaper light|dark` selects the variant for all DE/WM sessions.
 - The ISO now carries a local signed Kawori repo for offline installs, while
   the target also gets `https://kaworilinux.org/repo` for online installs and
   updates. `scripts/publish-repo.sh` publishes the signed repo to the website.

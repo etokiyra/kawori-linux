@@ -3,7 +3,7 @@
 # wofi, dunst, mako and first-login setup for the DEs and WMs.
 pkgname=kawori-rice
 version=0.1.0
-revision=5
+revision=6
 depends="kawori-branding>=0.1.0 arc-theme papirus-icon-theme adwaita-icon-theme
  hicolor-icon-theme noto-fonts-ttf dejavu-fonts-ttf"
 short_desc="Kawori desktop defaults, wallpapers and WM configs"
@@ -13,11 +13,13 @@ homepage="https://kaworilinux.org"
 
 do_install() {
 	vmkdir usr/share/backgrounds/kawori
-	for f in kawori-dark-1920x1080 kawori-dark-2560x1440 kawori-dark-3840x2160; do
+	for f in kawori-dark-1920x1080 kawori-dark-2560x1440 kawori-dark-3840x2160 \
+		kawori-light-1920x1080 kawori-light-2560x1440 kawori-light-3840x2160; do
 		vinstall "${FILESDIR}/wallpapers/${f}.png" 644 usr/share/backgrounds/kawori
 	done
 
-	for f in kawori-rice-apply kawori-dwm kawori-dwl kawori-hyprland kawori-niri; do
+	for f in kawori-rice-apply kawori-dwm kawori-dwl kawori-hyprland kawori-niri \
+		kawori-swaybg kawori-wallpaper; do
 		vbin "${FILESDIR}/bin/${f}"
 	done
 

@@ -2,7 +2,6 @@
 # Start the Kawori dwl session with Waybar and mako.
 set -eu
 
-wall=/usr/share/backgrounds/kawori/kawori-dark-1920x1080.png
 runtime="${XDG_RUNTIME_DIR:-/tmp}"
 
 start() {
@@ -14,7 +13,7 @@ start() {
 
 (
 	sleep 1
-	start swaybg swaybg -i "$wall" -m fill
+	start swaybg kawori-swaybg
 
 	cfg="$HOME/.config/waybar/config-dwl"
 	[ -f "$cfg" ] || cfg=/etc/skel/.config/waybar/config-dwl
