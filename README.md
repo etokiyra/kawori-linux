@@ -139,7 +139,6 @@ See [`docs/roadmap.md`](docs/roadmap.md) for the detailed roadmap.
 ## Documentation
 
 - [`docs/architecture.md`](docs/architecture.md) — design and layers
-- [`docs/branding.md`](docs/branding.md) — logo, palette and usage
 - [`docs/build.md`](docs/build.md) — building from source
 - [`docs/packaging.md`](docs/packaging.md) — Kawori overlay and `kawori-src`
 - [`docs/rei.md`](docs/rei.md) — the `rei` package helper and source builder
