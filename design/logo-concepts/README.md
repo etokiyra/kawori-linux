@@ -1,19 +1,23 @@
 # Kawori logo exploration
 
-One direction: **Kawori Gate**.
+Direction: **Kawori Gate**.
 
-The mark is a sharp, slightly abstract torii gate with an octagonal rising sun
-behind it. Straight beams, chamfered ends and a flat octagonal sun keep it
-angular without becoming busy. The opening is the entry point into the system.
+I concentrated on the three references:
 
-It borrows the directness of the reference logos: one strong silhouette, a
-small color count, and no dependence on a letter.
+- **NixOS** — one bold modular silhouette with strong negative space.
+- **Chimera Linux** — high-contrast color blocking and a single assertive form.
+- **Omarchy** — rectilinear, terminal-native geometry.
+
+The result is a sharp, slightly abstract gate with an octagonal rising sun. It
+keeps the directness of those marks without using a letter, a snowflake, or a
+round badge. The opening is the entry point into the system; the octagonal sun
+is the only warm color.
 
 Files:
 
-- `kawori-gate.svg` — primary mark
-- `kawori-gate-dark.svg` — mark for dark backgrounds
-- `kawori-gate-mono.svg` — single-color mark
+- `kawori-gate.svg` — primary
+- `kawori-gate-dark.svg` — dark background
+- `kawori-gate-mono.svg` — single color
 - `contact-sheet.png` — presentation sheet
 
-Not packaged yet. The previous K-in-a-circle implementation is reverted.
+Not packaged yet.
