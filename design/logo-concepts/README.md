@@ -1,29 +1,22 @@
-# Kawori logo exploration
+# Kawori logo color studies
 
-Direction: **Kawori Fork**.
+The geometry is the refined three-Y fork with a central octagonal negative
+space and the warm accent on the top arm.
 
-The geometry is settled: three interlocking Y arms, central octagonal negative
-space, warm accent on the top arm.
+All eight options below are fully chromatic: no white or black in the mark
+itself. The sheet background is only a neutral paper tone.
 
-## Recommended: Hybrid
+| File | Top | Right | Bottom-left | Mood |
+| --- | --- | --- | --- | --- |
+| `01-chimera.svg` | Chimera red `#d64f5d` | Chimera purple `#ab76e4` | Chimera magenta `#d45c92` | closest to Chimera |
+| `02-ultraviolet.svg` | red `#d64f5d` | violet `#7b5ac4` | indigo `#4b4f8f` | deep, technical |
+| `03-signal.svg` | red `#d64f5d` | blue `#4f6fae` | purple `#ab76e4` | red/blue with Chimera purple |
+| `04-bloom.svg` | coral `#e36b5d` | magenta `#d45c92` | purple `#ab76e4` | soft and floral |
+| `05-tide.svg` | coral `#e36b5d` | teal `#3f8f8a` | blue `#4f6fae` | fresh, cool |
+| `06-kin.svg` | red `#d64f5d` | gold `#d6a84f` | violet `#7b5ac4` | warm/cool contrast |
+| `07-hanami.svg` | magenta `#d45c92` | purple `#ab76e4` | red `#d64f5d` | pink/red field |
+| `08-neon.svg` | pink `#f786f3` | purple `#ab76e4` | blue `#4f6fae` | bright, high-energy |
 
-- top: Chimera red `#d64f5d`
-- right: Chimera purple `#ab76e4`
-- bottom-left: Kawori ink `#15171c` / paper `#f4f0e8` on dark
+`color-sheet.png` contains all eight.
 
-Files: `kawori-fork-hybrid.svg`, `kawori-fork-hybrid-dark.svg`
-
-This keeps the color energy of Chimera without becoming a Chimera clone, and
-keeps the Kawori ink/paper base.
-
-## Alternatives
-
-- Chimera full palette: `kawori-fork-chimera.svg`,
-  `kawori-fork-chimera-dark.svg`
-- Red / blue / black-white: `kawori-fork-rb.svg`,
-  `kawori-fork-rb-dark.svg`
-- Mono: `kawori-fork-mono.svg`
-
-`contact-sheet.png` compares the main options.
-
-Still design-only; nothing is packaged.
+Not packaged yet.

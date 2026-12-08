@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-labelledby="title">
-  <title id="title">Kawori Fork Red Blue White</title>
+  <title id="title">Kawori Fork - Kin</title>
   <defs>
     <mask id="core">
       <rect width="256" height="256" fill="#fff"/>
@@ -11,8 +11,8 @@
   </defs>
   <g mask="url(#core)">
   <!-- order: bottom-left, right, top -->
-  <use href="#piece" fill="#f4f0e8" transform="rotate(240 128 128)"/>
-  <use href="#piece" fill="#7d9be0" transform="rotate(120 128 128)"/>
-  <use href="#piece" fill="#ff6b5f"/>
+  <use href="#piece" fill="#7b5ac4" transform="rotate(240 128 128)"/>
+  <use href="#piece" fill="#d6a84f" transform="rotate(120 128 128)"/>
+  <use href="#piece" fill="#d64f5d"/>
 </g>
 </svg>
