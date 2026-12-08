@@ -57,10 +57,32 @@ The primary mark is also installed as:
 
 ## Terminal art
 
-`design/ascii/` contains the mark rendered with Unicode half blocks at three
-sizes, in 24-bit ANSI and in the terminal's default color. `motd-preview.png`
-shows the small 22x10 mark beside the login text.
+The mark is rendered with Unicode half blocks at three sizes. The plain
+versions are installed by `kawori-branding`:
 
-The branding package does not install the ASCII art yet.
+```text
+/usr/share/kawori/logo.txt          small, compatibility name
+/usr/share/kawori/logo-small.txt    22 x 10
+/usr/share/kawori/logo-medium.txt   32 x 14
+/usr/share/kawori/logo-large.txt    34 x 16
+```
+
+`/etc/issue` and `/etc/motd` use the small mark, so the pre-login console and
+the login message both show the logo. The 24-bit ANSI variants stay in
+`design/ascii/` for terminal emulators and the website; they are not installed
+because the raw Linux console only supports 16 colors.
+
+## Boot splash
+
+`packages/kawori-branding/files/boot/splash.png` is the 1024x768 black boot
+background with the dark Hanami mark and wordmark on the right. It is installed
+as `/usr/share/kawori/boot/splash.png` and copied by the installer to
+`/boot/grub/kawori-splash.png`, where `/etc/default/grub` points
+`GRUB_BACKGROUND` at it. `iso/assets/splash.png` is the same image for the live
+media; `iso/build-iso.sh` prefers the packaged copy.
+
+GRUB and Syslinux use the image through void-mklive's `background_image` /
+`MENU BACKGROUND` directives; menu text stays on the left and uses magenta/red
+accents.
 
 The branding package is CC0-1.0.

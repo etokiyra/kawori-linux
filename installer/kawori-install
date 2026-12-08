@@ -12,6 +12,8 @@ KAWORI_TARGET="${KAWORI_TARGET:-/mnt}"
 . "${LIBDIR}/common.sh"
 # shellcheck source=lib/disk.sh
 . "${LIBDIR}/disk.sh"
+# shellcheck source=lib/network.sh
+. "${LIBDIR}/network.sh"
 # shellcheck source=lib/packages.sh
 . "${LIBDIR}/packages.sh"
 # shellcheck source=lib/system.sh
@@ -99,8 +101,10 @@ Usage: kawori-install [options]
   --plan             alias for --dry-run
   --help             show this help
 
-The installer keeps the Kawori repo and its public key on the target so
-xbps-install can update/install Kawori packages after first boot.
+The installer checks for internet access before asking about the target and
+offers a Wi-Fi helper if the live image has no connection.  The Kawori repo
+and its public key are kept on the target so xbps-install can update/install
+Kawori packages after first boot.
 EOF
 }
 
@@ -168,6 +172,11 @@ if [ "$EXECUTE" -eq 1 ] && [ "$(id -u)" -ne 0 ]; then
 fi
 
 banner
+
+if [ "$EXECUTE" -eq 1 ]; then
+	network_setup ||
+		die "internet access is required to install packages; connect a network and retry"
+fi
 
 if [ ! -r "${PROFILEDIR}/${PROFILE}.list" ]; then
 	die "unknown profile '${PROFILE}'. Available: $(available_profiles)"

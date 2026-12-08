@@ -36,7 +36,8 @@ KAWORI_SERIAL=1 ./scripts/vm/run-vm.sh --serial
 
 Check, in order:
 
-1. GRUB/Syslinux menu appears.
+1. GRUB/Syslinux menu appears on the Hanami black splash with magenta/red
+   menu accents (no Void art, no plain black-only screen).
 2. Kernel and initramfs load; dracut reaches `switch_root`.
 3. OpenRC starts `sysinit` and `boot` without failed services.
 4. `udev` populated `/dev`; `/dev/kvm` is not required in the guest.
@@ -44,12 +45,20 @@ Check, in order:
 6. `NetworkManager` starts; `nmcli general status` works.
 7. `bluetoothd` starts (may report no adapter in a VM).
 8. An `agetty` getty appears on tty1 and on `ttyS0` when serial is enabled.
-9. `rc-status` shows no `crashed` services (some may be `stopped` by design).
-10. `poweroff`/`reboot` via `openrc-shutdown` works.
+   The pre-login screen shows the block logo and "Welcome to Kawori Linux".
+9. Log in as `root` with password `kawori`. The motd shows the Hanami block
+   logo, and the profile asks "Start the installer now? [Y/n]".
+10. `rc-status` shows no `crashed` services (some may be `stopped` by design).
+11. `poweroff`/`reboot` via `openrc-shutdown` works.
 
 ### Commands inside the live system
 
 ```sh
+cat /etc/issue
+cat /etc/motd
+test -f /etc/kawori-live && echo "live marker present"
+getent passwd root
+getent passwd kawori || echo "no default live user"
 rc-status
 rc-service --list
 rc-service dbus status
@@ -65,6 +74,33 @@ ls -l /sbin/init /usr/bin/openrc-init
 test ! -d /etc/runit && echo "no runit"
 test ! -d /etc/sv && echo "no /etc/sv"
 ```
+
+## Installer network check
+
+The installer must handle an offline live image before it touches a disk.
+
+1. In the live system, simulate no connectivity:
+
+   ```sh
+   nmcli networking off
+   ```
+
+2. Start an interactive install and verify that it prints "No internet
+   connection detected", offers Wi-Fi / nmtui / retry / abort, and does not
+   reach the disk menu until a connection works:
+
+   ```sh
+   kawori-install
+   ```
+
+3. Bring networking back:
+
+   ```sh
+   nmcli networking on
+   ```
+
+4. Run `kawori-install` again and confirm it reports "Network is online" before
+   the desktop menu.
 
 ## Host/guest copy-paste and file sharing
 
@@ -138,8 +174,10 @@ Expected:
 - GPT with a 512 MiB ESP, optional unencrypted `/boot` for LUKS, and the chosen
   root filesystem;
 - `/var/db/kawori/repo` and `/etc/xbps.d/10-kawori.conf` on the target;
-- the internal disk boots to a graphical login with
+- the internal disk boots to the Hanami splash and then a graphical login with
   `./scripts/vm/run-vm.sh --disk-only --serial`;
+- `/etc/default/grub` has `GRUB_BACKGROUND="/boot/grub/kawori-splash.png"` and
+  `/boot/grub/kawori-splash.png` exists;
 - `rc-status` shows D-Bus, elogind, NetworkManager, Bluetooth and the display
   manager;
 - the user is in `wheel` and `sudo -l` works.

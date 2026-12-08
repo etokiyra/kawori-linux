@@ -38,4 +38,7 @@ by the central octagon, then composited in back-to-front order. The generator
 lives outside this repository because it needs `rsvg-convert` and ImageMagick.
 If the mark changes, regenerate rather than hand-editing the blocks.
 
-Not wired into the branding package yet.
+The plain small/medium/large versions are installed by `kawori-branding` as
+`/usr/share/kawori/logo-small.txt`, `logo-medium.txt` and `logo-large.txt`;
+`/etc/issue` and `/etc/motd` use the small mark. The ANSI files remain design
+assets for terminal emulators and the website.

@@ -7,7 +7,7 @@ Kawori overlays these patched copies onto a disposable mklive tree in
 
 | File | Change |
 | --- | --- |
-| `adduser.sh` | Hostname `kawori-live`; autologin is written to `/etc/conf.d/agetty.tty1`; no `/etc/sv`. |
+| `adduser.sh` | Hostname `kawori-live`; root password `kawori`; no live user by default. `live.user` or accessibility autologin creates a locked helper account and writes `/etc/conf.d/agetty.tty1`; no `/etc/sv`. |
 | `getty-serial.sh` | Creates OpenRC `agetty.ttyS0`/`hvc0`/`hvsi0` service and runlevel symlink. |
 | `accessibility.sh` | Enables `espeakup`/`brltty` OpenRC services if present. |
 | `nomodeset.sh` | Removes display-manager services from the default runlevel instead of writing runit `down` files. |

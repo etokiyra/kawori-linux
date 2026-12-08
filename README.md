@@ -9,6 +9,8 @@ preconfigured desktop and window-manager profiles.
 > services are working. The installer is still being validated end to end.
 > **There is no public ISO yet** — Kawori is not ready for daily use.
 
+Website: <https://kaworilinux.org>
+
 ## Why Kawori?
 
 Void is an excellent minimal base, but it is deliberately runit-only. Kawori
@@ -18,15 +20,18 @@ experience, without adopting systemd.
 
 ## What works today
 
-- A Kawori live ISO boots with `openrc-init` as PID 1.
+- A Kawori live ISO boots with `openrc-init` as PID 1, shows the Hanami mark
+  in the boot menu and console, and logs in as `root` with password `kawori`.
+  No live `kawori` user or autologin is created.
 - D-Bus, elogind, NetworkManager, BlueZ, chrony, cronie, udev and OpenRC gettys
   start in the live environment.
 - The installer can plan and perform a GPT install with an EFI or BIOS boot
   partition, ext4/XFS/Btrfs root, a swapfile, and optional LUKS2 root
   encryption with a separate unencrypted `/boot`.
-- The installer offers desktop/WM selection, stable or LTS kernels, non-free
-  and multilib repositories, audio and Bluetooth toggles, and a recommended CLI
-  toolkit.
+- The installer checks internet access first and offers a Wi-Fi helper when
+  the live image is offline. It then offers desktop/WM selection, stable or LTS
+  kernels, non-free and multilib repositories, audio and Bluetooth toggles, and
+  a recommended CLI toolkit.
 - `rei` provides a friendlier XBPS interface and an opt-in workflow for
   building and installing Void source packages.
 - XFCE, KDE Plasma 6, Cinnamon, MATE, LXQt, niri, Hyprland, dwm and dwl have

@@ -1,10 +1,15 @@
-[1;36m _  __       _     __        __    ___     ____     ___      [0m
-[1;36m| |/ /      / \    \ \      / /   / _ \   |  _ \   |_ _|     [0m
-[1;36m| ' /      / _ \    \ \ /\ / /   | | | |  | |_) |   | |      [0m
-[1;36m| . \     / ___ \    \ V  V /    | |_| |  |  _ <    | |      [0m
-[1;36m|_|\_\   /_/   \_\     \_/\_/      \___/   |_| \_\  |___|     [0m
+    ▄██▄      ▄██▄
+     ▀███    ███▀
+       ██▄  ▄██
+       ███▀▀███
+█▄▄▄▄▄██▀    ▀██▄▄▄▄▄█
+▀▀███▀▀█▄    ▄█▀▀███▀▀
+       ▀██▄▄██▀
+     ▄███▀▀▀▀███▄
+     ███      ███
+     ██▀      ▀██
 
-[1;36mKawori Linux[0m
+[1;35mWelcome to Kawori Linux[0m
 [1mA GNU/Linux distribution built on Void Linux.[0m
 Lean. Fast. Unapologetically yours.
 
@@ -12,6 +17,6 @@ Lean. Fast. Unapologetically yours.
 
   rc-status                 service status
   nmcli                     network status
-  xbps-install -S           update package index
+  rei search                find packages
 
-[36mhttps://github.com/etokiyra/kawori-linux[0m
+[36mhttps://kaworilinux.org[0m

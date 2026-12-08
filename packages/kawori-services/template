@@ -9,7 +9,7 @@ depends="openrc>=0.64.4"
 short_desc="Kawori OpenRC service scripts (core, desktop and common optional)"
 maintainer="Kawori Linux <etokiyra@users.noreply.github.com>"
 license="GPL-2.0-or-later"
-homepage="https://github.com/etokiyra/kawori-linux"
+homepage="https://kaworilinux.org"
 conf_files="/etc/conf.d/*"
 
 do_install() {

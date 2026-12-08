@@ -31,13 +31,16 @@ mkdir -p "$WORK" "$ROOT/out"
 cp -a "$MKLIVE_SRC" "$WORK/mklive"
 # Do not let mklive overwrite Kawori's /etc/issue and /etc/motd from its data/.
 rm -f "$WORK/mklive/data/issue" "$WORK/mklive/data/motd"
-if [ -f "$ROOT/iso/assets/splash.png" ]; then
-	cp -f "$ROOT/iso/assets/splash.png" "$WORK/mklive/data/splash.png"
+SPLASH="$ROOT/packages/kawori-branding/files/boot/splash.png"
+[ -f "$SPLASH" ] || SPLASH="$ROOT/iso/assets/splash.png"
+if [ -f "$SPLASH" ]; then
+	cp -f "$SPLASH" "$WORK/mklive/data/splash.png"
 fi
-# Keep the boot menus plain: no Void art, no Kawori logo yet.  A black
-# splash.png remains as a harmless fallback, but the menus are terminal-style.
-sed -i '/^[[:space:]]*MENU BACKGROUND/d' "$WORK/mklive/isolinux/isolinux.cfg.in"
-sed -i '/^[[:space:]]*background_image/d; /^[[:space:]]*insmod png/d' \
+# Boot menus use the Hanami splash on black, with the same magenta/red accents
+# as the mark.  The menu text stays on the left; the logo lockup sits on the
+# right so it does not collide with the entries.
+sed -i 's/#FF5255FF/#FFd45c92/g' "$WORK/mklive/isolinux/isolinux.cfg.in"
+sed -i '/^set pager=/a set color_normal=white/black\nset color_highlight=black/magenta' \
 	"$WORK/mklive/grub/grub_void.cfg.pre"
 # openrc-init treats unknown kernel argv as a runlevel, so mklive's rd.*
 # arguments produce "rd.luks=0 is an invalid runlevel".  They are dracut

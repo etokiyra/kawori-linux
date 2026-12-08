@@ -32,16 +32,13 @@ section() {
 }
 
 banner() {
-	printf '\n%s' "$C_CYAN"
-	cat <<'EOF'
- _  __       _     __        __    ___     ____     ___
-| |/ /      / \    \ \      / /   / _ \   |  _ \   |_ _|
-| ' /      / _ \    \ \ /\ / /   | | | |  | |_) |   | |
-| . \     / ___ \    \ V  V /    | |_| |  |  _ <    | |
-|_|\_\   /_/   \_\     \_/\_/      \___/   |_| \_\  |___|
-EOF
-	printf '%s\n' "$C_RESET"
-	printf '  %sKawori Linux installer%s\n' "$C_BOLD" "$C_RESET"
+	printf '\n'
+	if [ -r /usr/share/kawori/logo-small.txt ]; then
+		cat /usr/share/kawori/logo-small.txt
+	else
+		printf '  Kawori Linux\n'
+	fi
+	printf '\n  %sKawori Linux installer%s\n' "$C_BOLD" "$C_RESET"
 	printf '  %sGNU/Linux · Void-based · OpenRC%s\n\n' "$C_DIM" "$C_RESET"
 }
 

@@ -4,12 +4,12 @@
 # overrides: XBPS treats replaces as whole-package replacement.
 pkgname=kawori-branding
 version=0.1.0
-revision=2
+revision=3
 depends="base-files>=0.77 coreutils>=0"
 short_desc="Kawori Linux branding and os-release"
 maintainer="Kawori Linux <etokiyra@users.noreply.github.com>"
 license="CC0-1.0"
-homepage="https://github.com/etokiyra/kawori-linux"
+homepage="https://kaworilinux.org"
 
 do_install() {
 	vmkdir usr/share/kawori
@@ -17,10 +17,15 @@ do_install() {
 	vinstall ${FILESDIR}/issue 644 usr/share/kawori
 	vinstall ${FILESDIR}/motd 644 usr/share/kawori
 	vinstall ${FILESDIR}/logo.txt 644 usr/share/kawori
+	vinstall ${FILESDIR}/logo-small.txt 644 usr/share/kawori
+	vinstall ${FILESDIR}/logo-medium.txt 644 usr/share/kawori
+	vinstall ${FILESDIR}/logo-large.txt 644 usr/share/kawori
 	vmkdir usr/share/kawori/logo
 	for f in kawori-logo kawori-logo-dark kawori-logo-mono kawori-wordmark kawori-wordmark-dark kawori-lockup kawori-lockup-dark; do
 		vinstall ${FILESDIR}/logo/${f}.svg 644 usr/share/kawori/logo
 	done
 	vinstall ${FILESDIR}/logo/kawori-logo.svg 644 usr/share/icons/hicolor/scalable/apps kawori.svg
+	vmkdir usr/share/kawori/boot
+	vinstall ${FILESDIR}/boot/splash.png 644 usr/share/kawori/boot
 	vinstall ${FILESDIR}/kawori-release 644 etc
 }

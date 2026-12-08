@@ -44,6 +44,12 @@ apply_file usr/share/kawori/config/conf.d/keymaps etc/conf.d/keymaps 644
 apply_file usr/share/kawori/config/conf.d/hostname etc/conf.d/hostname 644
 apply_file usr/share/kawori/config/conf.d/hwclock etc/conf.d/hwclock 644
 
+log "adding the live login notice"
+cat >> "$ROOTFS/etc/issue" <<'EOF'
+
+Live environment: log in as root (password: kawori).
+EOF
+
 ensure_group() {
 	local group="$1" gid="${2:-}"
 	"${CHROOT_ENV[@]}" chroot "$ROOTFS" getent group "$group" >/dev/null 2>&1 && return 0

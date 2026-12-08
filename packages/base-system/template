@@ -10,7 +10,7 @@ depends="kawori-base>=0.1.0"
 short_desc="Kawori base system meta package (OpenRC, no runit)"
 maintainer="Kawori Linux <etokiyra@users.noreply.github.com>"
 license="Public Domain"
-homepage="https://github.com/etokiyra/kawori-linux"
+homepage="https://kaworilinux.org"
 
 # Keep the old name from being pulled in by anything that depends on it.
 conflicts="runit-void runit"

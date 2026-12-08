@@ -127,16 +127,23 @@ sudo ./iso/build-iso.sh
 Root is required for loop devices, mounts and mksquashfs. The script:
 
 1. copies `vendor/void-mklive` to a disposable `build/mklive`;
-2. overlays `iso/dracut/vmklive/` (OpenRC autologin/serial patches);
-3. creates a temporary include tree with `installer/`, `iso/includes/` and the
-   signed `build/repo` at `/var/db/kawori/repo`;
-4. runs `mklive.sh` with:
+2. installs the Hanami boot splash from `iso/assets/splash.png` and keeps the
+   GRUB/Syslinux background enabled with magenta/red menu accents;
+3. overlays `iso/dracut/vmklive/` (OpenRC, root live login and serial patches);
+4. creates a temporary include tree with `installer/`, the live login profile
+   (`iso/includes/etc/profile.d/99-kawori-live.sh`) and the signed
+   `build/repo` at `/var/db/kawori/repo`;
+5. runs `mklive.sh` with:
    - `-b kawori-base`
    - `-r $PWD/build/repo`
    - `DEFAULT_SERVICE_LIST=" "` (disables runit service enabling; mklive's
      `:=` default means an empty string would not work)
    - `-x iso/postsetup.sh` (enables OpenRC services in the live rootfs)
-5. writes `out/kawori-x86_64-<date>.iso`.
+6. writes `out/kawori-x86_64-<date>.iso`.
+
+The live image finishes at a getty login prompt. Log in as `root` with password
+`kawori`; the profile then offers to launch `kawori-install`. There is no
+default `kawori` live user, and no autologin on the normal boot entry.
 
 Useful environment variables:
 
@@ -163,7 +170,7 @@ Useful options:
 ```
 
 The first boot should be tested with the serial console enabled; OpenRC output
-is much easier to diagnose there.
+is much easier to diagnose there. The live login is `root` / `kawori`.
 
 ## Debugging checklist
 

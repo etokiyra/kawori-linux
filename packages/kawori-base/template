@@ -28,7 +28,7 @@ depends="
 short_desc="Kawori base system (OpenRC, NetworkManager, PipeWire, BlueZ)"
 maintainer="Kawori Linux <etokiyra@users.noreply.github.com>"
 license="Public Domain"
-homepage="https://github.com/etokiyra/kawori-linux"
+homepage="https://kaworilinux.org"
 
 # runit must never be installed alongside OpenRC.  dhcpcd/wpa_supplicant are
 # intentionally not pulled: NetworkManager uses its internal DHCP and its

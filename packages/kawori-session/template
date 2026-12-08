@@ -7,7 +7,7 @@ depends="dbus pipewire wireplumber procps-ng"
 short_desc="Kawori graphical session wrapper (D-Bus, PipeWire, WirePlumber)"
 maintainer="Kawori Linux <etokiyra@users.noreply.github.com>"
 license="GPL-2.0-or-later"
-homepage="https://github.com/etokiyra/kawori-linux"
+homepage="https://kaworilinux.org"
 
 do_install() {
 	vbin ${FILESDIR}/kawori-session

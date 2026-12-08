@@ -37,10 +37,12 @@ sudo kawori-install --layout manual \
   --root-part /dev/vda3 --esp-part /dev/vda1
 ```
 
-In the live ISO:
+In the live ISO, the image boots to a root login prompt (password `kawori`).
+After login, the live profile offers to start `kawori-install`; you can also
+run it yourself:
 
 ```sh
-sudo kawori-install
+kawori-install
 ```
 
 ## Options
@@ -77,10 +79,22 @@ Manual layout is an advanced path. It formats the selected root and `/boot`
 partitions; the ESP is kept unless `--format-esp` is given. With `--yes`,
 manual layout also needs the partition arguments explicitly.
 
+## Network
+
+Before asking for installer options, `kawori-install` checks that
+`repo-default.voidlinux.org:443` is reachable. If it is not, it offers:
+
+- a Wi-Fi picker backed by NetworkManager (`nmcli`);
+- `nmtui` for advanced wired/Wi-Fi/VPN setup;
+- a retry option with diagnostics (no route, DNS failure, or blocked TCP).
+
+The install cannot proceed without network access because Void packages come
+from the online mirrors. The local Kawori repo alone is not enough.
+
 ## What it does
 
-1. Validates the target disk/partitions, firmware mode (UEFI/BIOS), local Kawori
-   repo and network.
+1. Checks internet access and offers Wi-Fi setup if needed, then validates the
+   target disk/partitions, firmware mode (UEFI/BIOS) and local Kawori repo.
 2. Creates either:
    - a full GPT layout: ESP (UEFI) or BIOS boot partition, optional unencrypted
      `/boot` when LUKS is enabled, and the root partition; or
@@ -104,8 +118,8 @@ manual layout also needs the partition arguments explicitly.
    - LightDM/SDDM/greetd and seatd for the chosen profile
    - dwm/Wayland sessions through `kawori-session`
 8. Re-applies Kawori branding/OpenRC defaults through the package hooks.
-9. Generates the initramfs (with the `crypt` module for LUKS) and installs GRUB
-   for UEFI or BIOS.
+9. Generates the initramfs (with the `crypt` module for LUKS), installs the
+   Hanami GRUB background, and installs GRUB for UEFI or BIOS.
 10. Unmounts everything, closes the LUKS mapping, and reports completion.
 
 The recommended list lives in `profiles/recommended.list`; it contains the

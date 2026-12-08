@@ -35,7 +35,9 @@ format may change before the first release.
 - Installer now offers a desktop/WM menu, stable or LTS kernel, audio and
   Bluetooth toggles, multilib by default, and a recommended CLI toolkit.
 - Kawori ASCII installer banner, colored installer UI, and a rewritten live motd.
-- The boot splash is now a plain black image; no Void or Kawori logo is shown.
+- The live ISO boots on the Hanami splash: a black background with the
+  magenta/purple/red mark and wordmark, plus matching GRUB/Syslinux accents.
+  Installed systems get the same splash as their GRUB background.
 - Fix profile-menu output capture, accept lowercase timezone abbreviations, and
   add `poweroff`/`reboot`/`halt` wrappers plus ncurses/terminfo and a dracut
   install item so initramfs shutdown tools are present.
@@ -43,8 +45,8 @@ format may change before the first release.
   `chpasswd` only writes `/etc/shadow` when given a crypt method. Use
   `chpasswd -c SHA512`, verify the resulting `$6$` hash, and fail loudly if it
   was not stored.
-- Remove the GRUB/Syslinux background directives so the live boot menu stays a
-  plain terminal-style menu.
+- Keep the GRUB/Syslinux background directives enabled so the Hanami splash
+  is visible behind the boot menu.
 - `/usr/bin/init` is a wrapper that ignores dracut/kernel argv (except OpenRC's
   `reexec` handshake), fixing "loglevel=4 is an invalid runlevel".
 - Patched void-mklive dracut hooks for OpenRC autologin/serial/accessibility.
@@ -65,6 +67,15 @@ format may change before the first release.
 - Final Kawori logo: **Hanami**, a three-arm interlocking fork with a central
   octagonal negative space, in magenta/purple/red. Includes light, dark, mono,
   wordmark and lockup assets.
+- Hanami terminal art in `/etc/issue`, `/etc/motd` and `/usr/share/kawori/`
+  (`logo.txt`, `logo-small.txt`, `logo-medium.txt`, `logo-large.txt`).
+- The live image now logs in as `root` with password `kawori`; the normal boot
+  entry has no autologin and no default `kawori` live user. After login, a live
+  profile offers to start `kawori-install`.
+- The installer checks internet access before asking for disk options and
+  offers a NetworkManager Wi-Fi picker, `nmtui`, retry diagnostics and abort.
+- Branding URLs now point at `https://kaworilinux.org`. Void's binary mirrors
+  still provide the packages, so the installer network check remains required.
 
 ### Verified
 

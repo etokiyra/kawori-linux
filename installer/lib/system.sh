@@ -335,6 +335,24 @@ install_bootloader() {
 			fi
 		fi
 	fi
+	if [ -f "$KAWORI_TARGET/usr/share/kawori/boot/splash.png" ] &&
+		[ -f "$KAWORI_TARGET/etc/default/grub" ]; then
+		log "Installing the Kawori GRUB background"
+		mkdir -p "$KAWORI_TARGET/boot/grub"
+		cp -f "$KAWORI_TARGET/usr/share/kawori/boot/splash.png" \
+			"$KAWORI_TARGET/boot/grub/kawori-splash.png"
+		set_grub_var() {
+			local key="$1" value="$2" file="$KAWORI_TARGET/etc/default/grub"
+			if grep -q "^${key}=" "$file"; then
+				sed -i "s|^${key}=.*|${key}=\"${value}\"|" "$file"
+			else
+				printf '%s="%s"\n' "$key" "$value" >> "$file"
+			fi
+		}
+		set_grub_var GRUB_BACKGROUND /boot/grub/kawori-splash.png
+		set_grub_var GRUB_COLOR_NORMAL white/black
+		set_grub_var GRUB_COLOR_HIGHLIGHT black/magenta
+	fi
 	if is_uefi; then
 		target_chroot grub-install --target=x86_64-efi \
 			--efi-directory=/boot/efi --bootloader-id=Kawori --recheck ||
