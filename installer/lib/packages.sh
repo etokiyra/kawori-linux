@@ -1,3 +1,4 @@
+# shellcheck shell=bash
 # Package selection/install backend for kawori-install.
 if [ -n "${KAWORI_PACKAGES_SH:-}" ]; then
 	return 0

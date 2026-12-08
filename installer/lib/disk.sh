@@ -1,3 +1,4 @@
+# shellcheck shell=bash
 # Disk backend for kawori-install.
 if [ -n "${KAWORI_DISK_SH:-}" ]; then
 	return 0

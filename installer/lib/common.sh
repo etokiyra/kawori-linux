@@ -1,3 +1,4 @@
+# shellcheck shell=bash
 # Shared helpers for kawori-install.  Sourced, not executed.
 if [ -n "${KAWORI_COMMON_SH:-}" ]; then
 	return 0
