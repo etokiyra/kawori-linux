@@ -142,7 +142,8 @@ from the online mirrors. The local Kawori repo alone is not enough.
    - D-Bus, elogind, NetworkManager, cron/chrony/ACPI, gettys
    - Bluetooth and user audio according to the chosen toggles
    - `spice-vdagentd` when the installer detects a VM
-   - LightDM/SDDM/greetd and seatd for the chosen profile
+   - LightDM/SDDM/greetd and seatd for the chosen profile; greetd uses VT2 and
+     `agetty.tty2` is disabled for niri/Hyprland/dwl
    - dwm/Wayland sessions through `kawori-session`
 8. Re-applies Kawori branding/OpenRC defaults through the package hooks.
 9. Generates the initramfs (with the `crypt` module for LUKS), installs the

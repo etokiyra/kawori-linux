@@ -22,15 +22,19 @@ These are part of the supported base system.
 | `chronyd` | `chrony` | default | NTP. |
 | `cronie` | `cronie` | default | Cron. |
 | `acpid` | `acpid` | default | ACPI events. |
-| `agetty.tty1` … `agetty.tty6` | `openrc`/`kawori-services` | default | Text consoles. |
+| `agetty.tty1` … `agetty.tty6` | `openrc`/`kawori-services` | default | Text consoles. `tty2` is disabled for greetd profiles. |
 | `lightdm` | `lightdm` | default | XFCE, Cinnamon, MATE, LXQt, dwm. |
 | `sddm` | `sddm` | default | Plasma. |
-| `greetd` | `greetd` | default | niri, Hyprland, dwl. |
+| `greetd` | `greetd` | default | niri, Hyprland, dwl. Runs on VT2. |
 | `seatd` | `seatd` | default | Wayland seat management. |
 | `sshd` | `openssh` | optional | Installed but not enabled by default. |
 
 `polkitd` is D-Bus-activated in normal desktop use. Kawori also ships an
 explicit `polkitd` unit for users who prefer to start it as a service.
+
+For niri, Hyprland and dwl, `greetd` owns VT2 and `agetty.tty2` is removed from
+the default runlevel. `agetty.tty1` stays available as a recovery console.
+Having a getty and greetd share a VT causes duplicated and missing input.
 
 ## Optional services
 

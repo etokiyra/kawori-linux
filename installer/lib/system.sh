@@ -238,9 +238,12 @@ EOF
 				hyprland) wm="kawori-hyprland" ;;
 				dwl) wm="kawori-dwl" ;;
 			esac
+			# greetd owns its own VT.  Keep tty1 as a recovery getty, but
+			# remove agetty from tty2 so it cannot steal input from tuigreet.
+			target_chroot rc-update del agetty.tty2 default >/dev/null 2>&1 || true
 			cat > "$KAWORI_TARGET/etc/greetd/config.toml" <<EOF
 [terminal]
-vt = 1
+vt = 2
 
 [default_session]
 command = "tuigreet --time --remember --cmd 'kawori-session $wm'"

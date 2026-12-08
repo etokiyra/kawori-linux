@@ -370,6 +370,20 @@ sudo mount -t 9p -o trans=virtio,version=9p2000.L hostshare /mnt/host
 rm -rf build out
 ```
 
+## Fix greetd input conflict
+
+If a Wayland profile has greetd and agetty sharing a VT, input is duplicated or
+lost. On the installed system:
+
+```sh
+sudo sed -i 's/^vt = .*/vt = 2/' /etc/greetd/config.toml
+sudo rc-update del agetty.tty2 default || true
+sudo rc-service agetty.tty2 stop || true
+sudo rc-service greetd restart
+```
+
+Then use `Ctrl+Alt+F2` for greetd. `Ctrl+Alt+F1` is the recovery getty.
+
 ## Common mistakes
 
 - Running `run-vm.sh` after installation without `--disk-only` boots the ISO

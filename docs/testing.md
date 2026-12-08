@@ -207,6 +207,8 @@ Expected:
   `./scripts/vm/run-vm.sh --disk-only --serial`;
 - `/etc/default/grub` has `GRUB_BACKGROUND="/boot/grub/kawori-splash.png"` and
   `/boot/grub/kawori-splash.png` exists;
+- for niri/Hyprland/dwl, greetd is on VT2 and `agetty.tty2` is not in the
+  default runlevel; tty1 still gives a recovery getty;
 - `rc-status` shows D-Bus, elogind, NetworkManager, Bluetooth and the display
   manager;
 - the user is in `wheel` and `sudo -l` works.
@@ -250,6 +252,16 @@ sudo kawori-install --disk /dev/vda --fs btrfs --luks
 sudo kawori-install --layout manual \
   --root-part /dev/vda3 --esp-part /dev/vda1
 ```
+
+For Wayland profiles, verify greetd gets clean input:
+
+```sh
+cat /etc/greetd/config.toml
+rc-update show default | grep -E 'greetd|agetty.tty2'
+```
+
+`vt = 2` should be set and `agetty.tty2` should not appear. Press
+`Ctrl+Alt+F2` to reach greetd; `Ctrl+Alt+F1` returns to the recovery getty.
 
 For LUKS, verify the passphrase is requested at boot, `/boot` is unencrypted,
 the root mapper is active, and shutdown/reboot still work:
