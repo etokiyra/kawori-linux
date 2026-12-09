@@ -193,12 +193,12 @@ EOF
 	cat <<'EOF'
 
 menuentry "Kawori Linux (live)" --class=kawori {
-	linux /boot/vmlinuz-x86_64 x86_64 label=KAWORI quiet
+	linux /boot/vmlinuz-x86_64 x86_64 label=KAWORI lang=en_US keytable=us tz=UTC quiet
 	initrd /boot/intel-ucode.img /boot/amd-ucode.img /boot/initramfs-x86_64.img
 }
 
 menuentry "Kawori Linux (live, verbose)" --class=kawori {
-	linux /boot/vmlinuz-x86_64 x86_64 label=KAWORI
+	linux /boot/vmlinuz-x86_64 x86_64 label=KAWORI lang=en_US keytable=us tz=UTC
 	initrd /boot/intel-ucode.img /boot/amd-ucode.img /boot/initramfs-x86_64.img
 }
 

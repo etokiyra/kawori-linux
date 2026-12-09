@@ -122,6 +122,19 @@ if [ -x /usr/bin/kawori-apply-branding ]; then
 	/usr/bin/kawori-apply-branding || true
 fi
 
+# The Artix live image rewrites /etc/issue with fastfetch and appends its own
+# "Welcome to Artix" banner from /etc/issue.live at every boot. Kawori keeps
+# its own /etc/issue, so drop those hooks.
+log "removing the Artix live branding hooks"
+rm -f /etc/local.d/branding.start /etc/issue.live /etc/buildinfo
+
+# The base image ships an `artix` live account with a known password. Kawori
+# logs in as root/kawori, so remove it.
+if id artix >/dev/null 2>&1; then
+	userdel artix >/dev/null 2>&1 || true
+	rm -rf /home/artix
+fi
+
 printf 'kawori-live\n' > /etc/hostname
 printf 'root:kawori\n' | chpasswd || true
 
