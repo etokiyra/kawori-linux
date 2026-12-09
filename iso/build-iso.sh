@@ -109,6 +109,11 @@ setup_chroot() {
 		[ -e "$ROOTFS/dev/$name" ] ||
 			mknod -m "$mode" "$ROOTFS/dev/$name" c "$major" "$minor"
 	done
+	# A few tools expect the /proc/self/fd aliases.
+	[ -e "$ROOTFS/dev/fd" ] || ln -s /proc/self/fd "$ROOTFS/dev/fd"
+	[ -e "$ROOTFS/dev/stdin" ] || ln -s /proc/self/fd/0 "$ROOTFS/dev/stdin"
+	[ -e "$ROOTFS/dev/stdout" ] || ln -s /proc/self/fd/1 "$ROOTFS/dev/stdout"
+	[ -e "$ROOTFS/dev/stderr" ] || ln -s /proc/self/fd/2 "$ROOTFS/dev/stderr"
 	mountpoint -q "$ROOTFS/dev/pts" ||
 		mount -t devpts devpts "$ROOTFS/dev/pts"
 	mountpoint -q "$ROOTFS/dev/shm" ||
