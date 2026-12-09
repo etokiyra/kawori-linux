@@ -52,4 +52,4 @@ publish:
 	./scripts/publish-repo.sh
 
 clean:
-	rm -rf build/repo build/iso-work out
+	rm -rf build/repo build/offline build/offline-work build/iso-work out
