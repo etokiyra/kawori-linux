@@ -113,6 +113,15 @@ ARGS=(
 	-display "gtk,grab-on-hover=on"
 )
 
+# QEMU guest agent channel. The installer enables qemu-guest-agent in VMs;
+# without this channel the service exits with "failed to start /usr/bin/qemu-ga".
+rm -f "$VM_DIR/qga.sock"
+ARGS+=(
+	-device virtio-serial-pci
+	-chardev "socket,path=$VM_DIR/qga.sock,server=on,wait=off,id=qga0"
+	-device "virtserialport,chardev=qga0,name=org.qemu.guest_agent.0"
+)
+
 # QEMU 6.1+ can relay the SPICE vdagent protocol to the GTK clipboard.
 # The guest still needs spice-vdagent and spice-vdagentd running.
 if qemu-system-x86_64 -chardev help 2>&1 | grep -q qemu-vdagent; then

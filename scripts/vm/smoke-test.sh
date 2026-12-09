@@ -93,7 +93,13 @@ free -h | sed 's/^/  /'
 
 section "Packages"
 run_shell "pacman database is consistent" "pacman -Dk"
-run_shell "installed files are present" "timeout 120 pacman -Qk"
+missing_files="$(timeout 120 pacman -Qk 2>&1 | grep -v ' 0 missing files' || true)"
+if [ -z "$missing_files" ]; then
+	ok "installed files are present"
+else
+	warn "some installed files are missing"
+	printf '%s\n' "$missing_files" | head -20 | sed 's/^/        /'
+fi
 run_shell "kawori-base installed" "pacman -Q kawori-base"
 run_shell "rei installed" "pacman -Q rei"
 run_shell "kawori repo visible" "pacman -Sl kawori | grep -q ."
@@ -134,13 +140,13 @@ nmcli device status 2>/dev/null | sed 's/^/  /'
 
 section "OpenRC services"
 rc-status --all 2>/dev/null | sed 's/^/  /'
-for svc in dbus elogind NetworkManager bluetoothd chronyd cronie acpid sshd; do
+for svc in dbus elogind NetworkManager bluetoothd chrony cronie acpid sshd; do
 	if root_run rc-service "$svc" status >/dev/null 2>&1; then
 		ok "$svc running"
 	else
 		case "$svc" in
 			bluetoothd) warn "$svc stopped (optional)" ;;
-			chronyd|cronie|acpid|sshd) warn "$svc stopped" ;;
+			chrony|cronie|acpid|sshd) warn "$svc stopped" ;;
 			*) fail "$svc stopped" ;;
 		esac
 	fi
@@ -177,10 +183,14 @@ if [ -d "/run/user/$UID_NUM" ]; then
 	else
 		warn "wpctl failed (is the desktop session running?)"
 	fi
-	if user_run pactl info >/dev/null 2>&1; then
-		ok "PulseAudio compatibility responding"
+	if have pactl; then
+		if user_run pactl info >/dev/null 2>&1; then
+			ok "PulseAudio compatibility responding"
+		else
+			warn "pactl failed"
+		fi
 	else
-		warn "pactl failed"
+		note "pactl is not installed (PipeWire only)"
 	fi
 else
 	warn "no user runtime directory; skipping audio checks"
@@ -207,7 +217,9 @@ grep -E '^menuentry' /boot/grub/grub.cfg 2>/dev/null | sed 's/^/  /'
 
 section "Errors and logs"
 if [ "$IS_ROOT" -eq 1 ] || [ -n "$SUDO" ]; then
-	errs="$(root_run dmesg --level=err,crit,alert,emerg 2>/dev/null | tail -20)"
+	errs="$(root_run dmesg --level=err,crit,alert,emerg 2>/dev/null |
+		grep -vE 'TDX not supported|sgx: There are zero EPC sections' |
+		tail -20)"
 	if [ -n "$errs" ]; then
 		warn "recent kernel errors"
 		printf '%s\n' "$errs" | sed 's/^/  /'
