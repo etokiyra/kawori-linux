@@ -145,8 +145,11 @@ KAWORI_SERIAL="${KAWORI_SERIAL:-0}"
 chroot "$ROOTFS" /usr/bin/env KAWORI_SERIAL="$KAWORI_SERIAL" \
 	/bin/bash /root/kawori-setup.sh
 rm -f "$ROOTFS/root/kawori-setup.sh"
-[ -x "$ROOTFS/usr/bin/kawori-install" ] ||
-	die "the live rootfs is missing kawori-install; the chroot setup failed"
+# /usr/bin/kawori-install is an absolute symlink, so test the real payload
+# inside the rootfs instead of following the link on the host.
+[ -L "$ROOTFS/usr/bin/kawori-install" ] &&
+	[ -x "$ROOTFS/usr/lib/kawori/installer/kawori-install" ] ||
+	die "the live rootfs is missing the installer payload; the chroot setup failed"
 cleanup
 trap - EXIT INT TERM
 

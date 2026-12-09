@@ -111,9 +111,9 @@ pacman -S --needed --noconfirm --disable-sandbox --disable-download-timeout \
 		log "error: could not install the Kawori packages"
 		exit 1
 	}
-[ -x /usr/bin/kawori-install ] ||
+[ -x /usr/lib/kawori/installer/kawori-install ] ||
 	{
-		log "error: /usr/bin/kawori-install was not installed"
+		log "error: /usr/lib/kawori/installer/kawori-install was not installed"
 		exit 1
 	}
 
