@@ -50,6 +50,16 @@ target_prepare() {
 
 	write_target_pacman_conf
 
+	# Trust the Artix and Arch master keys in the copied keyring.
+	if [ "${ENABLE_ARCH_REPOS:-1}" -eq 1 ]; then
+		pacman-key --gpgdir "$KAWORI_TARGET/etc/pacman.d/gnupg" \
+			--populate archlinux >/dev/null 2>&1 ||
+			warn "could not populate the Arch Linux keyring in the target"
+	fi
+	pacman-key --gpgdir "$KAWORI_TARGET/etc/pacman.d/gnupg" \
+		--populate artix >/dev/null 2>&1 ||
+		warn "could not populate the Artix keyring in the target"
+
 	if [ -f "$KAWORI_KEY" ]; then
 		pacman-key --gpgdir "$KAWORI_TARGET/etc/pacman.d/gnupg" \
 			--add "$KAWORI_KEY" >/dev/null 2>&1 || true
@@ -76,9 +86,38 @@ write_target_pacman_conf() {
 	else
 		die "no /etc/pacman.conf on the live image"
 	fi
+
+	ensure_repo() {
+		local repo="$1"
+		grep -q "^\[${repo}\]" "$conf" && return 0
+		[ -f "$KAWORI_TARGET/etc/pacman.d/mirrorlist-arch" ] || return 0
+		printf '\n[%s]\nInclude = /etc/pacman.d/mirrorlist-arch\n' "$repo" \
+			>> "$conf"
+	}
+	# Comment a whole stanza, up to the next section header.
+	comment_repo() {
+		local repo="$1"
+		awk -v repo="$repo" '
+			$0 == "[" repo "]" { inrepo = 1; print "#" $0; next }
+			inrepo && /^\[/ { inrepo = 0 }
+			inrepo { print "#" $0; next }
+			{ print }
+		' "$conf" > "$conf.tmp" && mv "$conf.tmp" "$conf"
+	}
+
+	# Arch extra/multilib are enabled from the start, matching
+	# artix-archlinux-support. `--no-arch-repos` disables them.
+	if [ "${ENABLE_ARCH_REPOS:-1}" -eq 1 ]; then
+		ensure_repo extra
+		ensure_repo multilib
+	else
+		comment_repo extra
+		comment_repo multilib
+	fi
+
 	# Artix ships lib32 disabled by default; enable it when the user asked.
 	if [ "${ENABLE_MULTILIB:-1}" -eq 0 ]; then
-		sed -i '/^\[lib32\]/,/^\[/{/^\[lib32\]/s/^/#/;/^\[/!s/^/#/}' "$conf"
+		comment_repo lib32
 	fi
 	# Drop any repository stanza a previous run added, then append cleanly.
 	sed -i '/^\[kawori\]/,/^$/d' "$conf"

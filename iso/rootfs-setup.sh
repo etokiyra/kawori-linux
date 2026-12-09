@@ -45,10 +45,40 @@ Server = https://kaworilinux.org/repo
 EOF
 fi
 
+ensure_arch_repos() {
+	[ -f /etc/pacman.d/mirrorlist-arch ] || {
+		log "warning: /etc/pacman.d/mirrorlist-arch is missing"
+		return 0
+	}
+	for repo in extra multilib; do
+		grep -q "^\[$repo\]" /etc/pacman.conf && continue
+		cat >> /etc/pacman.conf <<EOF
+
+[$repo]
+Include = /etc/pacman.d/mirrorlist-arch
+EOF
+	done
+}
+
 log "refreshing package databases"
 pacman -Sy --noconfirm --disable-sandbox --disable-download-timeout >/dev/null 2>&1 ||
 	pacman -Sy --noconfirm --disable-sandbox >/dev/null 2>&1 ||
 	log "warning: pacman -Sy failed"
+
+log "installing Arch repository support"
+pacman -S --needed --noconfirm --disable-sandbox --disable-download-timeout \
+	artix-archlinux-support archlinux-keyring archlinux-mirrorlist >/dev/null 2>&1 ||
+	pacman -S --needed --noconfirm --disable-sandbox \
+		artix-archlinux-support archlinux-keyring archlinux-mirrorlist ||
+	log "warning: could not install artix-archlinux-support"
+
+log "trusting the Arch Linux keys and enabling extra/multilib"
+pacman-key --populate archlinux >/dev/null 2>&1 ||
+	log "warning: pacman-key --populate archlinux failed"
+ensure_arch_repos
+pacman -Sy --noconfirm --disable-sandbox --disable-download-timeout >/dev/null 2>&1 ||
+	pacman -Sy --noconfirm --disable-sandbox >/dev/null 2>&1 ||
+	log "warning: pacman -Sy (Arch repositories) failed"
 
 log "installing the Kawori installer and branding"
 pacman -S --needed --noconfirm --disable-sandbox --disable-download-timeout \

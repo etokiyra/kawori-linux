@@ -284,6 +284,7 @@ print_plan() {
 	printf '  %-10s %s\n' "audio:" "$( [ "$ENABLE_AUDIO" -eq 1 ] && echo yes || echo no )"
 	printf '  %-10s %s\n' "bluetooth:" "$( [ "$ENABLE_BLUETOOTH" -eq 1 ] && echo yes || echo no )"
 	printf '  %-10s %s\n' "firmware:" "$( [ "${ENABLE_FIRMWARE:-0}" -eq 1 ] && echo yes || echo no )"
+	printf '  %-10s %s\n' "arch repos:" "$( [ "${ENABLE_ARCH_REPOS:-1}" -eq 1 ] && echo yes || echo no )"
 	printf '  %-10s %s\n' "recommended:" "$( [ "$INSTALL_RECOMMENDED" -eq 1 ] && echo yes || echo no )"
 	printf '  %-10s %s\n' "vm guest:" "$( [ "$ENABLE_VM_GUEST" -eq 1 ] && echo yes || echo no )"
 	printf '  %-10s %s\n' "target:" "$KAWORI_TARGET"

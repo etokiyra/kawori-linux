@@ -1,7 +1,7 @@
 # Maintainer: Kawori Linux <etokiyra@users.noreply.github.com>
 pkgname=kawori-installer
 pkgver=0.1.0
-pkgrel=1
+pkgrel=2
 pkgdesc="Kawori interactive installer and its live-environment dependencies"
 arch=('any')
 url="https://kaworilinux.org"
@@ -12,6 +12,7 @@ depends=(
   pacman mkinitcpio grub efibootmgr
   networkmanager networkmanager-openrc wpa_supplicant
   dbus dbus-openrc elogind elogind-openrc
+  artix-archlinux-support archlinux-keyring archlinux-mirrorlist
   kawori-branding
 )
 source=()

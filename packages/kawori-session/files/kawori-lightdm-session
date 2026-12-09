@@ -1,0 +1,16 @@
+#!/bin/sh
+# LightDM session wrapper: guarantee a user D-Bus session before starting the
+# desktop, then hand over to LightDM's normal Xsession (which sources profiles
+# and /etc/X11/xinit/xinitrc.d).
+set -eu
+
+inner=/etc/lightdm/Xsession
+[ -x "$inner" ] || exec "$@"
+
+if [ -n "${DBUS_SESSION_BUS_ADDRESS:-}" ]; then
+	exec "$inner" "$@"
+fi
+if command -v dbus-run-session >/dev/null 2>&1; then
+	exec dbus-run-session -- "$inner" "$@"
+fi
+exec "$inner" "$@"

@@ -78,6 +78,16 @@ wpctl status
 pactl info
 glxinfo -B
 
+# session bus (inside a desktop session)
+echo "$DBUS_SESSION_BUS_ADDRESS"
+dbus-send --session --print-reply --dest=org.freedesktop.DBus \
+  / org.freedesktop.DBus.ListNames >/dev/null && echo dbus-ok
+
+# repositories
+pacman -Sl extra | head
+pacman -Sl multilib | head
+pacman -Sl kawori | head
+
 # logs
 journalctl --no-pager -b        # if journald is installed
 tail -f /var/log/rc.log         # OpenRC logger

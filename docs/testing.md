@@ -24,6 +24,9 @@ Kawori is pre-alpha. Test in QEMU first and on disposable hardware only.
 - [ ] `kawori-install` starts and the dry-run plan is correct.
 - [ ] NetworkManager, `nmcli` and `nmtui` work.
 - [ ] `pacman -Sy` works against Artix mirrors.
+- [ ] `artix-archlinux-support`, `archlinux-keyring` and
+      `archlinux-mirrorlist` are installed.
+- [ ] `pacman -Sl extra` and `pacman -Sl multilib` list packages.
 - [ ] The Kawori repo is visible and trusted: `pacman -Sl kawori`.
 - [ ] `kawori-install --dry-run` prints the installation plan.
 
@@ -39,6 +42,8 @@ Kawori is pre-alpha. Test in QEMU first and on disposable hardware only.
 - [ ] LUKS root prompts for the passphrase at boot.
 - [ ] The user is in `wheel` and can `sudo`.
 - [ ] The target contains `/var/db/kawori/repo` and `[kawori]` in pacman.conf.
+- [ ] With Arch repos enabled, the target's pacman.conf has `[extra]` and
+      `[multilib]` and `pacman -Sl extra` works.
 
 ## First boot
 
@@ -47,6 +52,8 @@ Kawori is pre-alpha. Test in QEMU first and on disposable hardware only.
 - [ ] OpenRC starts `dbus`, `elogind`, NetworkManager and the display manager.
 - [ ] LightDM/SDDM starts and accepts the user.
 - [ ] The desktop session reaches the Kawori wallpaper and theme.
+- [ ] `DBUS_SESSION_BUS_ADDRESS` is non-empty inside the desktop session and
+      `dbus-send --session ... ListNames` succeeds.
 - [ ] LightDM starts the correct `user-session` for the profile.
 - [ ] Audio works (`wpctl status`, a test sound).
 - [ ] Bluetooth can be enabled (`bluetoothctl`).

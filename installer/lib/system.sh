@@ -201,6 +201,14 @@ EOF
 	case "$PROFILE" in
 		plasma)
 			enable_service sddm default
+			mkdir -p "$KAWORI_TARGET/etc/sddm.conf.d"
+			cat > "$KAWORI_TARGET/etc/sddm.conf.d/10-kawori.conf" <<'EOF'
+[X11]
+SessionCommand=/usr/bin/kawori-sddm-x11-session
+
+[Wayland]
+SessionCommand=/usr/bin/kawori-sddm-wayland-session
+EOF
 			;;
 		*)
 			enable_service lightdm default
@@ -215,6 +223,7 @@ EOF
 			cat > "$KAWORI_TARGET/etc/lightdm/lightdm.conf.d/10-kawori.conf" <<EOF
 [Seat:*]
 user-session=$session
+session-wrapper=/usr/bin/kawori-lightdm-session
 EOF
 			;;
 	esac

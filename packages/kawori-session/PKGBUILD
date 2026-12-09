@@ -1,7 +1,7 @@
 # Maintainer: Kawori Linux <etokiyra@users.noreply.github.com>
 pkgname=kawori-session
 pkgver=0.1.0
-pkgrel=1
+pkgrel=2
 pkgdesc="Kawori graphical session wrapper and portable PipeWire autostart"
 arch=('any')
 url="https://kaworilinux.org"
@@ -12,6 +12,10 @@ source=()
 package() {
   install -Dm755 "$startdir/files/kawori-session" "$pkgdir/usr/bin/kawori-session"
   install -Dm755 "$startdir/files/kawori-audio" "$pkgdir/usr/bin/kawori-audio"
+  for f in kawori-lightdm-session kawori-sddm-x11-session \
+    kawori-sddm-wayland-session; do
+    install -Dm755 "$startdir/files/$f" "$pkgdir/usr/bin/$f"
+  done
   install -Dm644 "$startdir/files/kawori-audio.desktop" \
     "$pkgdir/etc/xdg/autostart/kawori-audio.desktop"
 }

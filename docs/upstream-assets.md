@@ -32,9 +32,13 @@ Kawori uses Artix's `system`, `world`, `galaxy` and `lib32` repositories from
 whatever mirror `/etc/pacman.d/mirrorlist` selects. Kernels, Mesa, Xorg, the
 desktops, PipeWire, BlueZ and the OpenRC service packages all come from there.
 
-Arch's `extra` and `multilib` repositories are **not** enabled by default. A
-user can add them with `artix-archlinux-support`, but that is outside Kawori's
-supported configuration.
+`artix-archlinux-support`, `archlinux-keyring` and `archlinux-mirrorlist` are
+installed from the start, and Arch's `extra` and `multilib` repositories are
+enabled in `pacman.conf` (Artix repos first). This gives access to packages
+Artix does not carry. Arch packages that assume systemd are satisfied by
+`artix-archlinux-support`'s dummy provider, but they may still not work
+correctly without systemd; treat them as best-effort. `kawori-install
+--no-arch-repos` disables the Arch repositories for a target.
 
 ## Kawori repository
 

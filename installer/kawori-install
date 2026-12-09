@@ -32,6 +32,7 @@ LAYOUT="full"
 USE_LUKS=0
 LUKS_NAME="kawori-root"
 ENABLE_MULTILIB=1
+ENABLE_ARCH_REPOS=1
 ENABLE_AUDIO=1
 ENABLE_BLUETOOTH=1
 ENABLE_FIRMWARE=-1
@@ -55,6 +56,7 @@ LAYOUT_SET=0
 LUKS_SET=0
 FORMAT_ESP_SET=0
 MULTILIB_SET=0
+ARCH_REPOS_SET=0
 AUDIO_SET=0
 BLUETOOTH_SET=0
 FIRMWARE_SET=0
@@ -85,6 +87,8 @@ Usage: kawori-install [options]
   --format-esp       manual UEFI layout: format the selected ESP
   --multilib         keep the Artix lib32 repository enabled (default)
   --no-multilib      disable the lib32 repository
+  --arch-repos       enable the Arch extra/multilib repositories (default)
+  --no-arch-repos    disable the Arch extra/multilib repositories
   --audio            enable PipeWire/WirePlumber user audio (default)
   --no-audio         leave audio installed but disabled
   --bluetooth        enable the Bluetooth service (default)
@@ -136,6 +140,8 @@ while [ "$#" -gt 0 ]; do
 		--format-esp) FORMAT_ESP=1; FORMAT_ESP_SET=1; shift ;;
 		--multilib) ENABLE_MULTILIB=1; MULTILIB_SET=1; shift ;;
 		--no-multilib) ENABLE_MULTILIB=0; MULTILIB_SET=1; shift ;;
+		--arch-repos) ENABLE_ARCH_REPOS=1; ARCH_REPOS_SET=1; shift ;;
+		--no-arch-repos) ENABLE_ARCH_REPOS=0; ARCH_REPOS_SET=1; shift ;;
 		--audio) ENABLE_AUDIO=1; AUDIO_SET=1; shift ;;
 		--no-audio) ENABLE_AUDIO=0; AUDIO_SET=1; shift ;;
 		--bluetooth) ENABLE_BLUETOOTH=1; BLUETOOTH_SET=1; shift ;;
@@ -252,6 +258,10 @@ if [ "$EXECUTE" -eq 1 ]; then
 		else
 			ENABLE_MULTILIB=0
 		fi
+	fi
+	if [ "$ARCH_REPOS_SET" -eq 0 ] && [ "$ASSUME_YES" -eq 0 ]; then
+		yesno "Enable the Arch extra/multilib repositories?" 1 ||
+			ENABLE_ARCH_REPOS=0
 	fi
 	if [ "$ASSUME_YES" -eq 0 ] && { [ "$AUDIO_SET" -eq 0 ] || [ "$BLUETOOTH_SET" -eq 0 ]; }; then
 		section "Services"

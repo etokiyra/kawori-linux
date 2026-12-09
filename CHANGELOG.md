@@ -46,6 +46,13 @@ format may change before the first release.
 
 ### Added
 
+- `artix-archlinux-support`, `archlinux-keyring` and `archlinux-mirrorlist`
+  are installed from the first sync, and Arch's `extra`/`multilib`
+  repositories are enabled in `pacman.conf` (Arch repos after the Artix ones).
+  The installer has `--arch-repos`/`--no-arch-repos` (enabled by default).
+- LightDM and SDDM are pointed at Kawori session wrappers that start
+  `dbus-run-session` when needed, so every desktop gets a user
+  `DBUS_SESSION_BUS_ADDRESS` without `systemd --user`.
 - A libalpm hook (`95-kawori-branding.hook`) that re-applies Kawori branding
   after `filesystem` or Artix branding upgrades, so Kawori can own
   `/usr/lib/os-release` without shipping a conflicting file.

@@ -29,6 +29,12 @@ The ISO and installed system consume Artix's signed `system`, `world`,
 Plasma, XFCE, Cinnamon, MATE, LXQt, PipeWire, BlueZ, OpenRC and the per-daemon
 `*-openrc` service packages without rebuilding them.
 
+Kawori also installs `artix-archlinux-support` (with `archlinux-keyring` and
+`archlinux-mirrorlist`) and enables Arch's `extra` and `multilib` repositories
+from the first sync. Artix repositories stay ahead of them in `pacman.conf`, so
+an Artix package wins whenever both provide one; Arch fills the gaps that
+Artix does not package. `--no-arch-repos` disables them for a target.
+
 ### 2. Kawori overlay repository
 
 A small pacman repository built from `packages/`:
@@ -115,6 +121,10 @@ adds the services Kawori promises.
 Kernels are Artix's: `linux-lts` (stable default), `linux` (mainline) and
 `linux-zen`. LUKS installs add the `encrypt` mkinitcpio hook and
 `cryptdevice=UUID=...:kawori-root` to the kernel command line.
+
+The installer also enables Arch's `extra`/`multilib` repositories through
+`artix-archlinux-support`, and points LightDM/SDDM at the Kawori session
+wrappers that start `dbus-run-session` for the desktop.
 
 ## Known risks and open work
 

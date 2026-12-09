@@ -1,7 +1,7 @@
 # Maintainer: Kawori Linux <etokiyra@users.noreply.github.com>
 pkgname=kawori-base
 pkgver=0.1.0
-pkgrel=1
+pkgrel=2
 pkgdesc="Kawori base system for Artix: OpenRC services, networking, audio, Bluetooth and boot tools"
 arch=('x86_64')
 url="https://kaworilinux.org"
@@ -23,6 +23,7 @@ depends=(
   gptfdisk parted cryptsetup
   intel-ucode amd-ucode
   mkinitcpio grub efibootmgr
+  artix-archlinux-support archlinux-keyring archlinux-mirrorlist
   sudo less man-db bash-completion
   usbutils pciutils
   kawori-branding kawori-session

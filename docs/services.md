@@ -36,6 +36,15 @@ systemd-style user manager, so Kawori starts them in one of two ways:
 
 Create `/etc/kawori/no-audio` to disable both paths.
 
+## D-Bus
+
+The display managers are pointed at Kawori wrappers
+(`kawori-lightdm-session`, `kawori-sddm-x11-session`,
+`kawori-sddm-wayland-session`) that run `dbus-run-session` when
+`DBUS_SESSION_BUS_ADDRESS` is not set, then delegate to the normal
+`Xsession`/`wayland-session`. This provides the user bus without
+`systemd --user`.
+
 ## Common commands
 
 ```sh

@@ -23,8 +23,7 @@ itself.
 ## Rules
 
 - Follow Arch packaging conventions (`pkgname`, `pkgver`, `pkgrel`, `arch`,
-  `depends`, `package()`).
-- Do not depend on package **groups** in `depends=`; enumerate members instead.
+  `depends`, `package()`).- Do not depend on package **groups** in `depends=`; enumerate members instead.
   Pacman cannot resolve a group name as a dependency.
 - Do not ship files owned by another package (`/usr/lib/os-release`,
   `/etc/pacman.conf`, init scripts). Use an install script or a libalpm hook.

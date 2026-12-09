@@ -1,0 +1,15 @@
+#!/bin/sh
+# SDDM X11 session wrapper: guarantee a user D-Bus session before starting the
+# desktop, then hand over to SDDM's normal Xsession.
+set -eu
+
+inner=/usr/share/sddm/scripts/Xsession
+[ -x "$inner" ] || exec "$@"
+
+if [ -n "${DBUS_SESSION_BUS_ADDRESS:-}" ]; then
+	exec "$inner" "$@"
+fi
+if command -v dbus-run-session >/dev/null 2>&1; then
+	exec dbus-run-session -- "$inner" "$@"
+fi
+exec "$inner" "$@"

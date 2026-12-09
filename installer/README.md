@@ -64,6 +64,7 @@ kawori-install
 | `--boot-part DEV` | Manual LUKS layout: existing unencrypted `/boot` partition |
 | `--format-esp` | Manual UEFI layout: format the selected ESP (otherwise keep it) |
 | `--multilib` / `--no-multilib` | Keep or disable the Artix `lib32` repository; enabled by default |
+| `--arch-repos` / `--no-arch-repos` | Enable Arch `extra`/`multilib`; enabled by default |
 | `--audio` / `--no-audio` | Enable/disable PipeWire/WirePlumber user sessions |
 | `--bluetooth` / `--no-bluetooth` | Enable/disable the Bluetooth service |
 | `--firmware` / `--no-firmware` | Install `linux-firmware`; default on bare metal, off in a VM |
@@ -83,6 +84,19 @@ Every profile pulls `kawori-rice`, which installs the Hanami wallpapers,
 Arc-Dark/Papirus-Dark defaults and per-user configs under `/etc/skel`. LightDM
 profiles set their matching `user-session`; Plasma uses SDDM. See
 [`docs/desktop.md`](../docs/desktop.md).
+
+## Desktop session and D-Bus
+
+LightDM and SDDM are pointed at Kawori's session wrappers:
+
+- LightDM `session-wrapper=/usr/bin/kawori-lightdm-session`;
+- SDDM `[X11] SessionCommand=/usr/bin/kawori-sddm-x11-session`;
+- SDDM `[Wayland] SessionCommand=/usr/bin/kawori-sddm-wayland-session`.
+
+Each wrapper starts `dbus-run-session` when `DBUS_SESSION_BUS_ADDRESS` is not
+already set, then hand over to the distribution's own `Xsession` or
+`wayland-session` script. The desktop therefore sees a session bus even on
+OpenRC, where there is no `systemd --user` to provide one.
 
 ## Kernels
 
@@ -117,7 +131,9 @@ from the online mirrors. The local Kawori repo alone is not enough.
    the partitions you selected.
 3. Formats the filesystems, creates the swapfile, and opens the LUKS container.
 4. Copies the Artix keyring and mirrorlist into the target and adds the Kawori
-   repository (local snapshot plus `https://kaworilinux.org/repo`).
+   repository (local snapshot plus `https://kaworilinux.org/repo`). Arch's
+   `extra`/`multilib` are enabled through `artix-archlinux-support` unless
+   `--no-arch-repos` is used.
 5. Installs `base`, `kawori-base`, the selected kernel and profile with
    pacman, using the local package cache layout of a normal Artix install.
 6. Creates the user, sets passwords, enables OpenRC services, and writes

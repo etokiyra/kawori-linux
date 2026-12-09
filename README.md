@@ -37,8 +37,10 @@ consumes Artix's repositories and adds a thin layer.
   encryption with a separate unencrypted `/boot`.
 - The installer checks internet access first and offers a Wi-Fi helper when
   the live image is offline. It then offers a desktop selection, an LTS,
-  mainline or Zen kernel, the lib32 repository, audio and Bluetooth toggles,
-  and a recommended CLI toolkit.
+  mainline or Zen kernel, the lib32 repository, the Arch extra/multilib
+  repositories, audio and Bluetooth toggles, and a recommended CLI toolkit.
+- Every desktop session is started through a small wrapper that guarantees a
+  user D-Bus session (`DBUS_SESSION_BUS_ADDRESS`) for the desktop.
 - `rei` provides a friendlier pacman interface and an opt-in AUR workflow.
 - XFCE, KDE Plasma 6, Cinnamon, MATE and LXQt have installer profiles.
 - The live image carries a signed local Kawori package repository so the
@@ -71,7 +73,9 @@ hardware or disks you care about.
 
 ## Planned defaults
 
-- **Base:** Artix Linux rolling, pacman, glibc, x86_64.
+- **Base:** Artix Linux rolling, pacman, glibc, x86_64, with the Arch
+  `extra`/`multilib` repositories enabled through
+  `artix-archlinux-support`.
 - **Init:** OpenRC (`openrc-init`), with no systemd.
 - **Network:** NetworkManager for wired and wireless connections.
 - **Audio:** PipeWire and WirePlumber in the user session.

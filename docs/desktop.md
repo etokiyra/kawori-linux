@@ -62,3 +62,32 @@ immediately; log out and back in if the desktop does not.
 command. Full desktops use `/etc/xdg/autostart/kawori-audio.desktop` instead.
 Create `/etc/kawori/no-audio` to opt out; the installer does this for
 `--no-audio`.
+
+## Desktop session and D-Bus
+
+OpenRC has no `systemd --user` to provide a session bus, so Kawori's display
+manager wrappers start one explicitly:
+
+- LightDM: `session-wrapper=/usr/bin/kawori-lightdm-session`;
+- SDDM X11: `SessionCommand=/usr/bin/kawori-sddm-x11-session`;
+- SDDM Wayland: `SessionCommand=/usr/bin/kawori-sddm-wayland-session`.
+
+The wrapper runs `dbus-run-session` when `DBUS_SESSION_BUS_ADDRESS` is empty,
+then delegates to the distribution's `Xsession`/`wayland-session`. This keeps
+the normal profile and `xinitrc.d` handling while guaranteeing that the desktop
+gets `DBUS_SESSION_BUS_ADDRESS`.
+
+Check it inside a desktop terminal:
+
+```sh
+echo "$DBUS_SESSION_BUS_ADDRESS"
+dbus-send --session --print-reply --dest=org.freedesktop.DBus \
+  / org.freedesktop.DBus.ListNames >/dev/null && echo dbus-ok
+```
+
+## Repositories
+
+The installed system uses the Artix repositories plus Arch's `extra` and
+`multilib`, which are enabled through `artix-archlinux-support`. Artix
+repositories are listed first in `pacman.conf`, so an Artix package wins when
+both provide one.
