@@ -14,7 +14,7 @@ Kawori is pre-alpha. The order below reflects risk, not ambition.
 - [ ] Validate the repacked live rootfs through the full chroot setup.
 - [ ] Validate UEFI and BIOS installs in QEMU.
 - [ ] Validate ext4, XFS and Btrfs, with and without LUKS.
-- [ ] Validate the five desktop profiles and their display managers.
+- [ ] Validate the five desktop profiles, the no-desktop profile and their display managers.
 
 ## Next: first public development ISO
 

@@ -1,0 +1,14 @@
+# Maintainer: Kawori Linux <etokiyra@users.noreply.github.com>
+pkgname=kawori-desktop-none
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="Kawori no-desktop profile (configured base system only)"
+arch=('any')
+url="https://kaworilinux.org"
+license=('Public Domain')
+depends=('kawori-base' 'kawori-session')
+source=()
+
+package() {
+  :
+}

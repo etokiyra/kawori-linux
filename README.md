@@ -41,8 +41,9 @@ consumes Artix's repositories and adds a thin layer.
   repositories, audio and Bluetooth toggles, and a recommended CLI toolkit.
 - Every desktop session is started through a small wrapper that guarantees a
   user D-Bus session (`DBUS_SESSION_BUS_ADDRESS`) for the desktop.
-- `rei` provides a friendlier pacman interface and an opt-in AUR workflow.
-- XFCE, KDE Plasma 6, Cinnamon, MATE and LXQt have installer profiles.
+- `rei` is a libalpm-backed package manager with an opt-in AUR workflow.
+- XFCE, KDE Plasma 6, Cinnamon, MATE, LXQt and a no-desktop profile are
+  available in the installer.
 - The live image carries a signed local Kawori package repository so the
   installer can install Kawori packages without a remote Kawori server.
 
@@ -95,8 +96,10 @@ The installer offers:
 - **Cinnamon** — modern GTK desktop (LightDM).
 - **MATE** — classic GTK desktop (LightDM).
 - **LXQt** — lightweight Qt desktop (LightDM).
+- **None** — configured base system only; no desktop, window manager or
+  display manager.
 
-Every profile ships a basic Kawori rice: the Hanami wallpaper in light and dark
+Every desktop profile ships a basic Kawori rice: the Hanami wallpaper in light and dark
 variants, Arc-Dark and Papirus-Dark where the desktop supports them, and a
 first-login hook that applies the wallpaper and theme. See
 [`docs/desktop.md`](docs/desktop.md).
@@ -107,8 +110,9 @@ promise a tested rice or session for them.
 
 ## Package management
 
-Kawori uses **pacman** and the Artix repositories. The `rei` package manager is
-installed by default:
+Kawori uses **pacman** and the Artix repositories. The installer offers
+pacman + rei (default), rei as the main interface, or pacman only. The `rei`
+package manager is installed by default:
 
 ```sh
 rei install firefox

@@ -1,7 +1,6 @@
-# Installed for every Kawori system.
+# Installed for every Kawori system, regardless of desktop profile.
 kawori-base
 kawori-session
-rei
 sudo
 nano
 git

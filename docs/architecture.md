@@ -46,7 +46,7 @@ A small pacman repository built from `packages/`:
 | `kawori-session` | User-session wrapper plus portable PipeWire autostart for full desktops. |
 | `kawori-rice` | Hanami wallpapers, theme defaults, first-login hook and `/etc/skel` config. |
 | `kawori-desktop-common` | Shared desktop, Xorg, portal, font and audio dependencies. |
-| `kawori-desktop-*` | XFCE, Plasma, Cinnamon, MATE and LXQt metapackages. |
+| `kawori-desktop-*` | XFCE, Plasma, Cinnamon, MATE, LXQt and no-desktop metapackages. |
 | `kawori-installer` | The installer and the tools it needs in the live environment. |
 | `rei` | libalpm-backed package manager with an AUR workflow. |
 

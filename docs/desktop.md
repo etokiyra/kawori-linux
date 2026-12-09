@@ -9,21 +9,23 @@
 | `cinnamon` | Cinnamon | X11 | LightDM |
 | `mate` | MATE | X11 | LightDM |
 | `lxqt` | LXQt + Openbox | X11 | LightDM |
+| `none` | No desktop | — | — |
 
 The installer writes `/etc/lightdm/lightdm.conf.d/10-kawori.conf` with the
 matching `user-session` for the four LightDM profiles. Plasma is selected in
-SDDM.
+SDDM. `none` installs the configured base system only: no desktop, no window
+manager and no display manager.
 
 ## Window managers
 
 Window managers are **not** installer profiles in v1. Artix packages Hyprland,
 niri, sway, dwm and dwl, and `pacman -S` installs them, but Kawori does not ship
 a tested rice, session wrapper or display-manager configuration for them. This
-keeps the test matrix to five desktops.
+keeps the test matrix to five desktops plus the no-desktop profile.
 
 ## The rice
 
-Every profile depends on `kawori-desktop-common`, which depends on
+Every desktop profile depends on `kawori-desktop-common`, which depends on
 `kawori-rice`. The rice provides:
 
 - Hanami wallpapers in light and dark variants at 1920x1080, 2560x1440 and

@@ -26,6 +26,9 @@ sudo kawori-install --disk /dev/vda
 # non-interactive defaults (still prompts for user/password)
 sudo kawori-install --yes --profile plasma --disk /dev/vda
 
+# rei as the main interface (pacman stays as a dependency)
+sudo kawori-install --package-manager rei --disk /dev/vda
+
 # XFS root, no encryption
 sudo kawori-install --disk /dev/vda --fs xfs
 
@@ -47,7 +50,8 @@ kawori-install
 
 | Option | Meaning |
 | --- | --- |
-| `--profile NAME` | `xfce` (default), `plasma`, `cinnamon`, `mate`, `lxqt` |
+| `--profile NAME` | `xfce` (default), `plasma`, `cinnamon`, `mate`, `lxqt`, `none` |
+| `--package-manager CHOICE` | `both` (default), `rei` or `pacman` |
 | `--disk DEVICE` | Target disk, e.g. `/dev/vda` or `/dev/nvme0n1` |
 | `--hostname NAME` | Default `kawori` |
 | `--user NAME` | Create this user (prompted otherwise) |
@@ -67,7 +71,7 @@ kawori-install
 | `--arch-repos` / `--no-arch-repos` | Enable Arch `extra`/`multilib`; enabled by default |
 | `--audio` / `--no-audio` | Enable/disable PipeWire/WirePlumber user sessions |
 | `--bluetooth` / `--no-bluetooth` | Enable/disable the Bluetooth service |
-| `--firmware` / `--no-firmware` | Install `linux-firmware`; default on bare metal, off in a VM |
+| `--firmware` / `--no-firmware` | Install `linux-firmware`; auto-detected (on bare metal, off in a VM), no prompt |
 | `--recommended` / `--no-recommended` | Install/skip the recommended CLI toolkit |
 | `--vm-guest` / `--no-vm-guest` | Install `spice-vdagent` and `qemu-guest-agent`; auto-detected in VMs |
 | `--execute` | Install (default; kept for compatibility) |

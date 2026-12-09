@@ -15,5 +15,6 @@ from the old XBPS overlay.
 8. `kawori-desktop-cinnamon`
 9. `kawori-desktop-mate`
 10. `kawori-desktop-lxqt`
-11. `kawori-installer`
-12. `rei`
+11. `kawori-desktop-none`
+12. `kawori-installer`
+13. `rei`

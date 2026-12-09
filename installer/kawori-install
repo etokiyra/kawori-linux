@@ -20,6 +20,7 @@ KAWORI_TARGET="${KAWORI_TARGET:-/mnt}"
 . "${LIBDIR}/system.sh"
 
 PROFILE="xfce"
+PACKAGE_MANAGER="both"
 TARGET_DISK=""
 HOSTNAME="kawori"
 USERNAME=""
@@ -51,6 +52,7 @@ TIMEZONE_SET=0
 LOCALE_SET=0
 KEYMAP_SET=0
 KERNEL_SET=0
+PACKAGE_MANAGER_SET=0
 FILESYSTEM_SET=0
 LAYOUT_SET=0
 LUKS_SET=0
@@ -67,7 +69,8 @@ usage() {
 	cat <<'EOF'
 Usage: kawori-install [options]
 
-  --profile NAME     xfce (default), plasma, cinnamon, mate or lxqt
+  --profile NAME     xfce (default), plasma, cinnamon, mate, lxqt or none
+  --package-manager  both (default), rei or pacman
   --disk DEVICE      target block device (e.g. /dev/vda)
   --hostname NAME    default: kawori
   --user NAME        create this user (prompted if omitted)
@@ -122,6 +125,7 @@ cleanup() {
 while [ "$#" -gt 0 ]; do
 	case "$1" in
 		--profile) PROFILE="${2:-}"; shift 2 ;;
+		--package-manager) PACKAGE_MANAGER="${2:-}"; PACKAGE_MANAGER_SET=1; shift 2 ;;
 		--disk) TARGET_DISK="${2:-}"; shift 2 ;;
 		--hostname) HOSTNAME="${2:-}"; HOSTNAME_SET=1; shift 2 ;;
 		--user) USERNAME="${2:-}"; USERNAME_SET=1; shift 2 ;;
@@ -182,6 +186,14 @@ if [ "$FIRMWARE_SET" -eq 0 ] && [ "$ENABLE_FIRMWARE" -eq -1 ]; then
 	fi
 fi
 
+if [ "$FIRMWARE_SET" -eq 0 ]; then
+	if [ "$ENABLE_FIRMWARE" -eq 1 ]; then
+		log "linux-firmware: enabled for this hardware (override with --no-firmware)"
+	else
+		log "linux-firmware: skipped in this VM (override with --firmware)"
+	fi
+fi
+
 if [ "$EXECUTE" -eq 1 ] && [ "$(id -u)" -ne 0 ]; then
 	die "run the installer as root: sudo kawori-install"
 fi
@@ -196,6 +208,10 @@ fi
 if [ ! -r "${PROFILEDIR}/${PROFILE}.list" ]; then
 	die "unknown profile '${PROFILE}'. Available: $(available_profiles)"
 fi
+case "$PACKAGE_MANAGER" in
+	both|rei|pacman) ;;
+	*) die "package manager must be 'both', 'rei' or 'pacman'" ;;
+esac
 
 if [ "$EXECUTE" -eq 1 ]; then
 	# Log the whole install for post-mortem, without disturbing prompts.
@@ -206,6 +222,9 @@ if [ "$EXECUTE" -eq 1 ]; then
 	if [ "$ASSUME_YES" -eq 0 ]; then
 		section "Desktop / window manager"
 		PROFILE="$(profile_menu "$PROFILE")"
+	fi
+	if [ "$PACKAGE_MANAGER_SET" -eq 0 ] && [ "$ASSUME_YES" -eq 0 ]; then
+		PACKAGE_MANAGER="$(package_manager_menu "$PACKAGE_MANAGER")"
 	fi
 	if [ "$HOSTNAME_SET" -eq 0 ] && [ "$ASSUME_YES" -eq 0 ]; then
 		HOSTNAME="$(prompt_default 'Hostname' "$HOSTNAME")"
@@ -274,9 +293,6 @@ if [ "$EXECUTE" -eq 1 ]; then
 	fi
 	if [ "$RECOMMENDED_SET" -eq 0 ] && [ "$ASSUME_YES" -eq 0 ]; then
 		section "Extras"
-		yesno "Install linux-firmware for real hardware?" \
-			"$([ "$ENABLE_FIRMWARE" -eq 1 ] && echo 1 || echo 0)" ||
-			ENABLE_FIRMWARE=0
 		yesno "Install the recommended CLI toolkit?" 1 || INSTALL_RECOMMENDED=0
 	fi
 fi
@@ -407,6 +423,7 @@ disk_mount
 install_base
 install_kernel
 install_profile
+install_package_manager
 install_recommended
 install_vm_guest
 install_repo_copy

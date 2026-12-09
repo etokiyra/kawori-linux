@@ -117,6 +117,18 @@ pacman -S --needed --noconfirm --disable-sandbox --disable-download-timeout \
 		exit 1
 	}
 
+log "testing rei in the live image"
+/usr/bin/rei -n -v >/dev/null 2>&1 ||
+	{
+		log "error: rei is not runnable in the live image"
+		exit 1
+	}
+/usr/bin/rei -n -f bash >/dev/null 2>&1 ||
+	{
+		log "error: rei cannot query the live package database"
+		exit 1
+	}
+
 log "applying live branding"
 if [ -x /usr/bin/kawori-apply-branding ]; then
 	/usr/bin/kawori-apply-branding || true

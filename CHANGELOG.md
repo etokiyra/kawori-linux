@@ -47,6 +47,10 @@ format may change before the first release.
 
 ### Added
 
+- A `none` installer profile: a configured base system with no desktop, window
+  manager or display manager. It is the offline-install target.
+- `linux-firmware` is now auto-detected instead of prompted: enabled on bare
+  metal, skipped in a VM, with `--firmware`/`--no-firmware` overrides.
 - `artix-archlinux-support`, `archlinux-keyring` and `archlinux-mirrorlist`
   are installed from the first sync, and Arch's `extra`/`multilib`
   repositories are enabled in `pacman.conf` (Arch repos after the Artix ones).
