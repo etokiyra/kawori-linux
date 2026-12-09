@@ -66,6 +66,20 @@ format may change before the first release.
   dwm and the niri/Hyprland/dwl/dwm profiles.
 - `void-mklive`, `xbps-src`, `kawori-src.sh` and the static XBPS tooling.
 
+### Fixed
+
+- The ISO builder no longer bind-mounts the host `/dev`. It creates a minimal
+  `/dev` inside the live rootfs, unmounts lazily, and refuses to delete
+  `build/iso-work` while anything is still mounted under it. A failed unmount
+  followed by `rm -rf` previously deleted the host's device nodes.
+- The ISO build creates `/var/cache/pacman/pkg` and disables pacman's
+  `CheckSpace` inside the chroot (mountinfo paths do not match in a chroot),
+  fixing "could not determine cachedir mount point" and the false "not enough
+  free disk space" error.
+- The ISO build excludes `system.posix_acl_*` xattrs when repacking (mksquashfs
+  does not support them) and aborts if `kawori-install` was not installed into
+  the live rootfs.
+
 ## Void-era development (historical, pre-migration)
 
 The entries below describe the original Void/XBPS/OpenRC-fork design. They are

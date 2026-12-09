@@ -9,6 +9,14 @@ REPO=/var/db/kawori/repo
 KEY=/usr/share/kawori/kawori.gpg
 KEYID_FILE=/usr/share/kawori/kawori-keyid
 
+mkdir -p /var/cache/pacman/pkg /var/lib/pacman /var/log
+
+# pacman's CheckSpace compares the cache path with /proc/self/mountinfo.
+# Inside a chroot the mountinfo paths are host paths, so the comparison fails
+# with "could not determine cachedir mount point". The build tree is on a
+# large filesystem; disable the check for the build and restore it afterwards.
+sed -i 's/^CheckSpace/#CheckSpace/' /etc/pacman.conf
+
 # The Artix live image creates its pacman keyring at boot (gnupg-mount +
 # pacman-init). During the ISO build there is no keyring yet, so create one
 # from the packaged Artix keyring before using pacman.
@@ -70,22 +78,44 @@ pacman -S --needed --noconfirm --disable-sandbox --disable-download-timeout \
 	artix-archlinux-support archlinux-keyring archlinux-mirrorlist >/dev/null 2>&1 ||
 	pacman -S --needed --noconfirm --disable-sandbox \
 		artix-archlinux-support archlinux-keyring archlinux-mirrorlist ||
-	log "warning: could not install artix-archlinux-support"
+	{
+		log "error: could not install artix-archlinux-support"
+		exit 1
+	}
 
 log "trusting the Arch Linux keys and enabling extra/multilib"
 pacman-key --populate archlinux >/dev/null 2>&1 ||
-	log "warning: pacman-key --populate archlinux failed"
+	{
+		log "error: pacman-key --populate archlinux failed"
+		exit 1
+	}
 ensure_arch_repos
+[ -f /etc/pacman.d/mirrorlist-arch ] ||
+	{
+		log "error: /etc/pacman.d/mirrorlist-arch is missing"
+		exit 1
+	}
 pacman -Sy --noconfirm --disable-sandbox --disable-download-timeout >/dev/null 2>&1 ||
 	pacman -Sy --noconfirm --disable-sandbox >/dev/null 2>&1 ||
-	log "warning: pacman -Sy (Arch repositories) failed"
+	{
+		log "error: pacman -Sy (Arch repositories) failed"
+		exit 1
+	}
 
 log "installing the Kawori installer and branding"
 pacman -S --needed --noconfirm --disable-sandbox --disable-download-timeout \
 	kawori-branding kawori-installer rei >/dev/null 2>&1 ||
 	pacman -S --needed --noconfirm --disable-sandbox \
 		kawori-branding kawori-installer rei ||
-	log "warning: could not install every Kawori package; check the build log"
+	{
+		log "error: could not install the Kawori packages"
+		exit 1
+	}
+[ -x /usr/bin/kawori-install ] ||
+	{
+		log "error: /usr/bin/kawori-install was not installed"
+		exit 1
+	}
 
 log "applying live branding"
 if [ -x /usr/bin/kawori-apply-branding ]; then
@@ -142,4 +172,12 @@ fi
 rm -f /etc/xdg/autostart/artix*.desktop 2>/dev/null || true
 
 printf 'Kawori Linux live environment\n' > /etc/kawori-live
+
+# Restore the free-space check for the live image and the installed target.
+sed -i 's/^#CheckSpace/CheckSpace/' /etc/pacman.conf
+
+# Let the build script unmount /dev/pts and the keyring directory.
+gpgconf --homedir /etc/pacman.d/gnupg --kill gpg-agent >/dev/null 2>&1 || true
+gpgconf --homedir /etc/pacman.d/gnupg --kill dirmngr >/dev/null 2>&1 || true
+
 log "live rootfs ready"

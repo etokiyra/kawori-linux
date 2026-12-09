@@ -30,11 +30,26 @@ fi
 log() { printf '==> %s\n' "$*"; }
 die() { printf 'error: %s\n' "$*" >&2; exit 1; }
 
+# True if anything is still mounted below the work tree.
+work_has_mounts() {
+	[ -n "$(findmnt -R -n "$WORK" 2>/dev/null)" ]
+}
+
+# Detach the pseudo filesystems a previous run may have left behind.
+# Never run rm -rf before this: bind mounts share st_dev with their source,
+# so rm would descend into the host's /dev and delete device nodes.
+unmount_work() {
+	local d
+	for d in dev/shm dev/pts dev proc sys; do
+		mountpoint -q "$ROOTFS/$d" && umount -l "$ROOTFS/$d" 2>/dev/null || true
+	done
+}
+
 [ -f "$ISO" ] || die "missing base image $ISO; run ./scripts/fetch-upstream.sh"
 [ -f "$REPO/kawori.db.tar.gz" ] || die "missing repo index; run ./scripts/build-packages.sh"
 [ -s "$KEYS/kawori-keyid" ] || die "missing signing key id; run ./scripts/build-packages.sh"
 
-for c in xorriso chroot mksquashfs unsquashfs bsdtar; do
+for c in xorriso chroot mksquashfs unsquashfs bsdtar findmnt mountpoint mknod; do
 	if ! command -v "$c" >/dev/null 2>&1; then
 		printf 'error: missing command: %s\n' "$c" >&2
 		printf 'On Artix: sudo pacman -S --needed xorriso squashfs-tools libarchive\n' >&2
@@ -44,7 +59,13 @@ for c in xorriso chroot mksquashfs unsquashfs bsdtar; do
 done
 
 log "extracting $ISO"
-rm -rf "$WORK"
+if [ -e "$WORK" ]; then
+	unmount_work
+	if work_has_mounts; then
+		die "$WORK still has mounted filesystems; unmount them and retry"
+	fi
+	rm -rf "$WORK"
+fi
 mkdir -p "$TREE" "$ROOT/out" "$WORK"
 xorriso -osirrox on -indev "$ISO" -extract / "$TREE" >/dev/null 2>&1
 chmod -R u+w "$TREE"
@@ -72,23 +93,46 @@ cp -f "$REPO/kawori.gpg" "$ROOTFS/usr/share/kawori/kawori.gpg"
 cp -f "$KEYS/kawori-keyid" "$ROOTFS/usr/share/kawori/kawori-keyid"
 
 log "running the live-rootfs setup in a chroot"
-mount_pseudo() {
-	mkdir -p "$ROOTFS"/{dev,proc,sys,run}
-	mountpoint -q "$ROOTFS/dev" || mount --rbind /dev "$ROOTFS/dev"
-	mountpoint -q "$ROOTFS/proc" || mount --rbind /proc "$ROOTFS/proc"
-	mountpoint -q "$ROOTFS/sys" || mount --rbind /sys "$ROOTFS/sys"
-}
-cleanup() {
-	set +e
-	for d in sys proc dev; do
-		mountpoint -q "$ROOTFS/$d" && umount -R "$ROOTFS/$d"
+mkdir -p "$ROOTFS"/{proc,dev/pts,dev/shm} \
+	"$ROOTFS"/{var/cache/pacman/pkg,var/lib/pacman,var/log}
+
+# Build a minimal /dev inside the rootfs. Do NOT bind-mount the host /dev: if
+# an unmount fails, a later rm -rf would delete the host's device nodes.
+setup_chroot() {
+	local node name major minor mode
+	for node in "null 1 3 666" "zero 1 5 666" "full 1 7 666" \
+		"random 1 8 666" "urandom 1 9 666" "tty 5 0 666" \
+		"console 5 1 600" "ptmx 5 2 666"; do
+		# shellcheck disable=SC2086
+		set -- $node
+		name="$1" major="$2" minor="$3" mode="$4"
+		[ -e "$ROOTFS/dev/$name" ] ||
+			mknod -m "$mode" "$ROOTFS/dev/$name" c "$major" "$minor"
 	done
+	mountpoint -q "$ROOTFS/dev/pts" ||
+		mount -t devpts devpts "$ROOTFS/dev/pts"
+	mountpoint -q "$ROOTFS/dev/shm" ||
+		mount -t tmpfs -o mode=1777 tmpfs "$ROOTFS/dev/shm"
+	mountpoint -q "$ROOTFS/proc" || mount -t proc proc "$ROOTFS/proc"
+}
+
+cleanup() {
+	local d
+	set +e
+	if command -v gpgconf >/dev/null 2>&1 &&
+		[ -d "$ROOTFS/etc/pacman.d/gnupg" ]; then
+		gpgconf --homedir "$ROOTFS/etc/pacman.d/gnupg" \
+			--kill gpg-agent >/dev/null 2>&1
+		gpgconf --homedir "$ROOTFS/etc/pacman.d/gnupg" \
+			--kill dirmngr >/dev/null 2>&1
+	fi
+	for d in dev/shm dev/pts proc; do
+		mountpoint -q "$ROOTFS/$d" && umount -l "$ROOTFS/$d" 2>/dev/null
+	done
+	set -e
 }
 trap cleanup EXIT INT TERM
-mount_pseudo
-mount --make-rslave "$ROOTFS/dev" 2>/dev/null || true
-mount --make-rslave "$ROOTFS/proc" 2>/dev/null || true
-mount --make-rslave "$ROOTFS/sys" 2>/dev/null || true
+setup_chroot
 [ -f /etc/resolv.conf ] && cp -L /etc/resolv.conf "$ROOTFS/etc/resolv.conf"
 
 install -m755 "$ROOT/iso/rootfs-setup.sh" "$ROOTFS/root/kawori-setup.sh"
@@ -96,6 +140,8 @@ KAWORI_SERIAL="${KAWORI_SERIAL:-0}"
 chroot "$ROOTFS" /usr/bin/env KAWORI_SERIAL="$KAWORI_SERIAL" \
 	/bin/bash /root/kawori-setup.sh
 rm -f "$ROOTFS/root/kawori-setup.sh"
+[ -x "$ROOTFS/usr/bin/kawori-install" ] ||
+	die "the live rootfs is missing kawori-install; the chroot setup failed"
 cleanup
 trap - EXIT INT TERM
 
@@ -104,7 +150,8 @@ NEWIMG="$ROOTIMG.new"
 case "$ROOTFS_FMT" in
 	squashfs)
 		mksquashfs "$ROOTFS" "$NEWIMG" -noappend -no-progress \
-			-comp zstd -Xcompression-level 19 -b 128K -xattrs >/dev/null
+			-comp zstd -Xcompression-level 19 -b 128K \
+			-xattrs -xattrs-exclude '^system\.posix_acl_' >/dev/null
 		;;
 	erofs)
 		mkfs.erofs -zlz4hc,12 "$NEWIMG" "$ROOTFS" >/dev/null
@@ -184,5 +231,11 @@ log "created $OUT"
 log "checksum: $(cat "$OUT.sha256")"
 
 if [ "${KAWORI_KEEP_BUILD:-0}" != "1" ]; then
-	rm -rf "$WORK"
+	cleanup
+	trap - EXIT INT TERM
+	if work_has_mounts; then
+		log "warning: filesystems are still mounted under $WORK; leaving it in place"
+	else
+		rm -rf "$WORK"
+	fi
 fi
