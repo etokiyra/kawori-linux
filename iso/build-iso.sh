@@ -35,7 +35,12 @@ die() { printf 'error: %s\n' "$*" >&2; exit 1; }
 [ -s "$KEYS/kawori-keyid" ] || die "missing signing key id; run ./scripts/build-packages.sh"
 
 for c in xorriso chroot mksquashfs unsquashfs bsdtar; do
-	command -v "$c" >/dev/null 2>&1 || die "missing command: $c"
+	if ! command -v "$c" >/dev/null 2>&1; then
+		printf 'error: missing command: %s\n' "$c" >&2
+		printf 'On Artix: sudo pacman -S --needed xorriso squashfs-tools libarchive\n' >&2
+		printf 'Add erofs-utils only if the base image uses an EROFS rootfs.\n' >&2
+		exit 1
+	fi
 done
 
 log "extracting $ISO"
