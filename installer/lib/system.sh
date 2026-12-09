@@ -319,8 +319,23 @@ install_bootloader() {
 		target_chroot grub-install --target=i386-pc --recheck "$grub_disk" ||
 			die "grub-install (BIOS) failed"
 	fi
-	target_chroot grub-mkconfig -o /boot/grub/grub.cfg ||
+	# 30_uefi-firmware and the custom-entry scripts are optional and can fail
+	# inside a chroot (GRUB 2.16's 30_uefi-firmware in particular). Disable
+	# them for generation, then restore them; 10_linux provides the kernel
+	# entries we actually need.
+	local grub_disabled="" s f
+	for s in 30_uefi-firmware 40_custom 41_custom; do
+		f="$KAWORI_TARGET/etc/grub.d/$s"
+		if [ -x "$f" ]; then
+			chmod -x "$f"
+			grub_disabled="$grub_disabled $f"
+		fi
+	done
+	if ! target_chroot grub-mkconfig -o /boot/grub/grub.cfg; then
+		for f in $grub_disabled; do chmod +x "$f"; done
 		die "grub-mkconfig failed"
+	fi
+	for f in $grub_disabled; do chmod +x "$f"; done
 
 	[ -f "$KAWORI_TARGET/boot/grub/grub.cfg" ] ||
 		die "GRUB config was not created"

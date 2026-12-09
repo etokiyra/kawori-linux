@@ -68,6 +68,10 @@ format may change before the first release.
 
 ### Fixed
 
+- `install_bootloader` disables `30_uefi-firmware`, `40_custom` and
+  `41_custom` while running `grub-mkconfig`, then restores them. Those scripts
+  are optional and `30_uefi-firmware` can abort `grub-mkconfig` inside a
+  chroot before it writes `/boot/grub/grub.cfg`.
 - The installer requests `openrc`, `elogind-openrc` and `dbus-openrc`
   explicitly in the base transaction. Artix's `base` only requires the virtual
   `init-logind`, and pacman could otherwise choose `elogind-dinit` for it and
