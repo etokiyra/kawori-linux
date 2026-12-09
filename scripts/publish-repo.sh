@@ -33,7 +33,15 @@ find "$SITE" -maxdepth 2 \( -name '*.key' -o -name '*.pem' -o -name 'gnupg' \) -
 count="$(find "$SITE" -maxdepth 1 -name '*.pkg.tar.*' ! -name '*.sig' | wc -l)"
 size="$(du -sh "$SITE" | cut -f1)"
 
-cat > "$SITE/index.html" <<EOF
+# The website repository owns the presentation of the repo index. Reuse its
+# builder when it is present, so package metadata and branding stay in sync.
+SITE_ROOT="$(dirname "$(dirname "$SITE")")"
+PAGE_TOOL="$SITE_ROOT/scripts/build-repo-page.py"
+if [ -f "$PAGE_TOOL" ]; then
+	log "rendering repository page"
+	python3 "$PAGE_TOOL" "$SITE"
+else
+	cat > "$SITE/index.html" <<EOF
 <!doctype html>
 <html lang="en">
 <head><meta charset="utf-8"><title>Kawori package repository</title></head>
@@ -49,6 +57,7 @@ Server = https://kaworilinux.org/repo</pre>
 </body>
 </html>
 EOF
+fi
 
 log "published $count packages (${size}) to $SITE"
 log "next: cd $HOME/Projects/etokiyra.github.io && git add -A site/repo && git commit && git push"
