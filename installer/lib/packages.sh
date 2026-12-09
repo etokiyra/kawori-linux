@@ -165,8 +165,8 @@ write_target_pacman_conf() {
 
 [kawori]
 SigLevel = $(kawori_repo_siglevel)
-Server = file://$KAWORI_LIVE_REPO
 Server = $KAWORI_REMOTE_REPO
+Server = file://$KAWORI_LIVE_REPO
 EOF
 }
 

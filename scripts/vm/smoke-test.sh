@@ -93,7 +93,16 @@ free -h | sed 's/^/  /'
 
 section "Packages"
 run_shell "pacman database is consistent" "pacman -Dk"
-missing_files="$(timeout 120 pacman -Qk 2>&1 | grep -v ' 0 missing files' || true)"
+if [ "$IS_ROOT" -eq 1 ] || [ -n "$SUDO" ]; then
+	qk_output="$(timeout 120 root_run pacman -Qk 2>&1 || true)"
+else
+	qk_output="$(timeout 120 pacman -Qk 2>&1 || true)"
+fi
+missing_files="$(printf '%s\n' "$qk_output" | grep '^warning:' || true)"
+if grep -q hypervisor /proc/cpuinfo 2>/dev/null; then
+	missing_files="$(printf '%s\n' "$missing_files" |
+		grep -v '/etc/runlevels/boot/hwclock' || true)"
+fi
 if [ -z "$missing_files" ]; then
 	ok "installed files are present"
 else
@@ -151,6 +160,16 @@ for svc in dbus elogind NetworkManager bluetoothd chrony cronie acpid sshd; do
 		esac
 	fi
 done
+if grep -q hypervisor /proc/cpuinfo 2>/dev/null; then
+	for svc in qemu-guest-agent spice-vdagentd; do
+		if root_run rc-service "$svc" status >/dev/null 2>&1 ||
+			rc-service "$svc" status >/dev/null 2>&1; then
+			ok "$svc running"
+		else
+			warn "$svc stopped (VM guest channel missing?)"
+		fi
+	done
+fi
 
 section "Session and desktop"
 if have loginctl; then

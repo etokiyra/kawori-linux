@@ -35,6 +35,7 @@ start_if_missing() {
 # The installer can opt out of audio by creating /etc/kawori/no-audio.
 if [ ! -e /etc/kawori/no-audio ]; then
 	start_if_missing pipewire pipewire
+	start_if_missing pipewire-pulse pipewire-pulse
 	start_if_missing wireplumber wireplumber
 fi
 

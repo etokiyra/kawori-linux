@@ -79,6 +79,11 @@ format may change before the first release.
 
 ### Fixed
 
+- `kawori-session` and `kawori-audio` now start `pipewire-pulse`, so
+  PulseAudio-compatible applications work alongside native PipeWire.
+- The installed system lists `https://kaworilinux.org/repo` before the local
+  ISO snapshot in `[kawori]`, so `pacman -Syu` sees new Kawori packages.
+
 - `grub-mkconfig` no longer runs Artix's `31_efi_bootnext` or
   `60_memtest86+` inside the installer chroot; they can abort the generated
   GRUB configuration after `grub-install` has already succeeded.

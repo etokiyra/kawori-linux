@@ -1,12 +1,12 @@
 # Maintainer: Kawori Linux <etokiyra@users.noreply.github.com>
 pkgname=kawori-session
 pkgver=0.1.0
-pkgrel=2
+pkgrel=3
 pkgdesc="Kawori graphical session wrapper and portable PipeWire autostart"
 arch=('any')
 url="https://kaworilinux.org"
 license=('GPL-2.0-or-later')
-depends=('dbus' 'pipewire' 'wireplumber' 'procps-ng')
+depends=('dbus' 'pipewire' 'pipewire-pulse' 'wireplumber' 'procps-ng')
 source=()
 
 package() {
