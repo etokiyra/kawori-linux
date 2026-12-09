@@ -60,6 +60,18 @@ Kawori is pre-alpha. Test in QEMU first and on disposable hardware only.
 - [ ] The QEMU window grabs the keyboard, so `Super` shortcuts reach the guest.
 - [ ] Shutdown and reboot complete cleanly.
 
+## Installed-system smoke test
+
+From the host, while the VM is running:
+
+```sh
+ssh -t -p 2222 test@127.0.0.1 'bash -s' < scripts/vm/smoke-test.sh
+```
+
+The script is read-only. It checks the base system, packages, `rei`, network,
+OpenRC services, the desktop session, audio, hardware, boot files and recent
+kernel errors, then prints a pass/warn/fail summary.
+
 ## ISO variants
 
 - [ ] The offline ISO boots and exposes both online and offline modes.

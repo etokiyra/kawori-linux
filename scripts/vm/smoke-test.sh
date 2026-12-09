@@ -1,0 +1,229 @@
+#!/usr/bin/env bash
+# Kawori installed-system smoke test.
+#
+# Read-only: it does not install, remove or reconfigure anything.
+# Run it as the desktop user (it asks for sudo once for root-only checks):
+#
+#   ssh -t -p 2222 test@127.0.0.1 'bash -s' < scripts/vm/smoke-test.sh
+#
+# or copy it into the guest and run:
+#
+#   bash /tmp/kawori-smoke-test.sh
+set -u
+
+PASS=0
+WARN=0
+FAIL=0
+
+section() { printf '\n== %s ==\n' "$*"; }
+ok() { PASS=$((PASS + 1)); printf '  ok    %s\n' "$*"; }
+warn() { WARN=$((WARN + 1)); printf '  warn  %s\n' "$*"; }
+fail() { FAIL=$((FAIL + 1)); printf '  fail  %s\n' "$*"; }
+note() { printf '        %s\n' "$*"; }
+
+have() { command -v "$1" >/dev/null 2>&1; }
+
+run_shell() {
+	local desc="$1" cmd="$2" out
+	if out="$(bash -c "$cmd" 2>&1)"; then
+		ok "$desc"
+		[ -n "$out" ] && printf '%s\n' "$out" | head -3 | sed 's/^/        /'
+	else
+		fail "$desc"
+		[ -n "$out" ] && printf '%s\n' "$out" | tail -5 | sed 's/^/        /'
+	fi
+}
+
+if [ "$(id -u)" -eq 0 ]; then
+	SUDO=""
+	TARGET_USER="${SUDO_USER:-root}"
+else
+	TARGET_USER="${USER:-$(id -un)}"
+	if sudo -v >/dev/null 2>&1; then
+		SUDO="sudo"
+	else
+		SUDO=""
+	fi
+fi
+UID_NUM="$(id -u "$TARGET_USER" 2>/dev/null || id -u)"
+IS_ROOT=0
+[ "$(id -u)" -eq 0 ] && IS_ROOT=1
+
+root_run() {
+	if [ "$IS_ROOT" -eq 1 ]; then
+		"$@"
+	elif [ -n "$SUDO" ]; then
+		$SUDO "$@"
+	else
+		return 1
+	fi
+}
+
+user_run() {
+	if [ "$IS_ROOT" -eq 1 ]; then
+		runuser -u "$TARGET_USER" -- env XDG_RUNTIME_DIR="/run/user/$UID_NUM" "$@"
+	else
+		env XDG_RUNTIME_DIR="/run/user/$UID_NUM" "$@"
+	fi
+}
+
+printf 'Kawori smoke test\n'
+printf '  user: %s (uid %s)\n' "$TARGET_USER" "$UID_NUM"
+printf '  time: %s\n' "$(date -Is)"
+
+section "System"
+grep -E '^(NAME|VERSION|ID|PRETTY_NAME)=' /etc/os-release 2>/dev/null | sed 's/^/  /'
+printf '  kernel:  %s\n' "$(uname -r)"
+printf '  machine: %s\n' "$(uname -m)"
+printf '  host:    %s\n' "$(hostname)"
+printf '  cmdline: %s\n' "$(cat /proc/cmdline)"
+if [ -d /sys/firmware/efi ]; then ok "booted via UEFI"; else warn "booted via BIOS/legacy"; fi
+if [ -e /run/openrc/softlevel ]; then ok "OpenRC is running"; else fail "OpenRC softlevel missing"; fi
+
+section "Disks and filesystems"
+findmnt -no SOURCE,FSTYPE,SIZE,USED,AVAIL / 2>/dev/null | sed 's/^/  /'
+findmnt -no SOURCE,FSTYPE,SIZE,USED,AVAIL /boot 2>/dev/null | sed 's/^/  /'
+findmnt -no SOURCE,FSTYPE,SIZE,USED,AVAIL /boot/efi 2>/dev/null | sed 's/^/  /'
+printf '  lsblk:\n'
+lsblk -f 2>/dev/null | sed 's/^/    /'
+run_shell "more than 1 GiB free on /" \
+	"[ \$(df -Pm / | awk 'NR==2{print \$4}') -gt 1024 ]"
+run_shell "swap is active" "swapon --show=NAME --noheadings | grep -q ."
+free -h | sed 's/^/  /'
+
+section "Packages"
+run_shell "pacman database is consistent" "pacman -Dk"
+run_shell "installed files are present" "timeout 120 pacman -Qk"
+run_shell "kawori-base installed" "pacman -Q kawori-base"
+run_shell "rei installed" "pacman -Q rei"
+run_shell "kawori repo visible" "pacman -Sl kawori | grep -q ."
+orphans="$(pacman -Qdtq 2>/dev/null || true)"
+if [ -n "$orphans" ]; then
+	warn "orphaned dependency packages: $(printf '%s\n' "$orphans" | wc -l)"
+	printf '%s\n' "$orphans" | head -10 | sed 's/^/        /'
+else
+	ok "no orphaned dependency packages"
+fi
+if grep -q '^\[kawori\]' /etc/pacman.conf 2>/dev/null; then
+	ok "kawori repo configured"
+	grep -A4 '^\[kawori\]' /etc/pacman.conf 2>/dev/null | sed 's/^/  /'
+else
+	fail "kawori repo missing from /etc/pacman.conf"
+fi
+[ -s /etc/pacman.d/gnupg/trustdb.gpg ] && ok "pacman keyring present" ||
+	fail "pacman keyring missing"
+
+section "rei"
+run_shell "rei version" "rei -n -v"
+run_shell "rei doctor" "rei -n doctor"
+run_shell "rei search" "rei -n -f bash"
+run_shell "rei info" "rei -n -q bash"
+run_shell "rei files" "rei -n -p bash"
+run_shell "rei list" "rei -n -l"
+run_shell "rei AUR search" "rei -n -af yay"
+
+section "Network"
+ip -brief addr 2>/dev/null | sed 's/^/  /'
+ip route 2>/dev/null | sed 's/^/  /'
+run_shell "default route present" "ip route | grep -q '^default'"
+run_shell "DNS resolution" "getent hosts archlinux.org"
+run_shell "ICMP to 1.1.1.1" "ping -c1 -W2 1.1.1.1"
+run_shell "HTTPS to archlinux.org" "curl -fsSI --max-time 8 https://archlinux.org"
+run_shell "NetworkManager is running" "rc-service NetworkManager status"
+nmcli device status 2>/dev/null | sed 's/^/  /'
+
+section "OpenRC services"
+rc-status --all 2>/dev/null | sed 's/^/  /'
+for svc in dbus elogind NetworkManager bluetoothd chronyd cronie acpid sshd; do
+	if root_run rc-service "$svc" status >/dev/null 2>&1; then
+		ok "$svc running"
+	else
+		case "$svc" in
+			bluetoothd) warn "$svc stopped (optional)" ;;
+			chronyd|cronie|acpid|sshd) warn "$svc stopped" ;;
+			*) fail "$svc stopped" ;;
+		esac
+	fi
+done
+
+section "Session and desktop"
+if have loginctl; then
+	loginctl list-sessions --no-legend 2>/dev/null | sed 's/^/  /'
+	sid="$(loginctl list-sessions --no-legend 2>/dev/null |
+		awk -v u="$TARGET_USER" '$3 == u { print $1; exit }')"
+	if [ -n "$sid" ]; then
+		ok "login session for $TARGET_USER"
+		loginctl show-session "$sid" -p Type -p Active -p Remote 2>/dev/null |
+			sed 's/^/  /'
+	else
+		warn "no login session for $TARGET_USER"
+	fi
+else
+	warn "loginctl is not available"
+fi
+ps -eo user,pid,comm,args 2>/dev/null |
+	grep -E 'Xorg|Xwayland|plasmashell|kwin|xfce4-session|lightdm|sddm' |
+	grep -v grep | head -10 | sed 's/^/  /'
+[ -d /tmp/.X11-unix ] && ok "X11 socket directory present" ||
+	warn "no /tmp/.X11-unix"
+[ -d "/run/user/$UID_NUM" ] && ok "user runtime directory present" ||
+	warn "no /run/user/$UID_NUM"
+
+section "Audio"
+if [ -d "/run/user/$UID_NUM" ]; then
+	if user_run wpctl status >/dev/null 2>&1; then
+		ok "PipeWire/WirePlumber responding"
+		user_run wpctl status 2>/dev/null | head -8 | sed 's/^/  /'
+	else
+		warn "wpctl failed (is the desktop session running?)"
+	fi
+	if user_run pactl info >/dev/null 2>&1; then
+		ok "PulseAudio compatibility responding"
+	else
+		warn "pactl failed"
+	fi
+else
+	warn "no user runtime directory; skipping audio checks"
+fi
+
+section "Hardware"
+lspci -k 2>/dev/null | grep -A3 -E 'VGA|3D|Network' | sed 's/^/  /'
+rfkill list 2>/dev/null | sed 's/^/  /'
+if have bluetoothctl; then
+	timeout 5 bluetoothctl show 2>/dev/null | head -8 | sed 's/^/  /'
+fi
+
+section "Boot"
+if [ -d /sys/firmware/efi ]; then
+	if [ "$IS_ROOT" -eq 1 ] || [ -n "$SUDO" ]; then
+		root_run efibootmgr -v 2>/dev/null | head -20 | sed 's/^/  /'
+	else
+		warn "efibootmgr needs root"
+	fi
+fi
+ls -l /boot/vmlinuz-* /boot/initramfs-* 2>/dev/null | sed 's/^/  /'
+run_shell "GRUB config exists" "test -s /boot/grub/grub.cfg"
+grep -E '^menuentry' /boot/grub/grub.cfg 2>/dev/null | sed 's/^/  /'
+
+section "Errors and logs"
+if [ "$IS_ROOT" -eq 1 ] || [ -n "$SUDO" ]; then
+	errs="$(root_run dmesg --level=err,crit,alert,emerg 2>/dev/null | tail -20)"
+	if [ -n "$errs" ]; then
+		warn "recent kernel errors"
+		printf '%s\n' "$errs" | sed 's/^/  /'
+	else
+		ok "no recent kernel errors"
+	fi
+else
+	warn "dmesg needs root"
+fi
+[ -f /var/log/kawori-install.log ] && ok "installer log present" ||
+	warn "installer log missing"
+if [ -f /var/log/rc.log ]; then
+	grep -iE 'error|failed' /var/log/rc.log 2>/dev/null | tail -10 |
+		sed 's/^/  /'
+fi
+
+section "Summary"
+printf '  pass: %d\n  warn: %d\n  fail: %d\n' "$PASS" "$WARN" "$FAIL"
+[ "$FAIL" -eq 0 ]
