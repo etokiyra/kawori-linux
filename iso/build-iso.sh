@@ -92,8 +92,8 @@ mount --make-rslave "$ROOTFS/sys" 2>/dev/null || true
 [ -f /etc/resolv.conf ] && cp -L /etc/resolv.conf "$ROOTFS/etc/resolv.conf"
 
 install -m755 "$ROOT/iso/rootfs-setup.sh" "$ROOTFS/root/kawori-setup.sh"
-KAWORI_SERIAL="${KAWORI_SERIAL:-0}" \
-	chroot "$ROOTFS" /usr/bin/env KAWORI_SERIAL="$KAWORI_SERIAL" \
+KAWORI_SERIAL="${KAWORI_SERIAL:-0}"
+chroot "$ROOTFS" /usr/bin/env KAWORI_SERIAL="$KAWORI_SERIAL" \
 	/bin/bash /root/kawori-setup.sh
 rm -f "$ROOTFS/root/kawori-setup.sh"
 cleanup
