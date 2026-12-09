@@ -159,7 +159,11 @@ install_pkgs() {
 
 install_base() {
 	target_prepare
-	install_pkgs base kawori-base
+	# Artix's `base` only requires the virtual `init-logind`; the repository
+	# also offers elogind-dinit/runit/s6 as providers. Request the OpenRC
+	# providers explicitly or pacman may pick elogind-dinit for `base` and then
+	# conflict with the elogind-openrc that kawori-base requires.
+	install_pkgs base openrc elogind-openrc dbus-openrc kawori-base
 }
 
 kernel_package() {

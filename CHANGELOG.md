@@ -68,6 +68,10 @@ format may change before the first release.
 
 ### Fixed
 
+- The installer requests `openrc`, `elogind-openrc` and `dbus-openrc`
+  explicitly in the base transaction. Artix's `base` only requires the virtual
+  `init-logind`, and pacman could otherwise choose `elogind-dinit` for it and
+  then conflict with the `elogind-openrc` that `kawori-base` needs.
 - The ISO builder no longer bind-mounts the host `/dev`. It creates a minimal
   `/dev` inside the live rootfs, unmounts lazily, and refuses to delete
   `build/iso-work` while anything is still mounted under it. A failed unmount
