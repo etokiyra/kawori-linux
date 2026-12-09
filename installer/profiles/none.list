@@ -1,4 +1,3 @@
 # Base system only: no desktop environment and no window manager.
-# The common profile already installs kawori-base and the CLI tools; the
-# package manager (rei, pacman or both) is selected separately.
+# The common profile already installs kawori-base, rei and the CLI tools.
 kawori-desktop-none

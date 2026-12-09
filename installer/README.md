@@ -26,9 +26,6 @@ sudo kawori-install --disk /dev/vda
 # non-interactive defaults (still prompts for user/password)
 sudo kawori-install --yes --profile plasma --disk /dev/vda
 
-# rei as the main interface (pacman stays as a dependency)
-sudo kawori-install --package-manager rei --disk /dev/vda
-
 # XFS root, no encryption
 sudo kawori-install --disk /dev/vda --fs xfs
 
@@ -51,7 +48,6 @@ kawori-install
 | Option | Meaning |
 | --- | --- |
 | `--profile NAME` | `xfce` (default), `plasma`, `cinnamon`, `mate`, `lxqt`, `none` |
-| `--package-manager CHOICE` | `both` (default), `rei` or `pacman` |
 | `--disk DEVICE` | Target disk, e.g. `/dev/vda` or `/dev/nvme0n1` |
 | `--hostname NAME` | Default `kawori` |
 | `--user NAME` | Create this user (prompted otherwise) |

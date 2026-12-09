@@ -193,22 +193,6 @@ install_profile() {
 	install_pkgs "${pkgs[@]}"
 }
 
-install_package_manager() {
-	case "${PACKAGE_MANAGER:-both}" in
-		pacman)
-			log "Package manager: pacman only (rei will not be installed)"
-			;;
-		rei)
-			log "Package manager: rei (pacman remains installed as a dependency)"
-			install_pkgs rei
-			;;
-		both)
-			log "Package managers: pacman and rei"
-			install_pkgs rei
-			;;
-	esac
-}
-
 install_recommended() {
 	local -a pkgs
 	[ "${INSTALL_RECOMMENDED:-1}" -eq 1 ] || return 0

@@ -110,9 +110,8 @@ promise a tested rice or session for them.
 
 ## Package management
 
-Kawori uses **pacman** and the Artix repositories. The installer offers
-pacman + rei (default), rei as the main interface, or pacman only. The `rei`
-package manager is installed by default:
+Kawori uses **pacman** and the Artix repositories. The `rei` package manager is
+installed alongside pacman by default:
 
 ```sh
 rei install firefox

@@ -85,46 +85,6 @@ profile_menu() {
 	done
 }
 
-package_manager_menu() {
-	local current="${1:-both}" default=1 i=1 choice
-	local names=(both rei pacman)
-	local descs=(
-		"pacman and rei (recommended)"
-		"rei as the main interface; pacman remains as a dependency"
-		"pacman only"
-	)
-	for i in "${!names[@]}"; do
-		if [ "${names[$i]}" = "$current" ]; then
-			default=$((i + 1))
-		fi
-	done
-	i=1
-	for name in "${names[@]}"; do
-		printf '  %s%2d)%s %-8s %s\n' "$C_CYAN" "$i" "$C_RESET" \
-			"$name" "${descs[$((i - 1))]}" >&2
-		i=$((i + 1))
-	done
-	while :; do
-		printf '%sChoose package manager [%d]:%s ' "$C_BOLD" "$default" "$C_RESET" >&2
-		read -r choice
-		[ -n "$choice" ] || choice="$default"
-		if [[ "$choice" =~ ^[0-9]+$ ]]; then
-			if [ "$choice" -ge 1 ] && [ "$choice" -le "${#names[@]}" ]; then
-				printf '%s' "${names[$((choice - 1))]}"
-				return 0
-			fi
-		else
-			for name in "${names[@]}"; do
-				if [ "$choice" = "$name" ]; then
-					printf '%s' "$name"
-					return 0
-				fi
-			done
-		fi
-		warn "enter a number from 1 to ${#names[@]} or both/rei/pacman"
-	done
-}
-
 require_cmd() {
 	command -v "$1" >/dev/null 2>&1 || die "missing command: $1"
 }
@@ -314,7 +274,6 @@ print_plan() {
 	printf '  %-10s %s\n' "firmware:" "$(is_uefi && echo UEFI || echo BIOS)"
 	printf '  %-10s %s\n' "kernel:" "$KERNEL"
 	printf '  %-10s %s\n' "profile:" "$PROFILE"
-	printf '  %-10s %s\n' "pkg mgr:" "$PACKAGE_MANAGER"
 	printf '  %-10s %s\n' "layout:" "$LAYOUT"
 	printf '  %-11s %s\n' "filesystem:" "$FILESYSTEM"
 	printf '  %-11s %s\n' "luks:" "$( [ "$USE_LUKS" -eq 1 ] && echo yes || echo no )"
@@ -343,7 +302,6 @@ print_packages() {
 	esac
 	printf '  %sKernel:%s %s\n' "$C_DIM" "$C_RESET" "$kernel_desc"
 	printf '  %sProfile:%s %s\n' "$C_DIM" "$C_RESET" "$PROFILE"
-	printf '  %sPackage manager:%s %s\n' "$C_DIM" "$C_RESET" "$PACKAGE_MANAGER"
 	profile_packages "$PROFILE" | sed 's/^/    /'
 	if [ "$INSTALL_RECOMMENDED" -eq 1 ]; then
 		printf '  %sRecommended CLI extras:%s\n' "$C_DIM" "$C_RESET"
