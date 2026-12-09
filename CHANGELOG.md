@@ -34,9 +34,10 @@ format may change before the first release.
 - The installer profiles are now XFCE (default), KDE Plasma 6, Cinnamon, MATE
   and LXQt. Window-manager profiles and their rice were removed; Artix still
   packages them for manual installation.
-- `rei` is now a pacman front-end (`install`, `remove`, `update`, `search`,
-  `info`, `files`, `owns`, `orphans`, `autoremove`, `clean`) with an opt-in
-  AUR builder (`rei aur install|build`).
+- `rei` is now a Rust package manager backed directly by `libalpm`, not a
+  wrapper around the pacman binary. It adds a transaction summary, parallel
+  prefetching, lowercase shortcuts, recursive AUR dependency builds, a PKGBUILD
+  safety review and optional bubblewrap sandboxing.
 - `kawori-base` is a metapackage over Artix packages. The Void-era `openrc`,
   `kawori-services` and `base-system` packages were removed.
 - PipeWire/WirePlumber start from a portable XDG autostart entry

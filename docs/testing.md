@@ -66,7 +66,7 @@ Kawori is pre-alpha. Test in QEMU first and on disposable hardware only.
 - [ ] `make verify-repo` passes.
 - [ ] `make publish` copies the repo to the website tree.
 - [ ] A fresh install can `pacman -S` from the remote Kawori repo.
-- [ ] `rei install`, `rei update` and `rei aur build` behave as documented.
+- [ ] `rei -i`, `rei -su`, `rei -u` and `rei -ai` behave as documented.
 
 ## Reporting
 

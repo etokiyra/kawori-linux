@@ -48,7 +48,7 @@ A small pacman repository built from `packages/`:
 | `kawori-desktop-common` | Shared desktop, Xorg, portal, font and audio dependencies. |
 | `kawori-desktop-*` | XFCE, Plasma, Cinnamon, MATE and LXQt metapackages. |
 | `kawori-installer` | The installer and the tools it needs in the live environment. |
-| `rei` | Friendly pacman front-end and opt-in AUR builder. |
+| `rei` | libalpm-backed package manager with an AUR workflow. |
 
 The overlay is deliberately small. If an unmodified Artix binary works, we use
 it.

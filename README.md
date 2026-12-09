@@ -107,19 +107,22 @@ promise a tested rice or session for them.
 
 ## Package management
 
-Kawori uses **pacman** and the Artix repositories. The small `rei` helper is
+Kawori uses **pacman** and the Artix repositories. The `rei` package manager is
 installed by default:
 
 ```sh
 rei install firefox
-rei update
-rei search editor
-rei aur install <package>
+rei -su                  # force-refresh + upgrade
+rei -u                   # upgrade from the already-synced databases
+rei -f editor
+rei -ai <package>
 ```
 
-`rei` maps its commands to pacman. `rei aur install` clones an AUR package,
-builds it with `makepkg` and installs the result with pacman; that is community
-code, is not tested by Kawori, and may fail or take a long time to compile.
+`rei` talks to libalpm directly and shares pacman's database, so pacman and rei
+can be used on the same system. It adds a transaction summary, parallel
+prefetching, lowercase shortcuts and an AUR workflow with recursive dependency
+resolution and a PKGBUILD safety review. AUR packages are community code, are
+not tested by Kawori, and may fail or take a long time to compile.
 
 See [`docs/rei.md`](docs/rei.md) for the full workflow.
 

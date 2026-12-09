@@ -64,9 +64,9 @@ sudo kawori-install --layout manual --root-part /dev/vda3 --esp-part /dev/vda1
 # packages
 sudo pacman -Syu
 sudo pacman -S neovim
-rei update
-rei install neovim
-rei aur install <package>
+rei -su
+rei -i neovim
+rei -ai <package>
 
 # services
 sudo rc-update add sshd default

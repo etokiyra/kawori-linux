@@ -31,3 +31,6 @@
 pkg/
 src/
 *.pkg.tar.*
+
+# makepkg VCS source cache for the rei package
+/packages/rei/rei/
