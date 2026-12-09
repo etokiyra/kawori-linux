@@ -9,13 +9,30 @@ REPO=/var/db/kawori/repo
 KEY=/usr/share/kawori/kawori.gpg
 KEYID_FILE=/usr/share/kawori/kawori-keyid
 
-log "importing the Kawori signing key"
+# The Artix live image creates its pacman keyring at boot (gnupg-mount +
+# pacman-init). During the ISO build there is no keyring yet, so create one
+# from the packaged Artix keyring before using pacman.
+if [ ! -s /etc/pacman.d/gnupg/pubring.gpg ]; then
+	log "initialising the Artix keyring"
+	mkdir -p /etc/pacman.d/gnupg
+	pacman-key --init >/dev/null 2>&1 || log "warning: pacman-key --init failed"
+	pacman-key --populate artix >/dev/null 2>&1 ||
+		log "warning: pacman-key --populate artix failed"
+fi
+
+	log "importing the Kawori signing key"
 if [ -f "$KEY" ]; then
 	pacman-key --add "$KEY" >/dev/null 2>&1 || true
 	if [ -s "$KEYID_FILE" ]; then
 		pacman-key --lsign-key "$(head -1 "$KEYID_FILE")" >/dev/null 2>&1 || true
 	fi
 fi
+
+# Artix's live image recreates the keyring in a tmpfs at boot, which would
+# drop the Kawori key and make `pacman -Sy` fail on the Kawori database
+# signature. The keyring is already populated and baked into the image, so the
+# boot-time initialisation is not needed.
+rc-update del pacman-init default >/dev/null 2>&1 || true
 
 log "adding the Kawori repository"
 if ! grep -q '^\[kawori\]' /etc/pacman.conf; then
@@ -29,13 +46,15 @@ EOF
 fi
 
 log "refreshing package databases"
-pacman -Sy --noconfirm --disable-download-timeout >/dev/null 2>&1 ||
-	pacman -Sy --noconfirm >/dev/null 2>&1 || log "warning: pacman -Sy failed"
+pacman -Sy --noconfirm --disable-sandbox --disable-download-timeout >/dev/null 2>&1 ||
+	pacman -Sy --noconfirm --disable-sandbox >/dev/null 2>&1 ||
+	log "warning: pacman -Sy failed"
 
 log "installing the Kawori installer and branding"
-pacman -S --needed --noconfirm --disable-download-timeout \
+pacman -S --needed --noconfirm --disable-sandbox --disable-download-timeout \
 	kawori-branding kawori-installer rei >/dev/null 2>&1 ||
-	pacman -S --needed --noconfirm kawori-branding kawori-installer rei ||
+	pacman -S --needed --noconfirm --disable-sandbox \
+		kawori-branding kawori-installer rei ||
 	log "warning: could not install every Kawori package; check the build log"
 
 log "applying live branding"

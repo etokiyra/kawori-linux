@@ -76,6 +76,10 @@ archiso build:
 - `xorriso -as mkisofs` rebuilds the image with the original El Torito pair
   (BIOS GRUB + UEFI FAT image) and the volume label `KAWORI`.
 
+The build also initialises and populates the Artix pacman keyring, imports the
+Kawori signing key, and disables Artix's boot-time `pacman-init` service so the
+keyring (and the Kawori key) survives into the live system.
+
 The Artix kernel, initramfs, live-boot hooks and boot machinery are kept. The
 Volume label must stay in sync with `label=KAWORI` on the kernel command line,
 because Artix's initramfs finds the live medium by label.

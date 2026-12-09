@@ -24,7 +24,8 @@ Kawori is pre-alpha. Test in QEMU first and on disposable hardware only.
 - [ ] `kawori-install` starts and the dry-run plan is correct.
 - [ ] NetworkManager, `nmcli` and `nmtui` work.
 - [ ] `pacman -Sy` works against Artix mirrors.
-- [ ] The Kawori repo is visible: `pacman -Sl kawori`.
+- [ ] The Kawori repo is visible and trusted: `pacman -Sl kawori`.
+- [ ] `kawori-install --dry-run` prints the installation plan.
 
 ## Installer
 

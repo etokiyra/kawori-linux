@@ -27,6 +27,10 @@ format may change before the first release.
   extracts it, the `LiveOS/rootfs.img` squashfs is unpacked and repopulated in
   a chroot, repacked, and the ISO is rebuilt with the original BIOS/UEFI El
   Torito images and the volume label `KAWORI`.
+- The build initialises the Artix keyring, imports the Kawori key and disables
+  Artix's boot-time `pacman-init` (which would move the keyring to a tmpfs and
+  drop the Kawori key), and disables `hwclock` in the live image to avoid the
+  ~50 second RTC wait in QEMU.
 - The installer profiles are now XFCE (default), KDE Plasma 6, Cinnamon, MATE
   and LXQt. Window-manager profiles and their rice were removed; Artix still
   packages them for manual installation.
