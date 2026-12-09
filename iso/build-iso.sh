@@ -16,11 +16,16 @@ ROOT="$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)"
 ISO="${KAWORI_BASE_ISO:-$ROOT/build/iso/$ARTIX_ISO_NAME}"
 REPO="$ROOT/build/repo"
 KEYS="$ROOT/build/keys"
-OUT="${KAWORI_OUT:-$ROOT/out/kawori-x86_64-$(date -u +%Y%m%d).iso}"
 WORK="$ROOT/build/iso-work"
 TREE="$WORK/iso"
 ROOTFS="$WORK/rootfs"
 VOLID="KAWORI"
+VARIANT="${KAWORI_ISO_VARIANT:-offline}"
+case "$VARIANT" in
+	online|offline) ;;
+	*) printf 'error: KAWORI_ISO_VARIANT must be online or offline\n' >&2; exit 2 ;;
+esac
+OUT="${KAWORI_OUT:-$ROOT/out/kawori-$VARIANT-x86_64-$(date -u +%Y%m%d).iso}"
 
 if [ "$(id -u)" -ne 0 ]; then
 	echo "the ISO remaster needs root for chroot and mounts. Run: sudo $0" >&2
@@ -48,6 +53,10 @@ unmount_work() {
 [ -f "$ISO" ] || die "missing base image $ISO; run ./scripts/fetch-upstream.sh"
 [ -f "$REPO/kawori.db.tar.gz" ] || die "missing repo index; run ./scripts/build-packages.sh"
 [ -s "$KEYS/kawori-keyid" ] || die "missing signing key id; run ./scripts/build-packages.sh"
+if [ "$VARIANT" = offline ]; then
+	[ -f "$ROOT/build/offline/kawori-offline.db.tar.gz" ] ||
+		die "missing offline repo; run ./scripts/build-offline-repo.sh"
+fi
 
 for c in xorriso chroot mksquashfs unsquashfs bsdtar findmnt mountpoint mknod; do
 	if ! command -v "$c" >/dev/null 2>&1; then
@@ -58,6 +67,7 @@ for c in xorriso chroot mksquashfs unsquashfs bsdtar findmnt mountpoint mknod; d
 	fi
 done
 
+log "building the $VARIANT ISO"
 log "extracting $ISO"
 if [ -e "$WORK" ]; then
 	unmount_work
@@ -91,6 +101,11 @@ mkdir -p "$ROOTFS/var/db/kawori/repo" "$ROOTFS/usr/share/kawori"
 cp -a "$REPO"/. "$ROOTFS/var/db/kawori/repo/"
 cp -f "$REPO/kawori.gpg" "$ROOTFS/usr/share/kawori/kawori.gpg"
 cp -f "$KEYS/kawori-keyid" "$ROOTFS/usr/share/kawori/kawori-keyid"
+printf '%s\n' "$VARIANT" > "$ROOTFS/usr/share/kawori/iso-variant"
+if [ "$VARIANT" = offline ]; then
+	mkdir -p "$ROOTFS/var/db/kawori/offline"
+	cp -a "$ROOT/build/offline"/. "$ROOTFS/var/db/kawori/offline/"
+fi
 
 log "running the live-rootfs setup in a chroot"
 mkdir -p "$ROOTFS"/{proc,dev/pts,dev/shm} \

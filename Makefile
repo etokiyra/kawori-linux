@@ -1,7 +1,7 @@
 SHELL := /bin/bash
 .DEFAULT_GOAL := help
 
-.PHONY: help check fetch packages verify-repo pkgs iso vm publish clean
+.PHONY: help check fetch packages offline-repo verify-repo pkgs iso iso-online iso-offline vm publish clean
 
 help:
 	@printf '%s\n' \
@@ -9,9 +9,12 @@ help:
 	  '  make check       - verify host tools, KVM and the ISO toolchain' \
 	  '  make fetch       - download and verify the pinned Artix base image' \
 	  '  make packages    - build and sign the Kawori overlay into build/repo' \
+	  '  make offline-repo - build the self-contained no-desktop package bundle' \
 	  '  make verify-repo - check package and repository signatures' \
 	  '  make pkgs        - list Kawori overlay packages' \
-	  '  make iso         - remaster a Kawori live ISO (run with sudo)' \
+	  '  make iso         - build the offline (main) ISO (run with sudo)' \
+	  '  make iso-online  - build the network-only ISO (run with sudo)' \
+	  '  make iso-offline - build the offline (main) ISO (run with sudo)' \
 	  '  make vm          - boot the latest ISO in QEMU/KVM' \
 	  '  make publish     - copy the signed repo into the website tree' \
 	  '  make clean       - remove build outputs (keeps vendor/)'
@@ -25,14 +28,22 @@ fetch:
 packages:
 	./scripts/build-packages.sh
 
+offline-repo:
+	./scripts/build-offline-repo.sh
+
 verify-repo:
 	./scripts/verify-repo.sh
 
 pkgs:
 	@for d in packages/*/; do [ -f "$$d/PKGBUILD" ] && basename "$$d"; done
 
-iso:
-	./iso/build-iso.sh
+iso: iso-offline
+
+iso-online:
+	KAWORI_ISO_VARIANT=online ./iso/build-iso.sh
+
+iso-offline:
+	KAWORI_ISO_VARIANT=offline ./iso/build-iso.sh
 
 vm:
 	./scripts/vm/run-vm.sh

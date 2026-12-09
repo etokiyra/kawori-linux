@@ -47,6 +47,12 @@ format may change before the first release.
 
 ### Added
 
+- Two ISO variants: an offline image (main) carrying a signed no-desktop
+  package bundle, and a network-only online image. The offline image supports
+  both online and offline install modes; the online image supports online
+  only.
+- `make offline-repo` builds the self-contained no-desktop bundle. It is about
+  800 MiB with `linux-firmware` and 380 MiB without.
 - A `none` installer profile: a configured base system with no desktop, window
   manager or display manager. It is the offline-install target.
 - `linux-firmware` is now auto-detected instead of prompted: enabled on bare

@@ -55,11 +55,12 @@ it.
 
 ### Local + remote repo distribution
 
-The ISO carries the signed overlay at `/var/db/kawori/repo`. The installer
-copies it and the Kawori public key into the target and configures both the
-local snapshot and `https://kaworilinux.org/repo` in the target's
-`/etc/pacman.conf`. Artix packages still come from Artix mirrors, so a network
-connection is needed for the initial desktop install.
+The ISO carries the signed overlay at `/var/db/kawori/repo`. The offline ISO
+also carries a self-contained no-desktop bundle at `/var/db/kawori/offline`.
+The installer copies the overlay and the Kawori public key into the target and
+configures both the local snapshot and `https://kaworilinux.org/repo` in the
+target's `/etc/pacman.conf`. Artix packages come from the offline bundle or
+from the Artix mirrors, depending on the selected install mode.
 
 ### File ownership and branding
 
@@ -71,8 +72,10 @@ ships a conflicting `/usr/lib/os-release` file.
 
 ### 3. ISO
 
-The ISO is a **remaster of the pinned Artix base image**, not a from-scratch
-archiso build:
+Kawori builds two ISOs from the same pinned base: an **offline** image (main)
+with the no-desktop bundle and both install modes, and an **online** image with
+online mode only. Both are **remasters of the pinned Artix base image**, not
+from-scratch archiso builds:
 
 - `xorriso` extracts the ISO tree;
 - `unsquashfs` or `fsck.erofs` unpacks `LiveOS/rootfs.img`;

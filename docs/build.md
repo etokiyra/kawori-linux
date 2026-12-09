@@ -47,41 +47,84 @@ The public key is exported as `build/repo/kawori.asc` and `kawori.gpg`.
 
 Never run this target as root: `makepkg` refuses to build as root by design.
 
-## 3. Build the ISO
+## 3. Build the offline package bundle (offline ISO only)
 
 ```sh
-sudo ./iso/build-iso.sh
+make offline-repo
+```
+
+This downloads the complete no-desktop dependency closure (Artix base,
+`linux-lts`, GRUB, `kawori-base`, `kawori-desktop-none`, the common CLI tools
+and, by default, `linux-firmware`) into `build/offline`, then signs
+`kawori-offline.db`. It is roughly 800 MiB with firmware and 380 MiB without:
+
+```sh
+KAWORI_OFFLINE_FIRMWARE=0 make offline-repo
+```
+
+This target is only needed for the offline ISO.
+
+## 4. Build the ISO
+
+Kawori has two ISO variants:
+
+| Variant | Contains | Installer modes |
+| --- | --- | --- |
+| `offline` (main) | Kawori repo + the no-desktop offline package bundle | online and offline |
+| `online` | Kawori repo only | online only |
+
+```sh
+# main ISO: offline bundle included
+sudo make iso-offline
+
+# network-only ISO
+sudo make iso-online
+```
+
+`make iso` is an alias for `make iso-offline`. You can also call the script
+directly:
+
+```sh
+KAWORI_ISO_VARIANT=offline sudo ./iso/build-iso.sh
+KAWORI_ISO_VARIANT=online  sudo ./iso/build-iso.sh
 ```
 
 The script:
 
 1. extracts the Artix ISO with `xorriso`;
 2. unpacks `LiveOS/rootfs.img` (squashfs or erofs);
-3. copies `build/repo` and the Kawori key into the live rootfs;
+3. copies `build/repo`, the Kawori key and, for the offline variant,
+   `build/offline` into the live rootfs;
 4. runs `iso/rootfs-setup.sh` in a chroot (this needs network access for Artix
    packages);
 5. repacks the rootfs;
 6. writes the Kawori GRUB menu;
 7. rebuilds the ISO with the Artix BIOS/UEFI El Torito images.
 
-Output is `out/kawori-x86_64-YYYYMMDD.iso` plus a `.sha256` file.
+Output is `out/kawori-<variant>-x86_64-YYYYMMDD.iso` plus a `.sha256` file.
 
 Useful environment variables:
 
 | Variable | Effect |
 | --- | --- |
+| `KAWORI_ISO_VARIANT` | `offline` (default) or `online`. |
 | `KAWORI_OUT` | Output ISO path. |
 | `KAWORI_BASE_ISO` | Use a different Artix base image. |
 | `KAWORI_SERIAL` | `1` adds a serial console to GRUB and enables `agetty.ttyS0`. |
 | `KAWORI_KEEP_BUILD` | `1` keeps `build/iso-work` for debugging. |
+| `KAWORI_OFFLINE_FIRMWARE` | `0` omits firmware from the offline bundle. |
 
 ## 4. Test in QEMU
 
 ```sh
-make vm                 # newest ISO, UEFI, GUI
+./scripts/vm/run-vm.sh --iso out/kawori-offline-x86_64-YYYYMMDD.iso
+./scripts/vm/run-vm.sh --iso out/kawori-online-x86_64-YYYYMMDD.iso
 ./scripts/vm/run-vm.sh --bios
 ./scripts/vm/run-vm.sh --disk-only
 ```
+
+`make vm` picks the newest ISO in `out/`; with two variants it is safer to pass
+`--iso` explicitly.
 
 The helper uses KVM when available, q35, OVMF by default, virtio disk/net/vga,
 a 9p share and host SSH forwarding on port 2222. The GTK window grabs the

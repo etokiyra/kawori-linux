@@ -206,18 +206,18 @@ installer_preflight() {
 		umount -R "$KAWORI_TARGET" || die "could not unmount $KAWORI_TARGET"
 	fi
 
-	[ -d "$KAWORI_LIVE_REPO" ] ||
-		die "Kawori local repo not found at $KAWORI_LIVE_REPO"
+	[ -d "$KAWORI_PACKAGE_REPO" ] ||
+		die "package repo not found at $KAWORI_PACKAGE_REPO"
 
 	shopt -s nullglob
-	local -a profile_pkgs=("$KAWORI_LIVE_REPO"/kawori-desktop-"$PROFILE"-*.pkg.tar.zst)
+	local -a profile_pkgs=("$KAWORI_PACKAGE_REPO"/kawori-desktop-"$PROFILE"-*.pkg.tar.zst)
 	shopt -u nullglob
 	[ "${#profile_pkgs[@]}" -gt 0 ] ||
 		die "profile package kawori-desktop-$PROFILE is not in the local repo (build it first)"
 
-	# The installer still needs Artix binary packages for the desktop/base
-	# profile.  Fail before erasing the disk if the network is not up.
-	if command -v nm-online >/dev/null 2>&1; then
+	# The online installer needs Artix binary packages for the desktop/base
+	# profile. Fail before erasing the disk if the network is not up.
+	if [ "${INSTALL_MODE:-online}" = online ] && command -v nm-online >/dev/null 2>&1; then
 		nm-online -q -t 20 >/dev/null 2>&1 ||
 			die "no network connection; connect with nmcli and retry"
 	fi

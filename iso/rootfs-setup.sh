@@ -117,6 +117,16 @@ pacman -S --needed --noconfirm --disable-sandbox --disable-download-timeout \
 		exit 1
 	}
 
+VARIANT="$(cat /usr/share/kawori/iso-variant 2>/dev/null || echo online)"
+log "ISO variant: $VARIANT"
+if [ "$VARIANT" = offline ]; then
+	[ -f /var/db/kawori/offline/kawori-offline.db.tar.gz ] ||
+		{
+			log "error: the offline ISO is missing the offline package repo"
+			exit 1
+		}
+fi
+
 log "testing rei in the live image"
 /usr/bin/rei -n -v >/dev/null 2>&1 ||
 	{

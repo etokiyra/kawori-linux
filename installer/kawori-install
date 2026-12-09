@@ -20,6 +20,7 @@ KAWORI_TARGET="${KAWORI_TARGET:-/mnt}"
 . "${LIBDIR}/system.sh"
 
 PROFILE="xfce"
+INSTALL_MODE="online"
 TARGET_DISK=""
 HOSTNAME="kawori"
 USERNAME=""
@@ -51,6 +52,8 @@ TIMEZONE_SET=0
 LOCALE_SET=0
 KEYMAP_SET=0
 KERNEL_SET=0
+PROFILE_SET=0
+INSTALL_MODE_SET=0
 FILESYSTEM_SET=0
 LAYOUT_SET=0
 LUKS_SET=0
@@ -68,6 +71,8 @@ usage() {
 Usage: kawori-install [options]
 
   --profile NAME     xfce (default), plasma, cinnamon, mate, lxqt or none
+  --online           install from the network; all profiles (default)
+  --offline          install the no-desktop profile from the ISO
   --disk DEVICE      target block device (e.g. /dev/vda)
   --hostname NAME    default: kawori
   --user NAME        create this user (prompted if omitted)
@@ -113,6 +118,18 @@ updates.  Base and desktop packages come from the Artix repositories.
 EOF
 }
 
+offline_install_defaults() {
+	PROFILE=none
+	if [ "$KERNEL_SET" -eq 1 ] && [ "$KERNEL" != stable ] && [ "$KERNEL" != lts ]; then
+		die "offline mode only supports the stable/lts kernel"
+	fi
+	KERNEL=stable
+	if [ "$RECOMMENDED_SET" -eq 1 ] && [ "$INSTALL_RECOMMENDED" -eq 1 ]; then
+		warn "offline mode does not include the recommended CLI toolkit; skipping it"
+	fi
+	INSTALL_RECOMMENDED=0
+}
+
 cleanup() {
 	set +e
 	umount_pseudo "$KAWORI_TARGET"
@@ -121,7 +138,9 @@ cleanup() {
 
 while [ "$#" -gt 0 ]; do
 	case "$1" in
-		--profile) PROFILE="${2:-}"; shift 2 ;;
+		--profile) PROFILE="${2:-}"; PROFILE_SET=1; shift 2 ;;
+		--online) INSTALL_MODE=online; INSTALL_MODE_SET=1; shift ;;
+		--offline) INSTALL_MODE=offline; INSTALL_MODE_SET=1; shift ;;
 		--disk) TARGET_DISK="${2:-}"; shift 2 ;;
 		--hostname) HOSTNAME="${2:-}"; HOSTNAME_SET=1; shift 2 ;;
 		--user) USERNAME="${2:-}"; USERNAME_SET=1; shift 2 ;;
@@ -197,8 +216,57 @@ fi
 banner
 
 if [ "$EXECUTE" -eq 1 ]; then
-	network_setup ||
-		die "internet access is required to install packages; connect a network and retry"
+	offer_offline=0
+	if offline_available; then
+		offer_offline=1
+	fi
+
+	if [ "$INSTALL_MODE_SET" -eq 0 ]; then
+		if [ "$ASSUME_YES" -eq 1 ]; then
+			if [ "$offer_offline" -eq 1 ]; then
+				INSTALL_MODE=offline
+			else
+				INSTALL_MODE=online
+			fi
+		else
+			menu_default="$INSTALL_MODE"
+			if [ "$offer_offline" -eq 1 ]; then
+				menu_default=offline
+			fi
+			INSTALL_MODE="$(install_mode_menu "$menu_default" "$offer_offline")"
+		fi
+	fi
+
+	case "$INSTALL_MODE" in
+		online) ;;
+		offline)
+			[ "$offer_offline" -eq 1 ] ||
+				die "offline mode is not available on this ISO"
+			if [ "$PROFILE_SET" -eq 1 ] && [ "$PROFILE" != none ]; then
+				die "offline mode only supports --profile none"
+			fi
+			offline_install_defaults
+			log "Offline install selected; network setup will be skipped"
+			;;
+		*) die "installation mode must be 'online' or 'offline'" ;;
+	esac
+
+	if [ "$INSTALL_MODE" = online ]; then
+		network_setup ||
+			die "internet access is required for an online install; connect a network and retry"
+		KAWORI_PACKAGE_REPO="$KAWORI_LIVE_REPO"
+	else
+		KAWORI_PACKAGE_REPO="$KAWORI_OFFLINE_REPO"
+	fi
+else
+	if [ "$INSTALL_MODE" = offline ]; then
+		offline_available ||
+			die "offline mode is not available on this ISO"
+		if [ "$PROFILE_SET" -eq 1 ] && [ "$PROFILE" != none ]; then
+			die "offline mode only supports --profile none"
+		fi
+		offline_install_defaults
+	fi
 fi
 
 if [ ! -r "${PROFILEDIR}/${PROFILE}.list" ]; then
@@ -210,7 +278,7 @@ if [ "$EXECUTE" -eq 1 ]; then
 	trap cleanup EXIT
 	trap 'exit 130' INT TERM
 
-	if [ "$ASSUME_YES" -eq 0 ]; then
+	if [ "$ASSUME_YES" -eq 0 ] && [ "$INSTALL_MODE" = online ]; then
 		section "Desktop / window manager"
 		PROFILE="$(profile_menu "$PROFILE")"
 	fi
@@ -252,7 +320,8 @@ if [ "$EXECUTE" -eq 1 ]; then
 			USE_LUKS=0
 		fi
 	fi
-	if [ "$KERNEL_SET" -eq 0 ] && [ "$ASSUME_YES" -eq 0 ]; then
+	if [ "$KERNEL_SET" -eq 0 ] && [ "$ASSUME_YES" -eq 0 ] &&
+		[ "$INSTALL_MODE" = online ]; then
 		section "Kernel"
 		printf '  %sstable%s    6.18 LTS, current default (linux-lts)\n' "$C_CYAN" "$C_RESET"
 		printf '  %smainline%s  7.3 latest (linux)\n' "$C_CYAN" "$C_RESET"
@@ -279,7 +348,8 @@ if [ "$EXECUTE" -eq 1 ]; then
 	if [ "$BLUETOOTH_SET" -eq 0 ] && [ "$ASSUME_YES" -eq 0 ]; then
 		yesno "Enable the Bluetooth service?" 1 || ENABLE_BLUETOOTH=0
 	fi
-	if [ "$RECOMMENDED_SET" -eq 0 ] && [ "$ASSUME_YES" -eq 0 ]; then
+	if [ "$RECOMMENDED_SET" -eq 0 ] && [ "$ASSUME_YES" -eq 0 ] &&
+		[ "$INSTALL_MODE" = online ]; then
 		section "Extras"
 		yesno "Install the recommended CLI toolkit?" 1 || INSTALL_RECOMMENDED=0
 	fi
@@ -414,6 +484,7 @@ install_profile
 install_recommended
 install_vm_guest
 install_repo_copy
+finalize_target_repos
 
 configure_system
 install_bootloader

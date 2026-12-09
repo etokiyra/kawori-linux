@@ -60,6 +60,13 @@ Kawori is pre-alpha. Test in QEMU first and on disposable hardware only.
 - [ ] The QEMU window grabs the keyboard, so `Super` shortcuts reach the guest.
 - [ ] Shutdown and reboot complete cleanly.
 
+## ISO variants
+
+- [ ] The offline ISO boots and exposes both online and offline modes.
+- [ ] Offline mode installs the `none` profile with the network disconnected.
+- [ ] The online ISO exposes only online mode.
+- [ ] An offline install boots to a working NetworkManager/base system.
+
 ## Package and repo
 
 - [ ] `make packages` produces packages and signatures.

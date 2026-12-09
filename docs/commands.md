@@ -56,6 +56,12 @@ kawori-install --dry-run
 sudo kawori-install --yes --profile xfce --disk /dev/vda
 sudo kawori-install --disk /dev/vda --fs btrfs --luks
 sudo kawori-install --layout manual --root-part /dev/vda3 --esp-part /dev/vda1
+
+# offline ISO: no desktop, no network
+sudo kawori-install --offline --profile none --disk /dev/vda
+
+# offline ISO with network available: all profiles
+sudo kawori-install --online --profile xfce --disk /dev/vda
 ```
 
 ## Installed system

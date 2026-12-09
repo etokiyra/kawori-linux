@@ -48,6 +48,7 @@ kawori-install
 | Option | Meaning |
 | --- | --- |
 | `--profile NAME` | `xfce` (default), `plasma`, `cinnamon`, `mate`, `lxqt`, `none` |
+| `--online` / `--offline` | Installation source; offline is no-desktop only and needs the offline ISO |
 | `--disk DEVICE` | Target disk, e.g. `/dev/vda` or `/dev/nvme0n1` |
 | `--hostname NAME` | Default `kawori` |
 | `--user NAME` | Create this user (prompted otherwise) |
@@ -112,17 +113,28 @@ Initramfs images are generated with `mkinitcpio`. LUKS installs add the
 `encrypt` hook and boot with
 `cryptdevice=UUID=...:kawori-root` on the kernel command line.
 
-## Network
+## Network and installation modes
 
-Before asking for installer options, `kawori-install` checks that
-`artixlinux.org:443` is reachable. If it is not, it offers:
+The installer offers two modes on the offline ISO and only the online mode on
+the online ISO:
+
+- **online** — all desktop profiles; Artix packages come from the network.
+- **offline** — no-desktop profile only; packages come from the signed
+  `kawori-offline` bundle on the ISO.
+
+In online mode, `kawori-install` checks that `artixlinux.org:443` is reachable.
+If it is not, it offers:
 
 - a Wi-Fi picker backed by NetworkManager (`nmcli`);
 - `nmtui` for advanced wired/Wi-Fi/VPN setup;
 - a retry option with diagnostics (no route, DNS failure, or blocked TCP).
 
-The install cannot proceed without network access because Artix packages come
-from the online mirrors. The local Kawori repo alone is not enough.
+The offline ISO can install without any network and defaults to offline mode;
+choose online in the menu, or pass `--online`, to install a desktop. The
+offline bundle contains the full no-desktop dependency closure; desktop
+profiles still require the online mode. After an offline install, the target
+gets the normal online repository configuration for future updates, plus a copy
+of the offline snapshot under `/var/db/kawori/offline`.
 
 ## What the installer does
 

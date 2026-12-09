@@ -35,10 +35,14 @@ consumes Artix's repositories and adds a thin layer.
 - The installer can plan and perform a GPT install with an EFI or BIOS boot
   partition, ext4/XFS/Btrfs root, a swapfile, and optional LUKS2 root
   encryption with a separate unencrypted `/boot`.
-- The installer checks internet access first and offers a Wi-Fi helper when
-  the live image is offline. It then offers a desktop selection, an LTS,
-  mainline or Zen kernel, the lib32 repository, the Arch extra/multilib
-  repositories, audio and Bluetooth toggles, and a recommended CLI toolkit.
+- Two ISO variants: an **offline** ISO (main) with a signed no-desktop package
+  bundle and both online/offline install modes, and an **online** ISO for
+  network installs. Online mode offers every desktop profile and a Wi-Fi
+  helper; offline mode installs the configured no-desktop system without a
+  network.
+- The installer offers a desktop selection, an LTS, mainline or Zen kernel,
+  the lib32 repository, the Arch extra/multilib repositories, audio and
+  Bluetooth toggles, and a recommended CLI toolkit.
 - Every desktop session is started through a small wrapper that guarantees a
   user D-Bus session (`DBUS_SESSION_BUS_ADDRESS`) for the desktop.
 - `rei` is a libalpm-backed package manager with an opt-in AUR workflow.
@@ -59,7 +63,13 @@ consumes Artix's repositories and adds a thin layer.
 
 ## ISO availability
 
-**A public Kawori ISO is coming soon, but it is not available yet.**
+**Public Kawori ISOs are coming soon, but they are not available yet.**
+
+There will be two images:
+
+- `kawori-offline-x86_64-*.iso` — the main image; includes the signed
+  no-desktop package bundle and can install online or offline.
+- `kawori-online-x86_64-*.iso` — network-only; all desktop profiles.
 
 Before the first public image, these need to pass:
 
