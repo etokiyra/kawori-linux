@@ -79,6 +79,10 @@ format may change before the first release.
 
 ### Fixed
 
+- `grub-mkconfig` no longer runs Artix's `31_efi_bootnext` or
+  `60_memtest86+` inside the installer chroot; they can abort the generated
+  GRUB configuration after `grub-install` has already succeeded.
+
 - `install_bootloader` disables `30_uefi-firmware`, `40_custom` and
   `41_custom` while running `grub-mkconfig`, then restores them. Those scripts
   are optional and `30_uefi-firmware` can abort `grub-mkconfig` inside a

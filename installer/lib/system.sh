@@ -319,17 +319,21 @@ install_bootloader() {
 		target_chroot grub-install --target=i386-pc --recheck "$grub_disk" ||
 			die "grub-install (BIOS) failed"
 	fi
-	# 30_uefi-firmware and the custom-entry scripts are optional and can fail
-	# inside a chroot (GRUB 2.16's 30_uefi-firmware in particular). Disable
-	# them for generation, then restore them; 10_linux provides the kernel
-	# entries we actually need.
-	local grub_disabled="" s f
-	for s in 30_uefi-firmware 40_custom 41_custom; do
-		f="$KAWORI_TARGET/etc/grub.d/$s"
-		if [ -x "$f" ]; then
-			chmod -x "$f"
-			grub_disabled="$grub_disabled $f"
-		fi
+	# Optional GRUB scripts can fail inside a chroot. Artix's 31_efi_bootnext
+	# inspects firmware entries and aborts grub-mkconfig after grub-install
+	# has already succeeded; 30_uefi-firmware, os-prober, custom and memtest
+	# scripts are also unnecessary for the initial Kawori entry. Disable every
+	# script except the header and the Linux/Xen kernel generators, then
+	# restore the executable bits.
+	local grub_disabled="" f base
+	for f in "$KAWORI_TARGET"/etc/grub.d/*; do
+		[ -x "$f" ] || continue
+		base="$(basename "$f")"
+		case "$base" in
+			00_header|10_linux|20_linux_xen) continue ;;
+		esac
+		chmod -x "$f"
+		grub_disabled="$grub_disabled $f"
 	done
 	if ! target_chroot grub-mkconfig -o /boot/grub/grub.cfg; then
 		for f in $grub_disabled; do chmod +x "$f"; done
