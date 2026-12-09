@@ -249,7 +249,7 @@ done
 xorriso "${ISO_ARGS[@]}" -o "$OUT" "$TREE" >/dev/null
 
 [ -f "$OUT" ] || die "xorriso did not produce $OUT"
-sha256sum "$OUT" > "$OUT.sha256"
+(cd "$(dirname "$OUT")" && sha256sum "$(basename "$OUT")" > "$(basename "$OUT").sha256")
 log "created $OUT"
 log "checksum: $(cat "$OUT.sha256")"
 
