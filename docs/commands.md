@@ -25,8 +25,14 @@ make pkgs
 ## ISO and VM
 
 ```sh
-# newest ISO, UEFI, GUI (keyboard grabs on hover)
-./scripts/vm/run-vm.sh
+# newest offline ISO, UEFI, GUI (keyboard grabs on hover)
+./scripts/vm/run-vm.sh --iso
+
+# newest online ISO
+./scripts/vm/run-vm.sh --iso online
+
+# specific ISO
+./scripts/vm/run-vm.sh --iso out/kawori-offline-x86_64-YYYYMMDD.iso
 
 # BIOS instead of UEFI
 ./scripts/vm/run-vm.sh --bios

@@ -117,14 +117,14 @@ Useful environment variables:
 ## 4. Test in QEMU
 
 ```sh
-./scripts/vm/run-vm.sh --iso out/kawori-offline-x86_64-YYYYMMDD.iso
-./scripts/vm/run-vm.sh --iso out/kawori-online-x86_64-YYYYMMDD.iso
+./scripts/vm/run-vm.sh --iso          # newest offline ISO (main)
+./scripts/vm/run-vm.sh --iso online   # newest online ISO
+./scripts/vm/run-vm.sh --iso PATH     # specific ISO
 ./scripts/vm/run-vm.sh --bios
-./scripts/vm/run-vm.sh --disk-only
+./scripts/vm/run-vm.sh --disk-only    # boot the installed disk, no ISO
 ```
 
-`make vm` picks the newest ISO in `out/`; with two variants it is safer to pass
-`--iso` explicitly.
+`make vm` is the same as `run-vm.sh --iso`: it boots the newest offline ISO.
 
 The helper uses KVM when available, q35, OVMF by default, virtio disk/net/vga,
 a 9p share and host SSH forwarding on port 2222. The GTK window grabs the

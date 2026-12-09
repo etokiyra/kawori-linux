@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Boot the newest Kawori ISO in QEMU/KVM.
+# Boot a Kawori ISO or the installed qcow2 disk in QEMU/KVM.
 set -eu
 
 ROOT="$(cd "$(dirname "$(readlink -f "$0")")/../.." && pwd)"
@@ -22,7 +22,9 @@ usage: run-vm.sh [options]
   --serial         attach serial console to stdio (ISO built with
                    KAWORI_SERIAL=1)
   --disk-only      boot the installed qcow2 instead of the ISO
-  --iso PATH       ISO to boot (default: newest out/*.iso)
+  --iso [offline|online|PATH]
+                   ISO to boot. No value: newest offline ISO.
+                   Default: newest offline ISO, falling back to any ISO.
   --disk PATH      qcow2 disk (default: build/vm/kawori.qcow2)
   --share DIR      host directory shared with the guest over 9p
   --ssh-port PORT  host port forwarded to guest sshd (default: 2222)
@@ -36,7 +38,16 @@ while [ "$#" -gt 0 ]; do
 		--bios) BIOS=1; shift ;;
 		--serial) SERIAL=1; shift ;;
 		--disk-only) DISK_ONLY=1; shift ;;
-		--iso) ISO="${2:-}"; shift 2 ;;
+		--iso)
+			if [ "$#" -ge 2 ] && [ "${2#-}" = "$2" ]; then
+				ISO="$2"
+				shift 2
+			else
+				ISO=offline
+				shift
+			fi
+			;;
+		--iso=*) ISO="${1#--iso=}"; shift ;;
 		--disk) DISK="${2:-}"; shift 2 ;;
 		--share) SHARE_DIR="${2:-}"; shift 2 ;;
 		--ssh-port) SSH_PORT="${2:-}"; shift 2 ;;
@@ -52,12 +63,27 @@ command -v qemu-system-x86_64 >/dev/null 2>&1 || {
 	exit 1
 }
 
+latest_iso() {
+	local pattern="$1"
+	find "$ROOT/out" -maxdepth 1 -name "$pattern" -printf '%T@ %p\n' 2>/dev/null |
+		sort -nr | head -1 | cut -d' ' -f2-
+}
+
 if [ "$DISK_ONLY" -eq 0 ]; then
+	case "$ISO" in
+		"")
+			ISO="$(latest_iso 'kawori-offline-*.iso')"
+			[ -n "$ISO" ] || ISO="$(latest_iso '*.iso')"
+			;;
+		offline) ISO="$(latest_iso 'kawori-offline-*.iso')" ;;
+		online) ISO="$(latest_iso 'kawori-online-*.iso')" ;;
+		any|latest) ISO="$(latest_iso '*.iso')" ;;
+	esac
 	if [ -z "$ISO" ]; then
-		ISO="$(find "$ROOT/out" -maxdepth 1 -name '*.iso' -printf '%T@ %p\n' 2>/dev/null |
-			sort -nr | head -1 | cut -d' ' -f2-)"
+		echo "no ISO found; build one or pass --iso PATH" >&2
+		exit 1
 	fi
-	[ -n "$ISO" ] && [ -f "$ISO" ] || { echo "no ISO found; build one or use --iso" >&2; exit 1; }
+	[ -f "$ISO" ] || { echo "ISO not found: $ISO" >&2; exit 1; }
 fi
 
 if [ ! -f "$DISK" ]; then
