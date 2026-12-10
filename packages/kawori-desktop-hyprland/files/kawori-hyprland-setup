@@ -9,6 +9,15 @@ if [ "$(id -u)" -eq 0 ]; then
 	exit 1
 fi
 
+# Keep C++/Qt builds inside the memory budget of small VMs.
+if [ -f /etc/makepkg.conf ]; then
+	sudo sed -i 's/^MAKEFLAGS=.*/MAKEFLAGS="-j2"/' /etc/makepkg.conf
+	grep -q '^CMAKE_BUILD_PARALLEL_LEVEL=' /etc/makepkg.conf ||
+		printf 'export CMAKE_BUILD_PARALLEL_LEVEL=2\n' | sudo tee -a /etc/makepkg.conf >/dev/null
+	grep -q '^CARGO_BUILD_JOBS=' /etc/makepkg.conf ||
+		printf 'export CARGO_BUILD_JOBS=2\n' | sudo tee -a /etc/makepkg.conf >/dev/null
+fi
+
 shell="$(cat /etc/kawori/hyprland-shell 2>/dev/null || echo caelestia)"
 case "$shell" in
 	caelestia|end4) ;;
@@ -21,6 +30,12 @@ case "$shell" in
 			{ echo "rei is required but not installed" >&2; exit 1; }
 		command -v yay >/dev/null 2>&1 ||
 			rei -y -ai yay-bin
+		# Caelestia needs pipewire-jack, which conflicts with jack2.
+		if pacman -Q jack2 >/dev/null 2>&1 &&
+			! pacman -Q pipewire-jack >/dev/null 2>&1; then
+			sudo pacman -Rdd --noconfirm jack2
+		fi
+		sudo pacman -S --needed --noconfirm pipewire-jack
 		command -v caelestia >/dev/null 2>&1 ||
 			rei -y -ai caelestia-cli
 		caelestia install --noconfirm --aur-helper yay
