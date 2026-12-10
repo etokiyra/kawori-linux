@@ -1,8 +1,7 @@
 #!/bin/sh
 # Session wrapper for Hyprland. Used by greetd/tuigreet (and any other
-# launcher): OpenRC has no systemd user manager, so make sure the session has
-# a D-Bus daemon and the usual Wayland session variables before starting
-# Hyprland through its watchdog launcher.
+# launcher): set the Wayland session variables, then let kawori-session start
+# D-Bus and PipeWire before launching Hyprland through its watchdog.
 set -eu
 
 export XDG_SESSION_TYPE="${XDG_SESSION_TYPE:-wayland}"
@@ -13,10 +12,4 @@ if [ -z "${XDG_RUNTIME_DIR:-}" ] && [ -d "/run/user/$(id -u)" ]; then
 	export XDG_RUNTIME_DIR="/run/user/$(id -u)"
 fi
 
-if [ -n "${DBUS_SESSION_BUS_ADDRESS:-}" ]; then
-	exec /usr/bin/start-hyprland "$@"
-fi
-if command -v dbus-run-session >/dev/null 2>&1; then
-	exec dbus-run-session -- /usr/bin/start-hyprland "$@"
-fi
-exec /usr/bin/start-hyprland "$@"
+exec /usr/bin/kawori-session /usr/bin/start-hyprland "$@"

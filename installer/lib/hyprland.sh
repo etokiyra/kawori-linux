@@ -63,6 +63,8 @@ hypr_write_fallback_config() {
 # The chosen shell did not finish installing; run kawori-hyprland-setup
 # from a terminal and log out/in afterwards.
 monitor = , preferred, auto, 1
+exec-once = gnome-keyring-daemon --start --components=secrets
+exec-once = /usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1
 exec-once = /usr/bin/kawori-rice-apply
 EOF
 	case "${HYPR_SHELL:-}" in
