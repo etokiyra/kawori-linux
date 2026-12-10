@@ -110,7 +110,7 @@ hypr_finish_end4() {
 		uv venv --prompt .venv "$HOME/.local/state/quickshell/.venv" -p 3.12
 		. "$HOME/.local/state/quickshell/.venv/bin/activate"
 		uv pip install -r "$HOME/.cache/dots-hyprland/sdata/uv/requirements.txt"
-	' || warn "end-4 Python environment setup failed; run kawori-hyprland-setup later"
+	' || warn "end-4 Python environment setup failed; run kawori-hyprland-setup later (see /var/log/kawori-install.log)"
 
 	hypr_add_theme_hook ".config/hypr/custom/execs.lua"
 }
@@ -147,13 +147,14 @@ EOF
 		hypr_finish_end4
 		if [ -x "$KAWORI_TARGET/usr/bin/qs" ] &&
 			[ -d "$KAWORI_TARGET/home/$USERNAME/.config/quickshell/ii" ]; then
+			hypr_remove_fallback_config
 			ok "end-4 / illogical-impulse installed"
 		else
-			warn "end-4 finished but the shell is incomplete; run kawori-hyprland-setup later"
+			warn "end-4 finished but the shell is incomplete; run kawori-hyprland-setup later (see /var/log/kawori-install.log)"
 			hypr_write_fallback_config
 		fi
 	else
-		warn "end-4 setup did not finish; run kawori-hyprland-setup in Hyprland to retry"
+		warn "end-4 setup did not finish; run kawori-hyprland-setup in Hyprland to retry (see /var/log/kawori-install.log)"
 		hypr_write_fallback_config
 	fi
 	rm -f "$script"
@@ -164,7 +165,7 @@ hypr_install_caelestia() {
 	# caelestia-cli is in the AUR. rei builds it as the target user and uses
 	# sudo only for the final libalpm transaction.
 	if ! hypr_run_user bash -lc 'rei -y -ai caelestia-cli'; then
-		warn "caelestia-cli could not be built; run kawori-hyprland-setup in Hyprland to retry"
+		warn "caelestia-cli could not be built; run kawori-hyprland-setup in Hyprland to retry (see /var/log/kawori-install.log)"
 		hypr_write_fallback_config
 		return 0
 	fi
@@ -193,17 +194,18 @@ hypr_install_caelestia() {
 			' >/dev/null 2>&1 ||
 				warn "could not pre-seed the Caelestia Hanami scheme"
 		fi
+		hypr_remove_fallback_config
 		hypr_add_theme_hook ".config/caelestia/hypr-user.lua"
 		if [ -x "$KAWORI_TARGET/usr/bin/caelestia" ] &&
 			[ -x "$KAWORI_TARGET/usr/bin/qs" ] &&
 			[ -f "$KAWORI_TARGET/home/$USERNAME/.config/hypr/hyprland.lua" ]; then
 			ok "Caelestia installed"
 		else
-			warn "Caelestia finished but the dotfiles are incomplete; run kawori-hyprland-setup later"
+			warn "Caelestia finished but the dotfiles are incomplete; run kawori-hyprland-setup later (see /var/log/kawori-install.log)"
 			hypr_write_fallback_config
 		fi
 	else
-		warn "Caelestia dotfiles did not finish; run kawori-hyprland-setup in Hyprland to retry"
+		warn "Caelestia dotfiles did not finish; run kawori-hyprland-setup in Hyprland to retry (see /var/log/kawori-install.log)"
 		hypr_write_fallback_config
 	fi
 }
@@ -217,8 +219,6 @@ install_hypr_shell() {
 		caelestia|end4) ;;
 		*) die "unknown Hyprland shell: ${HYPR_SHELL:-}" ;;
 	esac
-
-	hypr_remove_fallback_config
 
 	log "Preparing the Hyprland shell build environment"
 	# These are required by the AUR/end-4 installers even when the shell

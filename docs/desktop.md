@@ -99,7 +99,9 @@ manager wrappers start one explicitly:
 
 - LightDM: `session-wrapper=/usr/bin/kawori-lightdm-session`;
 - SDDM X11: `SessionCommand=/usr/bin/kawori-sddm-x11-session`;
-- SDDM Wayland: `SessionCommand=/usr/bin/kawori-sddm-wayland-session`.
+- SDDM Wayland: `SessionCommand=/usr/bin/kawori-sddm-wayland-session`;
+- greetd/tuigreet: `--cmd /usr/bin/kawori-hyprland-session`, which starts
+  `start-hyprland`.
 
 The wrapper runs `dbus-run-session` when `DBUS_SESSION_BUS_ADDRESS` is empty,
 then delegates to the distribution's `Xsession`/`wayland-session`. This keeps

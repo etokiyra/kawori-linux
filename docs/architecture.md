@@ -127,8 +127,8 @@ Kernels are Artix's: `linux-lts` (stable default), `linux` (mainline) and
 `cryptdevice=UUID=...:kawori-root` to the kernel command line.
 
 The installer also enables Arch's `extra`/`multilib` repositories through
-`artix-archlinux-support`, and points LightDM/SDDM at the Kawori session
-wrappers that start `dbus-run-session` for the desktop.
+`artix-archlinux-support`, and points LightDM/SDDM/greetd at the Kawori
+session wrappers that start `dbus-run-session` for the desktop.
 
 ## Known risks and open work
 
