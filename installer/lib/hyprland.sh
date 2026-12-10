@@ -26,7 +26,7 @@ EOF
 }
 
 hypr_add_theme_hook() {
-	local file="$1" home="/home/$USERNAME"
+	local rel="$1" file="$KAWORI_TARGET/home/$USERNAME/$1" dir
 	mkdir -p "$(dirname "$file")"
 	if [ ! -e "$file" ]; then
 		hypr_theme_hook_body > "$file"
@@ -36,11 +36,12 @@ hypr_add_theme_hook() {
 			hypr_theme_hook_body
 		} >> "$file"
 	fi
-	chown -R "$USERNAME:$USERNAME" "$(dirname "$file")" 2>/dev/null || true
+	dir="$(dirname "$rel")"
+	target_chroot chown -R "$USERNAME:$USERNAME" "/home/$USERNAME/$dir" \
+		2>/dev/null || true
 }
 
 hypr_finish_end4() {
-	local home="/home/$USERNAME"
 	# The end-4 installer skips its system setup step inside a chroot (it
 	# looks for /run/openrc/softlevel), so provide the OpenRC pieces here.
 	target_chroot getent group i2c >/dev/null 2>&1 ||
@@ -56,7 +57,7 @@ hypr_finish_end4() {
 		uv pip install -r "$HOME/.cache/dots-hyprland/sdata/uv/requirements.txt"
 	' || warn "end-4 Python environment setup failed; run kawori-hyprland-setup later"
 
-	hypr_add_theme_hook "$home/.config/hypr/custom/execs.lua"
+	hypr_add_theme_hook ".config/hypr/custom/execs.lua"
 }
 
 hypr_install_end4() {
@@ -86,10 +87,10 @@ EOF
 	if target_chroot timeout 7200 runuser -u "$USERNAME" -- env \
 		HOME="$home" XDG_CONFIG_HOME="$home/.config" XDG_CACHE_HOME="$home/.cache" \
 		XDG_DATA_HOME="$home/.local/share" XDG_STATE_HOME="$home/.local/state" \
-		XDG_RUNTIME_DIR="/tmp" bash "$script"; then
+		XDG_RUNTIME_DIR="/tmp" bash /tmp/kawori-end4-setup.sh; then
 		hypr_finish_end4
 		if [ -x "$KAWORI_TARGET/usr/bin/qs" ] &&
-			[ -d "$home/.config/quickshell/ii" ]; then
+			[ -d "$KAWORI_TARGET/home/$USERNAME/.config/quickshell/ii" ]; then
 			ok "end-4 / illogical-impulse installed"
 		else
 			warn "end-4 finished but the shell is incomplete; run kawori-hyprland-setup later"
@@ -128,9 +129,9 @@ hypr_install_caelestia() {
 			' >/dev/null 2>&1 ||
 				warn "could not pre-seed the Caelestia Hanami scheme"
 		fi
-		hypr_add_theme_hook "$home/.config/caelestia/hypr-user.lua"
+		hypr_add_theme_hook ".config/caelestia/hypr-user.lua"
 		if [ -x "$KAWORI_TARGET/usr/bin/caelestia" ] &&
-			[ -f "$home/.config/hypr/hyprland.lua" ]; then
+			[ -f "$KAWORI_TARGET/home/$USERNAME/.config/hypr/hyprland.lua" ]; then
 			ok "Caelestia installed"
 		else
 			warn "Caelestia finished but the dotfiles are incomplete; run kawori-hyprland-setup later"
@@ -165,7 +166,7 @@ install_hypr_shell() {
 		"$KAWORI_TARGET/home/$USERNAME/.config" \
 		"$KAWORI_TARGET/home/$USERNAME/.local/share" \
 		"$KAWORI_TARGET/home/$USERNAME/.local/state"
-	chown -R "$USERNAME:$USERNAME" "$KAWORI_TARGET/home/$USERNAME"
+	target_chroot chown -R "$USERNAME:$USERNAME" "/home/$USERNAME"
 	printf '%s\n' "$HYPR_SHELL" > "$KAWORI_TARGET/etc/kawori/hyprland-shell"
 
 	case "$HYPR_SHELL" in
