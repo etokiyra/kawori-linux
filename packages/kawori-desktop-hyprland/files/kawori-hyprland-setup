@@ -28,6 +28,10 @@ case "$shell" in
 		fi
 		;;
 	end4)
+		command -v git >/dev/null 2>&1 ||
+			{ echo "git is required but not installed" >&2; exit 1; }
+		command -v uv >/dev/null 2>&1 ||
+			{ echo "uv is required but not installed" >&2; exit 1; }
 		dir="$HOME/.cache/dots-hyprland"
 		rm -rf "$dir"
 		git clone --depth=1 https://github.com/end-4/dots-hyprland.git "$dir"
