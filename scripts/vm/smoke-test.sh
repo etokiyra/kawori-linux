@@ -209,6 +209,28 @@ ps -eo user,pid,comm,args 2>/dev/null |
 	grep -v grep | head -10 | sed 's/^/  /'
 [ -d /tmp/.X11-unix ] && ok "X11 socket directory present" ||
 	warn "no /tmp/.X11-unix"
+
+section "D-Bus session"
+dbus_addr="${DBUS_SESSION_BUS_ADDRESS:-}"
+if [ -z "$dbus_addr" ]; then
+	hypr_pid="$(pgrep -u "$UID_NUM" -x Hyprland 2>/dev/null | head -1)"
+	if [ -n "$hypr_pid" ] && [ -r "/proc/$hypr_pid/environ" ]; then
+		dbus_addr="$(tr '\0' '\n' < "/proc/$hypr_pid/environ" |
+			sed -n 's/^DBUS_SESSION_BUS_ADDRESS=//p' | head -1)"
+	fi
+fi
+if [ -n "$dbus_addr" ]; then
+	ok "graphical session bus address found"
+	if DBUS_SESSION_BUS_ADDRESS="$dbus_addr" dbus-send --session --print-reply \
+		--dest=org.freedesktop.DBus / org.freedesktop.DBus.ListNames \
+		>/dev/null 2>&1; then
+		ok "session bus reachable"
+	else
+		warn "session bus address exists but is not reachable"
+	fi
+else
+	warn "could not find the graphical session bus address"
+fi
 if have Hyprland || have hyprctl; then
 	if have hyprctl && hyprctl version >/dev/null 2>&1; then
 		ok "Hyprland compositor responding"
