@@ -60,6 +60,25 @@ Kawori is pre-alpha. Test in QEMU first and on disposable hardware only.
 - [ ] The QEMU window grabs the keyboard, so `Super` shortcuts reach the guest.
 - [ ] Shutdown and reboot complete cleanly.
 
+## Hyprland
+
+Run both shell variants from a fresh online install:
+
+- [ ] LightDM offers `Kawori Hyprland` and starts it on both BIOS and UEFI.
+- [ ] `echo "$DBUS_SESSION_BUS_ADDRESS"` is non-empty inside the session.
+- [ ] Hyprland starts the Caelestia or end-4 shell without a Lua/config error.
+- [ ] `hyprctl version` responds and the compositor draws the Hanami wallpaper.
+- [ ] The GTK apps use Papirus and Bibata Modern Ice (`gsettings get ...`).
+- [ ] Caelestia: `caelestia scheme set -n hanami -m dark` and
+      `caelestia wallpaper -f /usr/share/backgrounds/kawori/kawori-dark-3840x2160.png`
+      both succeed, and the shell reloads the palette.
+- [ ] end-4: `~/.config/quickshell/ii/scripts/colors/switchwall.sh --image ...
+      --mode dark --type scheme-tonal-spot` updates the wallpaper and colours.
+- [ ] `kawori-theme light` and `kawori-theme dark` switch wallpaper and palette.
+- [ ] `ydotoold` is running and `ydotool` is usable from the session.
+- [ ] `i2c-dev` and `uinput` are loaded (`lsmod`).
+- [ ] Re-running `kawori-hyprland-setup` is idempotent.
+
 ## Installed-system smoke test
 
 From the host, while the VM is running:
