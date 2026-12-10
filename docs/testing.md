@@ -64,6 +64,23 @@ Kawori is pre-alpha. Test in QEMU first and on disposable hardware only.
 
 Run both shell variants from a fresh online install:
 
+### Caelestia — verified
+
+Verified on 2026-12-10 in QEMU/UEFI with the online installer:
+
+- Hyprland 0.57.2, kernel `7.3.6-zen1-1-zen`, 4 GiB RAM;
+- greetd/tuigreet starts `start-hyprland` on tty7;
+- the graphical session has a reachable D-Bus bus and PipeWire/WirePlumber;
+- the Caelestia shell starts with the Hanami wallpaper, colours and Kawori
+  branding;
+- `kawori-desktop-hyprland 0.1.0-10` and `kawori-installer 0.1.0-19`;
+- smoke test: 48 pass, 0 fail. The remaining warnings were AUR build orphans,
+  a missing Spice channel, and the SSH shell not inheriting
+  `HYPRLAND_INSTANCE_SIGNATURE` (the smoke test now discovers it).
+
+Still to verify for Caelestia: BIOS, real hardware, explicit light/dark
+switching, ydotool input and the full GTK icon/cursor checks.
+
 - [ ] greetd/tuigreet accepts the user and starts `start-hyprland` on BIOS and UEFI.
 - [ ] `echo "$DBUS_SESSION_BUS_ADDRESS"` is non-empty inside the session.
 - [ ] Hyprland starts the Caelestia or end-4 shell without a Lua/config error.
