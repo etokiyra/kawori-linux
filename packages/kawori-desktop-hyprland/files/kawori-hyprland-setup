@@ -1,0 +1,48 @@
+#!/bin/sh
+# Retry the Hyprland shell installation from inside a running Kawori session.
+# The installer normally does this in the target chroot; this helper exists for
+# network failures and for users who want to reinstall their chosen shell.
+set -eu
+
+if [ "$(id -u)" -eq 0 ]; then
+	echo "run this as your desktop user, not root" >&2
+	exit 1
+fi
+
+shell="$(cat /etc/kawori/hyprland-shell 2>/dev/null || echo caelestia)"
+case "$shell" in
+	caelestia|end4) ;;
+	*) echo "unknown Hyprland shell: $shell" >&2; exit 1 ;;
+esac
+
+case "$shell" in
+	caelestia)
+		command -v rei >/dev/null 2>&1 ||
+			{ echo "rei is required but not installed" >&2; exit 1; }
+		command -v caelestia >/dev/null 2>&1 ||
+			rei -y -ai caelestia-cli
+		caelestia install --noconfirm --aur-helper paru
+		# The scheme lives in caelestia-cli's package data.
+		if [ -x /usr/bin/kawori-caelestia-scheme-install ]; then
+			sudo /usr/bin/kawori-caelestia-scheme-install
+		fi
+		;;
+	end4)
+		dir="$HOME/.cache/dots-hyprland"
+		rm -rf "$dir"
+		git clone --depth=1 https://github.com/end-4/dots-hyprland.git "$dir"
+		cd "$dir"
+		git submodule update --init --recursive
+		./setup install --force --skip-sysupdate --skip-plasmaintg \
+			--skip-backup --skip-allsetups
+		mkdir -p "$HOME/.local/state/quickshell"
+		uv venv --prompt .venv "$HOME/.local/state/quickshell/.venv" -p 3.12
+		. "$HOME/.local/state/quickshell/.venv/bin/activate"
+		uv pip install -r "$HOME/.cache/dots-hyprland/sdata/uv/requirements.txt"
+		;;
+esac
+
+if command -v kawori-theme >/dev/null 2>&1; then
+	kawori-theme --force || true
+fi
+echo "Done. Log out and back in to start $shell."

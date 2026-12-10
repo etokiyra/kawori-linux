@@ -1,0 +1,182 @@
+# shellcheck shell=bash
+# Hyprland profile and shell installation helpers for kawori-install.
+if [ -n "${KAWORI_HYPRLAND_SH:-}" ]; then
+	return 0
+fi
+KAWORI_HYPRLAND_SH=1
+
+hypr_run_user() {
+	target_chroot runuser -u "$USERNAME" -- env \
+		HOME="/home/$USERNAME" \
+		XDG_CONFIG_HOME="/home/$USERNAME/.config" \
+		XDG_CACHE_HOME="/home/$USERNAME/.cache" \
+		XDG_DATA_HOME="/home/$USERNAME/.local/share" \
+		XDG_STATE_HOME="/home/$USERNAME/.local/state" \
+		XDG_RUNTIME_DIR="/tmp" \
+		"$@"
+}
+
+hypr_theme_hook_body() {
+	cat <<'EOF'
+-- Kawori desktop defaults.
+hl.on("hyprland.start", function()
+    hl.exec_cmd("/usr/bin/kawori-rice-apply")
+end)
+EOF
+}
+
+hypr_add_theme_hook() {
+	local file="$1" home="/home/$USERNAME"
+	mkdir -p "$(dirname "$file")"
+	if [ ! -e "$file" ]; then
+		hypr_theme_hook_body > "$file"
+	elif ! grep -q 'kawori-rice-apply' "$file"; then
+		{
+			printf '\n'
+			hypr_theme_hook_body
+		} >> "$file"
+	fi
+	chown -R "$USERNAME:$USERNAME" "$(dirname "$file")" 2>/dev/null || true
+}
+
+hypr_finish_end4() {
+	local home="/home/$USERNAME"
+	# The end-4 installer skips its system setup step inside a chroot (it
+	# looks for /run/openrc/softlevel), so provide the OpenRC pieces here.
+	target_chroot getent group i2c >/dev/null 2>&1 ||
+		target_chroot groupadd -r i2c >/dev/null 2>&1 || true
+	target_chroot usermod -aG video,input,i2c "$USERNAME" >/dev/null 2>&1 || true
+
+	# The Python packages end-4 needs live in a uv-managed venv.
+	hypr_run_user bash -lc '
+		set -eu
+		mkdir -p "$HOME/.local/state/quickshell"
+		uv venv --prompt .venv "$HOME/.local/state/quickshell/.venv" -p 3.12
+		. "$HOME/.local/state/quickshell/.venv/bin/activate"
+		uv pip install -r "$HOME/.cache/dots-hyprland/sdata/uv/requirements.txt"
+	' || warn "end-4 Python environment setup failed; run kawori-hyprland-setup later"
+
+	hypr_add_theme_hook "$home/.config/hypr/custom/execs.lua"
+}
+
+hypr_install_end4() {
+	local home="/home/$USERNAME" script="$KAWORI_TARGET/tmp/kawori-end4-setup.sh"
+	cat > "$script" <<'EOF'
+#!/usr/bin/env bash
+set -eu
+rm -rf "$HOME/.cache/dots-hyprland"
+git clone --depth=1 https://github.com/end-4/dots-hyprland.git "$HOME/.cache/dots-hyprland"
+cd "$HOME/.cache/dots-hyprland"
+git submodule update --init --recursive
+# With --force the helper normally ignores failures, but a failure prompt
+# cannot read from a non-interactive stdin. Treat failures as ignored so the
+# rest of the install still runs; the final validation below catches breakage.
+python3 - <<'PY'
+from pathlib import Path
+path = Path("sdata/lib/functions.sh")
+text = path.read_text()
+old = 'local p; read -p " [R/e/i]: " p'
+new = 'local p; if $ask; then read -p " [R/e/i]: " p; else p=i; fi'
+path.write_text(text.replace(old, new))
+PY
+./setup install --force --skip-allgreeting --skip-sysupdate \
+  --skip-plasmaintg --skip-backup --skip-allsetups
+EOF
+	chmod 755 "$script"
+	if target_chroot timeout 7200 runuser -u "$USERNAME" -- env \
+		HOME="$home" XDG_CONFIG_HOME="$home/.config" XDG_CACHE_HOME="$home/.cache" \
+		XDG_DATA_HOME="$home/.local/share" XDG_STATE_HOME="$home/.local/state" \
+		XDG_RUNTIME_DIR="/tmp" bash "$script"; then
+		hypr_finish_end4
+		if [ -x "$KAWORI_TARGET/usr/bin/qs" ] &&
+			[ -d "$home/.config/quickshell/ii" ]; then
+			ok "end-4 / illogical-impulse installed"
+		else
+			warn "end-4 finished but the shell is incomplete; run kawori-hyprland-setup later"
+		fi
+	else
+		warn "end-4 setup did not finish; run kawori-hyprland-setup in Hyprland to retry"
+	fi
+	rm -f "$script"
+}
+
+hypr_install_caelestia() {
+	local home="/home/$USERNAME"
+	# caelestia-cli is in the AUR. rei builds it as the target user and uses
+	# sudo only for the final libalpm transaction.
+	if ! hypr_run_user bash -lc 'rei -y -ai caelestia-cli'; then
+		warn "caelestia-cli could not be built; run kawori-hyprland-setup in Hyprland to retry"
+		return 0
+	fi
+
+	# The Caelestia installer expects an AUR helper; it will bootstrap paru
+	# itself with makepkg when it is missing.
+	if target_chroot timeout 7200 runuser -u "$USERNAME" -- env \
+		HOME="$home" XDG_CONFIG_HOME="$home/.config" XDG_CACHE_HOME="$home/.cache" \
+		XDG_DATA_HOME="$home/.local/share" XDG_STATE_HOME="$home/.local/state" \
+		XDG_RUNTIME_DIR="/tmp" \
+		bash -lc 'caelestia install --noconfirm --aur-helper paru'; then
+		# The Hanami scheme must live in caelestia-cli's package data.
+		if [ -x "$KAWORI_TARGET/usr/bin/kawori-caelestia-scheme-install" ]; then
+			target_chroot /usr/bin/kawori-caelestia-scheme-install ||
+				warn "could not install the Hanami Caelestia scheme"
+			# Pre-seed the scheme and wallpaper so the first Hyprland start
+			# already uses Hanami; compositor-free commands only.
+			hypr_run_user bash -lc '
+				caelestia scheme set -n hanami -m dark
+				caelestia wallpaper -f /usr/share/backgrounds/kawori/kawori-dark-3840x2160.png
+			' >/dev/null 2>&1 ||
+				warn "could not pre-seed the Caelestia Hanami scheme"
+		fi
+		hypr_add_theme_hook "$home/.config/caelestia/hypr-user.lua"
+		if [ -x "$KAWORI_TARGET/usr/bin/caelestia" ] &&
+			[ -f "$home/.config/hypr/hyprland.lua" ]; then
+			ok "Caelestia installed"
+		else
+			warn "Caelestia finished but the dotfiles are incomplete; run kawori-hyprland-setup later"
+		fi
+	else
+		warn "Caelestia dotfiles did not finish; run kawori-hyprland-setup in Hyprland to retry"
+	fi
+}
+
+install_hypr_shell() {
+	[ "${PROFILE:-}" = hyprland ] || return 0
+	if [ "${INSTALL_MODE:-online}" != online ]; then
+		die "Hyprland is only available in online mode"
+	fi
+	case "${HYPR_SHELL:-caelestia}" in
+		caelestia|end4) ;;
+		*) die "unknown Hyprland shell: ${HYPR_SHELL:-}" ;;
+	esac
+
+	log "Preparing the Hyprland shell build environment"
+	# These are required by the AUR/end-4 installers even when the shell
+	# pulls most of its own dependencies.
+	install_pkgs base-devel git curl jq rsync python uv
+
+	local sudoers="$KAWORI_TARGET/etc/sudoers.d/99-kawori-hyprland"
+	mkdir -p "$KAWORI_TARGET/etc/sudoers.d"
+	printf '%s ALL=(ALL) NOPASSWD: ALL\n' "$USERNAME" > "$sudoers"
+	chmod 440 "$sudoers"
+
+	mkdir -p "$KAWORI_TARGET/etc/kawori" \
+		"$KAWORI_TARGET/home/$USERNAME/.cache" \
+		"$KAWORI_TARGET/home/$USERNAME/.config" \
+		"$KAWORI_TARGET/home/$USERNAME/.local/share" \
+		"$KAWORI_TARGET/home/$USERNAME/.local/state"
+	chown -R "$USERNAME:$USERNAME" "$KAWORI_TARGET/home/$USERNAME"
+	printf '%s\n' "$HYPR_SHELL" > "$KAWORI_TARGET/etc/kawori/hyprland-shell"
+
+	case "$HYPR_SHELL" in
+		end4) hypr_install_end4 ;;
+		caelestia) hypr_install_caelestia ;;
+	esac
+
+	rm -f "$sudoers"
+}
+
+# Remove the temporary sudoers file even if the installer aborts later.
+hypr_cleanup() {
+	rm -f "${KAWORI_TARGET:-/mnt}/etc/sudoers.d/99-kawori-hyprland" 2>/dev/null || true
+}

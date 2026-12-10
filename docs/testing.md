@@ -11,8 +11,8 @@ Kawori is pre-alpha. Test in QEMU first and on disposable hardware only.
 | Encryption | unencrypted, LUKS2 root with separate `/boot` |
 | Layout | full disk, manual partitions |
 | Kernel | `linux-lts`, `linux`, `linux-zen` |
-| Desktops | XFCE, Plasma, Cinnamon, MATE, LXQt, no-desktop |
-| Display manager | LightDM (XFCE/Cinnamon/MATE/LXQt), SDDM (Plasma) |
+| Desktops | XFCE, Plasma, Cinnamon, MATE, LXQt, Hyprland (Caelestia/end-4), no-desktop |
+| Display manager | LightDM (XFCE/Cinnamon/MATE/LXQt/Hyprland), SDDM (Plasma) |
 | Hardware | QEMU, one physical UEFI machine, one BIOS machine |
 
 ## Live image

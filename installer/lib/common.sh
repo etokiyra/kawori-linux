@@ -44,13 +44,14 @@ banner() {
 
 profile_menu() {
 	local current="${1:-xfce}" default=1 i=1 choice
-	local names=(xfce plasma cinnamon mate lxqt none)
+	local names=(xfce plasma cinnamon mate lxqt hyprland none)
 	local descs=(
 		"XFCE 4.20 — light X11 desktop (recommended)"
 		"KDE Plasma 6 — full Wayland/X11 desktop"
 		"Cinnamon — modern GTK desktop"
 		"MATE — classic GTK desktop"
 		"LXQt — lightweight Qt desktop"
+		"Hyprland — Wayland compositor; Caelestia or end-4 shell"
 		"No desktop — configured base system only"
 	)
 	for i in "${!names[@]}"; do
@@ -82,6 +83,45 @@ profile_menu() {
 			done
 		fi
 		warn "enter a number from 1 to ${#names[@]} or a profile name"
+	done
+}
+
+hypr_shell_menu() {
+	local current="${1:-caelestia}" default=1 i=1 choice
+	local names=(caelestia end4)
+	local descs=(
+		"Caelestia — Quickshell desktop and dotfiles"
+		"end-4 / illogical-impulse — Quickshell desktop and dotfiles"
+	)
+	for i in "${!names[@]}"; do
+		if [ "${names[$i]}" = "$current" ]; then
+			default=$((i + 1))
+		fi
+	done
+	i=1
+	for name in "${names[@]}"; do
+		printf '  %s%2d)%s %-12s %s\n' "$C_CYAN" "$i" "$C_RESET" \
+			"$name" "${descs[$((i - 1))]}" >&2
+		i=$((i + 1))
+	done
+	while :; do
+		printf '%sChoose Hyprland shell [%d]:%s ' "$C_BOLD" "$default" "$C_RESET" >&2
+		read -r choice
+		[ -n "$choice" ] || choice="$default"
+		if [[ "$choice" =~ ^[0-9]+$ ]]; then
+			if [ "$choice" -ge 1 ] && [ "$choice" -le "${#names[@]}" ]; then
+				printf '%s' "${names[$((choice - 1))]}"
+				return 0
+			fi
+		else
+			for name in "${names[@]}"; do
+				if [ "$choice" = "$name" ]; then
+					printf '%s' "$name"
+					return 0
+				fi
+			done
+		fi
+		warn "enter a number from 1 to ${#names[@]} or caelestia/end4"
 	done
 }
 
@@ -315,6 +355,9 @@ print_plan() {
 	printf '  %-10s %s\n' "firmware:" "$(is_uefi && echo UEFI || echo BIOS)"
 	printf '  %-10s %s\n' "kernel:" "$KERNEL"
 	printf '  %-10s %s\n' "profile:" "$PROFILE"
+	if [ "$PROFILE" = hyprland ]; then
+		printf '  %-10s %s\n' "hypr shell:" "$HYPR_SHELL"
+	fi
 	printf '  %-10s %s\n' "mode:" "${INSTALL_MODE:-online}"
 	printf '  %-10s %s\n' "layout:" "$LAYOUT"
 	printf '  %-11s %s\n' "filesystem:" "$FILESYSTEM"
@@ -345,6 +388,9 @@ print_packages() {
 	printf '  %sKernel:%s %s\n' "$C_DIM" "$C_RESET" "$kernel_desc"
 	printf '  %sMode:%s %s\n' "$C_DIM" "$C_RESET" "${INSTALL_MODE:-online}"
 	printf '  %sProfile:%s %s\n' "$C_DIM" "$C_RESET" "$PROFILE"
+	if [ "$PROFILE" = hyprland ]; then
+		printf '  %sHyprland shell:%s %s\n' "$C_DIM" "$C_RESET" "$HYPR_SHELL"
+	fi
 	profile_packages "$PROFILE" | sed 's/^/    /'
 	if [ "$INSTALL_RECOMMENDED" -eq 1 ]; then
 		printf '  %sRecommended CLI extras:%s\n' "$C_DIM" "$C_RESET"

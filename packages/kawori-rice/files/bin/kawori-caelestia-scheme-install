@@ -1,0 +1,17 @@
+#!/bin/sh
+# Install the Kawori Hanami scheme into caelestia-cli's bundled scheme
+# directory. The Caelestia CLI only reads schemes from its package data, so
+# the installer copies the files there once the CLI is present.
+set -eu
+
+src="${KAWORI_CAELESTIA_SCHEMES:-/usr/share/kawori/caelestia-schemes}"
+[ -d "$src/hanami" ] || exit 0
+command -v python >/dev/null 2>&1 || exit 0
+
+dest="$(python -c 'from caelestia.utils.paths import scheme_data_dir; print(scheme_data_dir)' 2>/dev/null || true)"
+[ -n "$dest" ] || exit 0
+[ -d "$dest" ] || exit 0
+
+rm -rf "$dest/hanami"
+cp -a "$src/hanami" "$dest/hanami"
+chmod -R a+rX "$dest/hanami"

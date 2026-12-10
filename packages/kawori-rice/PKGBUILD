@@ -1,6 +1,6 @@
 # Maintainer: Kawori Linux <etokiyra@users.noreply.github.com>
 pkgname=kawori-rice
-pkgver=0.2.0
+pkgver=0.3.0
 pkgrel=1
 pkgdesc="Kawori Hanami desktop defaults: wallpapers, colours, fonts, cursors and first-login setup"
 arch=('any')
@@ -21,8 +21,14 @@ package() {
       "$pkgdir/usr/share/backgrounds/kawori/$f.png"
   done
 
-  for f in kawori-rice-apply kawori-wallpaper kawori-theme kawori-theme-watch; do
+  for f in kawori-rice-apply kawori-wallpaper kawori-theme kawori-theme-watch \
+    kawori-caelestia-scheme-install; do
     install -Dm755 "$startdir/files/bin/$f" "$pkgdir/usr/bin/$f"
+  done
+
+  for f in "$startdir"/files/caelestia-schemes/hanami/default/*.txt; do
+    install -Dm644 "$f" \
+      "$pkgdir/usr/share/kawori/caelestia-schemes/hanami/default/$(basename "$f")"
   done
 
   install -Dm644 "$startdir/files/autostart/kawori-rice.desktop" \

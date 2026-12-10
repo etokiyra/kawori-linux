@@ -210,6 +210,25 @@ SessionCommand=/usr/bin/kawori-sddm-x11-session
 SessionCommand=/usr/bin/kawori-sddm-wayland-session
 EOF
 			;;
+		hyprland)
+			enable_service lightdm default
+			enable_service ydotoold default
+			# OpenRC's modules service reads /etc/modules; modules-load.d
+			# is provided too for tools that look there.
+			for mod in i2c-dev uinput; do
+				if [ -f "$KAWORI_TARGET/etc/modules" ] &&
+					! grep -qx "$mod" "$KAWORI_TARGET/etc/modules"; then
+					printf '%s\n' "$mod" >> "$KAWORI_TARGET/etc/modules"
+				fi
+			done
+			enable_service modules boot
+			mkdir -p "$KAWORI_TARGET/etc/lightdm/lightdm.conf.d"
+			cat > "$KAWORI_TARGET/etc/lightdm/lightdm.conf.d/10-kawori.conf" <<EOF
+[Seat:*]
+user-session=kawori-hyprland
+session-wrapper=/usr/bin/kawori-lightdm-session
+EOF
+			;;
 		*)
 			enable_service lightdm default
 			mkdir -p "$KAWORI_TARGET/etc/lightdm/lightdm.conf.d"

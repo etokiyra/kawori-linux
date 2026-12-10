@@ -1,0 +1,37 @@
+# Maintainer: Kawori Linux <etokiyra@users.noreply.github.com>
+pkgname=kawori-desktop-hyprland
+pkgver=0.1.0
+pkgrel=2
+pkgdesc="Kawori Hyprland profile base (Caelestia or end-4 shell installed by the installer)"
+arch=('any')
+url="https://kaworilinux.org"
+license=('Public Domain')
+depends=(
+  kawori-base kawori-session kawori-rice kawori-cursors
+  hyprland xdg-desktop-portal-hyprland xdg-desktop-portal-gtk
+  hypridle hyprlock hyprpicker
+  mesa xorg-xwayland qt6-wayland libappindicator-gtk3
+  grim slurp wl-clipboard cliphist
+  fuzzel kitty
+  xdg-utils xdg-user-dirs
+  network-manager-applet blueman pavucontrol
+  polkit-gnome gnome-keyring
+  lightdm lightdm-gtk-greeter lightdm-openrc
+  firefox
+)
+source=()
+
+package() {
+  install -Dm755 "$startdir/files/ydotoold.initd" \
+    "$pkgdir/etc/init.d/ydotoold"
+  install -Dm755 "$startdir/files/kawori-hyprland-setup" \
+    "$pkgdir/usr/bin/kawori-hyprland-setup"
+  install -Dm755 "$startdir/files/kawori-hyprland-session" \
+    "$pkgdir/usr/bin/kawori-hyprland-session"
+  install -Dm644 "$startdir/files/kawori-hyprland.desktop" \
+    "$pkgdir/usr/share/wayland-sessions/kawori-hyprland.desktop"
+  install -Dm644 "$startdir/files/i2c-dev.conf" \
+    "$pkgdir/etc/modules-load.d/i2c-dev.conf"
+  install -Dm644 "$startdir/files/uinput.conf" \
+    "$pkgdir/etc/modules-load.d/uinput.conf"
+}

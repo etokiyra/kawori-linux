@@ -46,8 +46,8 @@ consumes Artix's repositories and adds a thin layer.
 - Every desktop session is started through a small wrapper that guarantees a
   user D-Bus session (`DBUS_SESSION_BUS_ADDRESS`) for the desktop.
 - `rei` is a libalpm-backed package manager with an opt-in AUR workflow.
-- XFCE, KDE Plasma 6, Cinnamon, MATE, LXQt and a no-desktop profile are
-  available in the installer.
+- XFCE, KDE Plasma 6, Cinnamon, MATE, LXQt, Hyprland (Caelestia or end-4)
+  and a no-desktop profile are available in the installer.
 - The live image carries a signed local Kawori package repository so the
   installer can install Kawori packages without a remote Kawori server.
 
@@ -106,6 +106,9 @@ The installer offers:
 - **Cinnamon** — modern GTK desktop (LightDM).
 - **MATE** — classic GTK desktop (LightDM).
 - **LXQt** — lightweight Qt desktop (LightDM).
+- **Hyprland** — Wayland compositor with Caelestia or end-4; online only.
+  The installer asks which shell to deploy and applies the Hanami theme to
+  both.
 - **None** — configured base system only; no desktop, window manager or
   display manager.
 
@@ -116,9 +119,11 @@ first-login hook applies the matching wallpaper and palette, and a session
 watcher follows later light/dark changes. See
 [`docs/desktop.md`](docs/desktop.md).
 
-Window managers are not installer profiles in v1. Artix packages Hyprland,
-niri, sway, dwm and dwl, and `pacman -S` installs them, but Kawori does not
-promise a tested rice or session for them.
+Hyprland is the first window-manager profile. It installs Caelestia or end-4
+from their upstream installers, then adds the Kawori OpenRC services, the
+uv-managed Python environment and the Hanami colours, wallpaper, icons,
+cursor and fonts. The other window managers (niri, sway, dwm, dwl) are not
+profiles yet.
 
 ## Package management
 

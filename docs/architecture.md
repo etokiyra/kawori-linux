@@ -17,7 +17,7 @@ Kawori is a glibc, x86_64, Artix-based distribution that:
 - systemd compatibility;
 - forking Artix or rebuilding its package set;
 - GNOME as a supported desktop;
-- window managers as supported installer profiles;
+- every window manager as an installer profile (Hyprland is the exception);
 - secure boot signing and reproducible builds (tracked later).
 
 ## Layers
@@ -46,7 +46,7 @@ A small pacman repository built from `packages/`:
 | `kawori-session` | User-session wrapper plus portable PipeWire autostart for full desktops. |
 | `kawori-rice` | Hanami wallpapers, Plasma/GTK palettes, fonts, first-login hook and `/etc/skel` config. |
 | `kawori-desktop-common` | Shared desktop, Xorg, portal, font and audio dependencies. |
-| `kawori-desktop-*` | XFCE, Plasma, Cinnamon, MATE, LXQt and no-desktop metapackages. |
+| `kawori-desktop-*` | XFCE, Plasma, Cinnamon, MATE, LXQt, Hyprland and no-desktop metapackages. |
 | `kawori-installer` | The installer and the tools it needs in the live environment. |
 | `rei` | libalpm-backed package manager with an AUR workflow. |
 

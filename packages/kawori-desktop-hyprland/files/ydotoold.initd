@@ -1,0 +1,14 @@
+#!/sbin/openrc-run
+# ydotool daemon for Kawori. The Arch package only ships a systemd user unit;
+# this OpenRC service runs ydotoold for the whole system. The socket is
+# group-accessible so users in the input group can send synthetic input.
+description="ydotool input daemon"
+command="/usr/bin/ydotoold"
+command_args="${YDOTOOL_ARGS:---socket-path /tmp/.ydotool_socket --socket-perm 0660 --socket-own root:input}"
+command_background=true
+pidfile="/run/${RC_SVCNAME}.pid"
+
+depend() {
+	need localmount
+	after dbus
+}

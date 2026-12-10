@@ -18,8 +18,11 @@ KAWORI_TARGET="${KAWORI_TARGET:-/mnt}"
 . "${LIBDIR}/packages.sh"
 # shellcheck source=lib/system.sh
 . "${LIBDIR}/system.sh"
+# shellcheck source=lib/hyprland.sh
+. "${LIBDIR}/hyprland.sh"
 
 PROFILE="xfce"
+HYPR_SHELL="caelestia"
 INSTALL_MODE="online"
 TARGET_DISK=""
 HOSTNAME="kawori"
@@ -53,6 +56,7 @@ LOCALE_SET=0
 KEYMAP_SET=0
 KERNEL_SET=0
 PROFILE_SET=0
+HYPR_SHELL_SET=0
 INSTALL_MODE_SET=0
 FILESYSTEM_SET=0
 LAYOUT_SET=0
@@ -70,7 +74,8 @@ usage() {
 	cat <<'EOF'
 Usage: kawori-install [options]
 
-  --profile NAME     xfce (default), plasma, cinnamon, mate, lxqt or none
+  --profile NAME     xfce (default), plasma, cinnamon, mate, lxqt, hyprland or none
+  --hypr-shell NAME  caelestia (default) or end4; only with --profile hyprland
   --online           install from the network; all profiles (default)
   --offline          install the no-desktop profile from the ISO
   --disk DEVICE      target block device (e.g. /dev/vda)
@@ -132,6 +137,7 @@ offline_install_defaults() {
 
 cleanup() {
 	set +e
+	hypr_cleanup
 	umount_pseudo "$KAWORI_TARGET"
 	disk_umount
 }
@@ -139,6 +145,7 @@ cleanup() {
 while [ "$#" -gt 0 ]; do
 	case "$1" in
 		--profile) PROFILE="${2:-}"; PROFILE_SET=1; shift 2 ;;
+		--hypr-shell) HYPR_SHELL="${2:-}"; HYPR_SHELL_SET=1; shift 2 ;;
 		--online) INSTALL_MODE=online; INSTALL_MODE_SET=1; shift ;;
 		--offline) INSTALL_MODE=offline; INSTALL_MODE_SET=1; shift ;;
 		--disk) TARGET_DISK="${2:-}"; shift 2 ;;
@@ -272,6 +279,17 @@ fi
 if [ ! -r "${PROFILEDIR}/${PROFILE}.list" ]; then
 	die "unknown profile '${PROFILE}'. Available: $(available_profiles)"
 fi
+if [ "$PROFILE" = hyprland ]; then
+	case "$HYPR_SHELL" in
+		caelestia|end4) ;;
+		*) die "Hyprland shell must be 'caelestia' or 'end4'" ;;
+	esac
+	if [ "$ENABLE_ARCH_REPOS" -eq 0 ]; then
+		die "the Hyprland profile needs the Arch extra repository (matugen, ydotool, portals)"
+	fi
+elif [ "$HYPR_SHELL_SET" -eq 1 ]; then
+	die "--hypr-shell only applies to --profile hyprland"
+fi
 if [ "$EXECUTE" -eq 1 ]; then
 	# Log the whole install for post-mortem, without disturbing prompts.
 	exec > >(tee -a /tmp/kawori-install.log) 2>&1
@@ -281,6 +299,11 @@ if [ "$EXECUTE" -eq 1 ]; then
 	if [ "$ASSUME_YES" -eq 0 ] && [ "$INSTALL_MODE" = online ]; then
 		section "Desktop / window manager"
 		PROFILE="$(profile_menu "$PROFILE")"
+	fi
+	if [ "$PROFILE" = hyprland ] && [ "$HYPR_SHELL_SET" -eq 0 ] &&
+		[ "$ASSUME_YES" -eq 0 ]; then
+		section "Hyprland shell"
+		HYPR_SHELL="$(hypr_shell_menu "$HYPR_SHELL")"
 	fi
 	if [ "$HOSTNAME_SET" -eq 0 ] && [ "$ASSUME_YES" -eq 0 ]; then
 		HOSTNAME="$(prompt_default 'Hostname' "$HOSTNAME")"
@@ -431,6 +454,17 @@ fi
 if [ ! -r "${PROFILEDIR}/${PROFILE}.list" ]; then
 	die "unknown profile '${PROFILE}'. Available: $(available_profiles)"
 fi
+if [ "$PROFILE" = hyprland ]; then
+	case "$HYPR_SHELL" in
+		caelestia|end4) ;;
+		*) die "Hyprland shell must be 'caelestia' or 'end4'" ;;
+	esac
+	if [ "$ENABLE_ARCH_REPOS" -eq 0 ]; then
+		die "the Hyprland profile needs the Arch extra repository (matugen, ydotool, portals)"
+	fi
+elif [ "$HYPR_SHELL_SET" -eq 1 ]; then
+	die "--hypr-shell only applies to --profile hyprland"
+fi
 
 if [ "$LAYOUT" = "manual" ]; then
 	manual_select
@@ -487,6 +521,7 @@ install_repo_copy
 finalize_target_repos
 
 configure_system
+install_hypr_shell
 install_bootloader
 
 sync

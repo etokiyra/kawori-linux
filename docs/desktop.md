@@ -9,24 +9,33 @@
 | `cinnamon` | Cinnamon | X11 | LightDM |
 | `mate` | MATE | X11 | LightDM |
 | `lxqt` | LXQt + Openbox | X11 | LightDM |
+| `hyprland` | Hyprland + Caelestia or end-4 | Wayland | LightDM |
 | `none` | No desktop | — | — |
 
 The installer writes `/etc/lightdm/lightdm.conf.d/10-kawori.conf` with the
-matching `user-session` for the four LightDM profiles. Plasma is selected in
-SDDM. `none` installs the configured base system only: no desktop, no window
-manager and no display manager.
+matching `user-session` for the LightDM profiles. Plasma is selected in SDDM.
+`none` installs the configured base system only: no desktop, no window manager
+and no display manager.
 
-## Window managers
+`hyprland` is an online-only profile. It asks for a shell:
 
-Window managers are **not** installer profiles in v1. Artix packages Hyprland,
-niri, sway, dwm and dwl, and `pacman -S` installs them, but Kawori does not ship
-a tested rice, session wrapper or display-manager configuration for them. This
-keeps the test matrix to five desktops plus the no-desktop profile.
+- `caelestia` installs `caelestia-cli` from the AUR and runs `caelestia
+  install`, which deploys the Caelestia dotfiles and its Quickshell shell;
+- `end4` runs the end-4 (`illogical-impulse`) installer with the system setup
+  step skipped, then lets Kawori provide the OpenRC services and the
+  uv-managed Python environment itself.
+
+Both shells receive the Hanami wallpaper, icons, cursor and fonts from
+`kawori-theme`. Caelestia also gets a `hanami` scheme generated from the same
+palette; end-4 regenerates its palette from the Hanami wallpaper with
+`matugen`. If a shell install fails, `kawori-hyprland-setup` retries it from a
+running session.
 
 ## The rice
 
-Every desktop profile depends on `kawori-desktop-common`, which depends on
-`kawori-rice` and `kawori-cursors`. The rice provides:
+Every X11/Plasma desktop profile depends on `kawori-desktop-common`, which
+depends on `kawori-rice` and `kawori-cursors`; the Hyprland profile depends on
+the rice directly. The rice provides:
 
 - Hanami wallpapers in light and dark variants at 1920x1080, 2560x1440 and
   3840x2160 under `/usr/share/backgrounds/kawori`;
@@ -47,7 +56,9 @@ the matching palette, wallpaper, icons, cursor and fonts:
 - Cinnamon/MATE: `gsettings`;
 - LXQt: `pcmanfm-qt` plus the LXQt configuration files;
 - Plasma: `plasma-apply-lookandfeel`, `plasma-apply-colorscheme`,
-  `plasma-apply-cursortheme`, `kwriteconfig6` and the wallpaper last.
+  `plasma-apply-cursortheme`, `kwriteconfig6` and the wallpaper last;
+- Hyprland: `gsettings`, `hyprctl setcursor`, then `caelestia wallpaper` plus
+  `caelestia scheme` for Caelestia, or end-4's `switchwall.sh` and `matugen`.
 
 It writes `~/.config/kawori/rice-applied` with a rice version so a new rice
 release can re-apply once without overwriting later user changes.

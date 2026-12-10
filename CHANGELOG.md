@@ -31,9 +31,9 @@ format may change before the first release.
   Artix's boot-time `pacman-init` (which would move the keyring to a tmpfs and
   drop the Kawori key), and disables `hwclock` in the live image to avoid the
   ~50 second RTC wait in QEMU.
-- The installer profiles are now XFCE (default), KDE Plasma 6, Cinnamon, MATE
-  and LXQt. Window-manager profiles and their rice were removed; Artix still
-  packages them for manual installation.
+- The installer profiles are now XFCE (default), KDE Plasma 6, Cinnamon,
+  MATE, LXQt and Hyprland, plus the no-desktop profile. Hyprland is online-only
+  and asks for Caelestia or end-4.
 - `rei` is now a Rust package manager backed directly by `libalpm`, not a
   wrapper around the pacman binary. It adds a transaction summary, parallel
   prefetching, lowercase shortcuts, recursive AUR dependency builds, a PKGBUILD
@@ -52,6 +52,13 @@ format may change before the first release.
   Inter/JetBrains Mono fonts and Bibata Modern Ice cursors (`kawori-cursors`).
 - `kawori-theme` and `kawori-theme-watch` follow the desktop light/dark
   preference and reapply the matching Hanami wallpaper and palette.
+- Hyprland profile with Caelestia and end-4 shells. The installer deploys the
+  upstream dotfiles, provides the OpenRC services they expect, and applies the
+  Hanami wallpaper, palette, icons, cursor and fonts to both.
+- `kawori-hyprland-session` supplies a D-Bus session for the Wayland profile;
+  `ydotoold` and the i2c/uinput modules are enabled from OpenRC.
+- Caelestia gets a static `hanami` scheme generated from the Kawori palette;
+  end-4 derives its palette from the Hanami wallpaper with `matugen`.
 - `os-release` now advertises `ID_LIKE=arch`.
 
 - Two ISO variants: an offline image (main) carrying a signed no-desktop

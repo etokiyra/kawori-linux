@@ -187,10 +187,25 @@ else
 	warn "loginctl is not available"
 fi
 ps -eo user,pid,comm,args 2>/dev/null |
-	grep -E 'Xorg|Xwayland|plasmashell|kwin|xfce4-session|lightdm|sddm' |
+	grep -E 'Xorg|Xwayland|Hyprland|hyprland|plasmashell|kwin|xfce4-session|lightdm|sddm|quickshell' |
 	grep -v grep | head -10 | sed 's/^/  /'
 [ -d /tmp/.X11-unix ] && ok "X11 socket directory present" ||
 	warn "no /tmp/.X11-unix"
+if have Hyprland || have hyprctl; then
+	if have hyprctl && hyprctl version >/dev/null 2>&1; then
+		ok "Hyprland compositor responding"
+		hyprctl version 2>/dev/null | head -2 | sed 's/^/  /'
+	else
+		warn "Hyprland is installed but hyprctl cannot reach a compositor"
+	fi
+	for tool in caelestia qs; do
+		have "$tool" && ok "$tool installed"
+	done
+	[ -f "$HOME/.config/hypr/custom/execs.lua" ] &&
+		ok "end-4 custom execs present"
+	[ -f "$HOME/.config/caelestia/hypr-user.lua" ] &&
+		ok "Caelestia user config present"
+fi
 [ -d "/run/user/$UID_NUM" ] && ok "user runtime directory present" ||
 	warn "no /run/user/$UID_NUM"
 

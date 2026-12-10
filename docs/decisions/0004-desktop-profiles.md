@@ -2,7 +2,7 @@
 
 ## Status
 
-Accepted.
+Accepted, except for the Hyprland exception recorded in 0008.
 
 ## Context
 

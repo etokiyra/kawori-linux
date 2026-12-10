@@ -52,13 +52,13 @@ detect_mode() {
 
 	# GTK desktops expose their preference through GSettings.
 	case "${XDG_CURRENT_DESKTOP:-}${DESKTOP_SESSION:-}" in
-		*Cinnamon*|*cinnamon*|*MATE*|*mate*|*GNOME*|*Unity*)
+		*Cinnamon*|*cinnamon*|*MATE*|*mate*|*GNOME*|*Unity*|*Hyprland*|*hyprland*)
 			if command -v gsettings >/dev/null 2>&1; then
 				val="$(gsettings get org.gnome.desktop.interface \
 					color-scheme 2>/dev/null || true)"
 				case "$val" in
 					*prefer-dark*) printf 'dark\n'; return 0 ;;
-					*prefer-light*|*default*) printf 'light\n'; return 0 ;;
+					*prefer-light*) printf 'light\n'; return 0 ;;
 				esac
 			fi
 			;;
@@ -187,6 +187,40 @@ EOF
 Wallpaper=$wall
 WallpaperMode=zoom
 EOF
+			;;
+		*Hyprland*|*hyprland*)
+			# Shell-agnostic GTK/portal settings for Wayland apps.
+			if command -v gsettings >/dev/null 2>&1; then
+				gsettings set org.gnome.desktop.interface gtk-theme "$theme" >/dev/null 2>&1 || true
+				gsettings set org.gnome.desktop.interface icon-theme "$icons" >/dev/null 2>&1 || true
+				gsettings set org.gnome.desktop.interface cursor-theme "$cursor" >/dev/null 2>&1 || true
+				gsettings set org.gnome.desktop.interface font-name "$font" >/dev/null 2>&1 || true
+				gsettings set org.gnome.desktop.interface monospace-font-name "$mono" >/dev/null 2>&1 || true
+				gsettings set org.gnome.desktop.interface color-scheme \
+					"$([ "$dark" -eq 1 ] && echo prefer-dark || echo prefer-light)" \
+					>/dev/null 2>&1 || true
+			fi
+			if command -v hyprctl >/dev/null 2>&1; then
+				hyprctl setcursor "$cursor" 24 >/dev/null 2>&1 || true
+			fi
+
+			if [ -d "$HOME/.config/caelestia" ] &&
+				command -v caelestia >/dev/null 2>&1; then
+				if caelestia scheme set -n hanami -m "$mode" >/dev/null 2>&1; then
+					caelestia wallpaper -f "$wall" >/dev/null 2>&1 || true
+				else
+					# The bundled scheme was not installed (for example
+					# after a manual caelestia-cli upgrade): derive a
+					# matching palette from the Hanami wallpaper instead.
+					caelestia wallpaper -f "$wall" >/dev/null 2>&1 || true
+					caelestia scheme set -n dynamic -m "$mode" >/dev/null 2>&1 || true
+				fi
+			elif [ -d "$HOME/.config/illogical-impulse" ] &&
+				[ -x "$HOME/.config/quickshell/ii/scripts/colors/switchwall.sh" ]; then
+				"$HOME/.config/quickshell/ii/scripts/colors/switchwall.sh" \
+					--image "$wall" --mode "$mode" --type scheme-tonal-spot \
+					>/dev/null 2>&1 || true
+			fi
 			;;
 		*KDE*|*Plasma*|*plasma*)
 			local scheme="KaworiHanami"

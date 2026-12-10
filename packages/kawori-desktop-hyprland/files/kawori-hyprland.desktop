@@ -1,0 +1,6 @@
+[Desktop Entry]
+Name=Kawori Hyprland
+Comment=Hyprland with a D-Bus session
+Exec=/usr/bin/kawori-hyprland-session
+Type=Application
+DesktopNames=Hyprland
