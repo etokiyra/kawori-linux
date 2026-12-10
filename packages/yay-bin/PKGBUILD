@@ -1,0 +1,31 @@
+# Maintainer: Kawori Linux <etokiyra@users.noreply.github.com>
+# Based on the AUR yay-bin package. yay is only used by the upstream
+# Caelestia/end-4 installers; rei remains Kawori's package manager.
+pkgname=yay-bin
+pkgver=13.1.0
+pkgrel=1
+pkgdesc="Yet another yogurt. Pacman wrapper and AUR helper written in Go. Pre-compiled."
+arch=('x86_64')
+url="https://github.com/Jguer/yay"
+license=('GPL-3.0-or-later')
+depends=('pacman>6.1' 'git')
+optdepends=('sudo: privilege elevation')
+provides=('yay')
+conflicts=('yay')
+source_x86_64=("https://github.com/Jguer/yay/releases/download/v${pkgver}/yay_${pkgver}_x86_64.tar.gz")
+sha256sums_x86_64=('18acab0ff3aa3927eba21cd774bac52cfd6dd366dc68b0d1a12b10120190cd3c')
+
+package() {
+  local out="${srcdir}/yay_${pkgver}_x86_64"
+  install -Dm755 "${out}/yay" "$pkgdir/usr/bin/yay"
+  install -Dm644 "${out}/yay.8" "$pkgdir/usr/share/man/man8/yay.8"
+  install -Dm644 "${out}/bash" "$pkgdir/usr/share/bash-completion/completions/yay"
+  install -Dm644 "${out}/zsh" "$pkgdir/usr/share/zsh/site-functions/_yay"
+  install -Dm644 "${out}/fish" "$pkgdir/usr/share/fish/vendor_completions.d/yay.fish"
+  local locale
+  for locale in "${out}"/*.mo; do
+    [ -f "$locale" ] || continue
+    install -Dm644 "$locale" \
+      "$pkgdir/usr/share/locale/$(basename "${locale%.mo}")/LC_MESSAGES/yay.mo"
+  done
+}

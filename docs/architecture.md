@@ -49,6 +49,7 @@ A small pacman repository built from `packages/`:
 | `kawori-desktop-*` | XFCE, Plasma, Cinnamon, MATE, LXQt, Hyprland and no-desktop metapackages. |
 | `kawori-installer` | The installer and the tools it needs in the live environment. |
 | `rei` | libalpm-backed package manager with an AUR workflow. |
+| `yay-bin` | Prebuilt AUR helper used only by the upstream Caelestia/end-4 installers. |
 
 The overlay is deliberately small. If an unmodified Artix binary works, we use
 it.

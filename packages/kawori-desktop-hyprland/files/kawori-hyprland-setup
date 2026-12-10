@@ -19,9 +19,11 @@ case "$shell" in
 	caelestia)
 		command -v rei >/dev/null 2>&1 ||
 			{ echo "rei is required but not installed" >&2; exit 1; }
+		command -v yay >/dev/null 2>&1 ||
+			rei -y -ai yay-bin
 		command -v caelestia >/dev/null 2>&1 ||
 			rei -y -ai caelestia-cli
-		caelestia install --noconfirm --aur-helper paru
+		caelestia install --noconfirm --aur-helper yay
 		# The scheme lives in caelestia-cli's package data.
 		if [ -x /usr/bin/kawori-caelestia-scheme-install ]; then
 			sudo /usr/bin/kawori-caelestia-scheme-install

@@ -1,13 +1,22 @@
 #!/bin/sh
-# LightDM Wayland session wrapper for Hyprland. OpenRC has no systemd user
-# manager, so make sure the session has a D-Bus daemon before the compositor
-# starts. The shell dotfiles and portals expect one.
+# Session wrapper for Hyprland. Used by greetd/tuigreet (and any other
+# launcher): OpenRC has no systemd user manager, so make sure the session has
+# a D-Bus daemon and the usual Wayland session variables before starting
+# Hyprland through its watchdog launcher.
 set -eu
 
+export XDG_SESSION_TYPE="${XDG_SESSION_TYPE:-wayland}"
+export XDG_SESSION_DESKTOP="${XDG_SESSION_DESKTOP:-hyprland}"
+export XDG_CURRENT_DESKTOP="${XDG_CURRENT_DESKTOP:-Hyprland}"
+
+if [ -z "${XDG_RUNTIME_DIR:-}" ] && [ -d "/run/user/$(id -u)" ]; then
+	export XDG_RUNTIME_DIR="/run/user/$(id -u)"
+fi
+
 if [ -n "${DBUS_SESSION_BUS_ADDRESS:-}" ]; then
-	exec /usr/bin/Hyprland "$@"
+	exec /usr/bin/start-hyprland "$@"
 fi
 if command -v dbus-run-session >/dev/null 2>&1; then
-	exec dbus-run-session -- /usr/bin/Hyprland "$@"
+	exec dbus-run-session -- /usr/bin/start-hyprland "$@"
 fi
-exec /usr/bin/Hyprland "$@"
+exec /usr/bin/start-hyprland "$@"

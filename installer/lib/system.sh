@@ -211,7 +211,7 @@ SessionCommand=/usr/bin/kawori-sddm-wayland-session
 EOF
 			;;
 		hyprland)
-			enable_service lightdm default
+			enable_service greetd default
 			enable_service ydotoold default
 			# OpenRC's modules service reads /etc/modules; modules-load.d
 			# is provided too for tools that look there.
@@ -222,11 +222,31 @@ EOF
 				fi
 			done
 			enable_service modules boot
-			mkdir -p "$KAWORI_TARGET/etc/lightdm/lightdm.conf.d"
-			cat > "$KAWORI_TARGET/etc/lightdm/lightdm.conf.d/10-kawori.conf" <<EOF
-[Seat:*]
-user-session=kawori-hyprland
-session-wrapper=/usr/bin/kawori-lightdm-session
+
+			# greetd's sysusers entry creates the greeter account; make
+			# sure it also exists when the hook did not run in the chroot.
+			ensure_target_group greeter
+			if ! target_chroot id greeter >/dev/null 2>&1; then
+				target_chroot useradd -r -g greeter -d /var/lib/greetd \
+					-s /bin/bash -c "greetd greeter" greeter ||
+					warn "could not create the greetd greeter user"
+			fi
+			target_chroot usermod -aG video greeter >/dev/null 2>&1 || true
+			mkdir -p "$KAWORI_TARGET/var/lib/greetd" \
+				"$KAWORI_TARGET/var/cache/tuigreet" \
+				"$KAWORI_TARGET/etc/greetd"
+			target_chroot chown greeter:greeter /var/lib/greetd \
+				/var/cache/tuigreet 2>/dev/null || true
+
+			cat > "$KAWORI_TARGET/etc/greetd/config.toml" <<'EOF'
+[terminal]
+# Pick the next free VT so OpenRC's agetty on tty1 keeps working.
+vt = "next"
+
+[default_session]
+# tuigreet logs in the user, then starts the Kawori Hyprland session.
+command = "tuigreet --time --remember --remember-user-session --asterisks --cmd /usr/bin/kawori-hyprland-session"
+user = "greeter"
 EOF
 			;;
 		*)

@@ -55,8 +55,11 @@ format may change before the first release.
 - Hyprland profile with Caelestia and end-4 shells. The installer deploys the
   upstream dotfiles, provides the OpenRC services they expect, and applies the
   Hanami wallpaper, palette, icons, cursor and fonts to both.
-- `kawori-hyprland-session` supplies a D-Bus session for the Wayland profile;
-  `ydotoold` and the i2c/uinput modules are enabled from OpenRC.
+- Hyprland uses greetd with tuigreet. `kawori-hyprland-session` supplies a
+  D-Bus session and starts Hyprland through `start-hyprland`; `ydotoold` and
+  the i2c/uinput modules are enabled from OpenRC.
+- `yay-bin` is shipped for the upstream Caelestia/end-4 installers instead of
+  compiling paru inside the installer.
 - Caelestia gets a static `hanami` scheme generated from the Kawori palette;
   end-4 derives its palette from the Hanami wallpaper with `matugen`.
 - `os-release` now advertises `ID_LIKE=arch`.

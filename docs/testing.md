@@ -12,7 +12,7 @@ Kawori is pre-alpha. Test in QEMU first and on disposable hardware only.
 | Layout | full disk, manual partitions |
 | Kernel | `linux-lts`, `linux`, `linux-zen` |
 | Desktops | XFCE, Plasma, Cinnamon, MATE, LXQt, Hyprland (Caelestia/end-4), no-desktop |
-| Display manager | LightDM (XFCE/Cinnamon/MATE/LXQt/Hyprland), SDDM (Plasma) |
+| Display manager | LightDM (XFCE/Cinnamon/MATE/LXQt), SDDM (Plasma), greetd/tuigreet (Hyprland) |
 | Hardware | QEMU, one physical UEFI machine, one BIOS machine |
 
 ## Live image
@@ -50,7 +50,7 @@ Kawori is pre-alpha. Test in QEMU first and on disposable hardware only.
 - [ ] GRUB shows the Kawori distributor name and background.
 - [ ] The selected kernel and initramfs boot.
 - [ ] OpenRC starts `dbus`, `elogind`, NetworkManager and the display manager.
-- [ ] LightDM/SDDM starts and accepts the user.
+- [ ] LightDM, SDDM or greetd starts and accepts the user.
 - [ ] The desktop session reaches the Kawori wallpaper and theme.
 - [ ] `DBUS_SESSION_BUS_ADDRESS` is non-empty inside the desktop session and
       `dbus-send --session ... ListNames` succeeds.
@@ -64,7 +64,7 @@ Kawori is pre-alpha. Test in QEMU first and on disposable hardware only.
 
 Run both shell variants from a fresh online install:
 
-- [ ] LightDM offers `Kawori Hyprland` and starts it on both BIOS and UEFI.
+- [ ] greetd/tuigreet accepts the user and starts `start-hyprland` on BIOS and UEFI.
 - [ ] `echo "$DBUS_SESSION_BUS_ADDRESS"` is non-empty inside the session.
 - [ ] Hyprland starts the Caelestia or end-4 shell without a Lua/config error.
 - [ ] `hyprctl version` responds and the compositor draws the Hanami wallpaper.

@@ -1,7 +1,7 @@
 # Maintainer: Kawori Linux <etokiyra@users.noreply.github.com>
 pkgname=kawori-installer
 pkgver=0.1.0
-pkgrel=14
+pkgrel=15
 pkgdesc="Kawori interactive installer and its live-environment dependencies"
 arch=('any')
 url="https://kaworilinux.org"

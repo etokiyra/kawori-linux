@@ -9,13 +9,15 @@
 | `cinnamon` | Cinnamon | X11 | LightDM |
 | `mate` | MATE | X11 | LightDM |
 | `lxqt` | LXQt + Openbox | X11 | LightDM |
-| `hyprland` | Hyprland + Caelestia or end-4 | Wayland | LightDM |
+| `hyprland` | Hyprland + Caelestia or end-4 | Wayland | greetd + tuigreet |
 | `none` | No desktop | — | — |
 
 The installer writes `/etc/lightdm/lightdm.conf.d/10-kawori.conf` with the
 matching `user-session` for the LightDM profiles. Plasma is selected in SDDM.
-`none` installs the configured base system only: no desktop, no window manager
-and no display manager.
+Hyprland uses greetd with tuigreet, which starts
+`/usr/bin/kawori-hyprland-session`; that wrapper starts a D-Bus session and
+launches Hyprland through `start-hyprland`. `none` installs the configured
+base system only: no desktop, no window manager and no display manager.
 
 `hyprland` is an online-only profile. It asks for a shell:
 

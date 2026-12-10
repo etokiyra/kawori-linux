@@ -111,13 +111,18 @@ hypr_install_caelestia() {
 		return 0
 	fi
 
-	# The Caelestia installer expects an AUR helper; it will bootstrap paru
-	# itself with makepkg when it is missing.
+	# Use yay-bin from the Kawori repo instead of letting the Caelestia
+	# installer compile paru from source. Fall back to the AUR if the
+	# package is missing for some reason.
+	hypr_run_user bash -lc '
+		command -v yay >/dev/null 2>&1 || rei -y -ai yay-bin
+	' || warn "yay is not available; Caelestia will try to install an AUR helper"
+
 	if target_chroot timeout 7200 runuser -u "$USERNAME" -- env \
 		HOME="$home" XDG_CONFIG_HOME="$home/.config" XDG_CACHE_HOME="$home/.cache" \
 		XDG_DATA_HOME="$home/.local/share" XDG_STATE_HOME="$home/.local/state" \
 		XDG_RUNTIME_DIR="/tmp" \
-		bash -lc 'caelestia install --noconfirm --aur-helper paru'; then
+		bash -lc 'caelestia install --noconfirm --aur-helper yay'; then
 		# The Hanami scheme must live in caelestia-cli's package data.
 		if [ -x "$KAWORI_TARGET/usr/bin/kawori-caelestia-scheme-install" ]; then
 			target_chroot /usr/bin/kawori-caelestia-scheme-install ||
@@ -132,6 +137,7 @@ hypr_install_caelestia() {
 		fi
 		hypr_add_theme_hook ".config/caelestia/hypr-user.lua"
 		if [ -x "$KAWORI_TARGET/usr/bin/caelestia" ] &&
+			[ -x "$KAWORI_TARGET/usr/bin/qs" ] &&
 			[ -f "$KAWORI_TARGET/home/$USERNAME/.config/hypr/hyprland.lua" ]; then
 			ok "Caelestia installed"
 		else
@@ -174,6 +180,13 @@ install_hypr_shell() {
 		end4) hypr_install_end4 ;;
 		caelestia) hypr_install_caelestia ;;
 	esac
+
+	# configure_system copied the log before this step; refresh it so
+	# AUR/end-4 failures are visible in the installed system.
+	if [ -f /tmp/kawori-install.log ]; then
+		cp -f /tmp/kawori-install.log \
+			"$KAWORI_TARGET/var/log/kawori-install.log" 2>/dev/null || true
+	fi
 
 	rm -f "$sudoers"
 }

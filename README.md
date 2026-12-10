@@ -44,7 +44,8 @@ consumes Artix's repositories and adds a thin layer.
   the lib32 repository, the Arch extra/multilib repositories, audio and
   Bluetooth toggles, and a recommended CLI toolkit.
 - Every desktop session is started through a small wrapper that guarantees a
-  user D-Bus session (`DBUS_SESSION_BUS_ADDRESS`) for the desktop.
+  user D-Bus session (`DBUS_SESSION_BUS_ADDRESS`) for the desktop. Hyprland
+  uses greetd/tuigreet and `start-hyprland`.
 - `rei` is a libalpm-backed package manager with an opt-in AUR workflow.
 - XFCE, KDE Plasma 6, Cinnamon, MATE, LXQt, Hyprland (Caelestia or end-4)
   and a no-desktop profile are available in the installer.
