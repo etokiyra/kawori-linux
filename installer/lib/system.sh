@@ -240,8 +240,8 @@ EOF
 
 			cat > "$KAWORI_TARGET/etc/greetd/config.toml" <<'EOF'
 [terminal]
-# Pick the next free VT so OpenRC's agetty on tty1 keeps working.
-vt = "next"
+# tty1-tty6 belong to OpenRC's agetty; greetd owns tty7.
+vt = 7
 
 [default_session]
 # tuigreet logs in the user, then starts the Kawori Hyprland session.

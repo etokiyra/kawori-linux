@@ -1,7 +1,7 @@
 # Maintainer: Kawori Linux <etokiyra@users.noreply.github.com>
 pkgname=kawori-desktop-hyprland
 pkgver=0.1.0
-pkgrel=7
+pkgrel=8
 pkgdesc="Kawori Hyprland profile base (Caelestia or end-4 shell installed by the installer)"
 arch=('any')
 url="https://kaworilinux.org"
@@ -13,6 +13,7 @@ depends=(
   mesa xorg-xwayland qt6-wayland libappindicator-gtk3
   grim slurp wl-clipboard cliphist
   fuzzel kitty
+  pipewire-jack
   xdg-utils xdg-user-dirs
   network-manager-applet blueman pavucontrol
   polkit-gnome gnome-keyring

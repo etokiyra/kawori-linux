@@ -227,6 +227,23 @@ install_hypr_shell() {
 	# pulls most of its own dependencies.
 	install_pkgs base-devel git curl jq rsync python uv
 
+	# The shells build large C++/Qt code. A 4 GiB VM with the default
+	# -j$(nproc) runs out of memory in quickshell-git, so cap parallel
+	# jobs in the target's makepkg configuration.
+	local jobs="${KAWORI_BUILD_JOBS:-2}" makepkg_conf
+	makepkg_conf="$KAWORI_TARGET/etc/makepkg.conf"
+	if [ -f "$makepkg_conf" ]; then
+		if grep -q '^MAKEFLAGS=' "$makepkg_conf"; then
+			sed -i "s|^MAKEFLAGS=.*|MAKEFLAGS=\"-j${jobs}\"|" "$makepkg_conf"
+		else
+			printf 'MAKEFLAGS="-j%s"\n' "$jobs" >> "$makepkg_conf"
+		fi
+		grep -q '^CMAKE_BUILD_PARALLEL_LEVEL=' "$makepkg_conf" ||
+			printf 'export CMAKE_BUILD_PARALLEL_LEVEL=%s\n' "$jobs" >> "$makepkg_conf"
+		grep -q '^CARGO_BUILD_JOBS=' "$makepkg_conf" ||
+			printf 'export CARGO_BUILD_JOBS=%s\n' "$jobs" >> "$makepkg_conf"
+	fi
+
 	local sudoers="$KAWORI_TARGET/etc/sudoers.d/99-kawori-hyprland"
 	mkdir -p "$KAWORI_TARGET/etc/sudoers.d"
 	printf '%s ALL=(ALL) NOPASSWD: ALL\n' "$USERNAME" > "$sudoers"
