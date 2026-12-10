@@ -49,6 +49,17 @@ UID_NUM="$(id -u "$TARGET_USER" 2>/dev/null || id -u)"
 IS_ROOT=0
 [ "$(id -u)" -eq 0 ] && IS_ROOT=1
 
+# Over SSH there is no WAYLAND_DISPLAY/signature in the environment. Pick up
+# the running Hyprland instance so hyprctl checks work from a remote shell.
+export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$UID_NUM}"
+if [ -z "${HYPRLAND_INSTANCE_SIGNATURE:-}" ] &&
+	[ -d "$XDG_RUNTIME_DIR/hypr" ]; then
+	HYPRLAND_INSTANCE_SIGNATURE="$(ls -1t "$XDG_RUNTIME_DIR/hypr" 2>/dev/null |
+		head -1)"
+	[ -n "$HYPRLAND_INSTANCE_SIGNATURE" ] &&
+		export HYPRLAND_INSTANCE_SIGNATURE
+fi
+
 root_run() {
 	if [ "$IS_ROOT" -eq 1 ]; then
 		"$@"
