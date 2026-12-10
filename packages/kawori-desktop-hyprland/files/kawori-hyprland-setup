@@ -9,6 +9,14 @@ if [ "$(id -u)" -eq 0 ]; then
 	exit 1
 fi
 
+# Remove the minimal config left by a failed install; the real shell
+# installer will deploy its own Hyprland entry point.
+fallback="$HOME/.config/hypr/hyprland.conf"
+if [ -f "$fallback" ] &&
+	head -n 1 "$fallback" 2>/dev/null | grep -q '^# Kawori fallback'; then
+	rm -f "$fallback"
+fi
+
 shell="$(cat /etc/kawori/hyprland-shell 2>/dev/null || echo caelestia)"
 case "$shell" in
 	caelestia|end4) ;;

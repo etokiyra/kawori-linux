@@ -41,6 +41,61 @@ hypr_add_theme_hook() {
 		2>/dev/null || true
 }
 
+hypr_remove_fallback_config() {
+	local f="$KAWORI_TARGET/home/$USERNAME/.config/hypr/hyprland.conf"
+	if [ -f "$f" ] &&
+		head -n 1 "$f" 2>/dev/null | grep -q '^# Kawori fallback'; then
+		rm -f "$f"
+	fi
+}
+
+hypr_write_fallback_config() {
+	# If the shell installer failed before deploying its Hyprland config,
+	# leave a small usable session so the user can open a terminal and run
+	# kawori-hyprland-setup. Never overwrite an upstream config.
+	local hypr="$KAWORI_TARGET/home/$USERNAME/.config/hypr"
+	if [ -e "$hypr/hyprland.lua" ] || [ -e "$hypr/hyprland.conf" ]; then
+		return 0
+	fi
+	mkdir -p "$hypr"
+	cat > "$hypr/hyprland.conf" <<'EOF'
+# Kawori fallback Hyprland config.
+# The chosen shell did not finish installing; run kawori-hyprland-setup
+# from a terminal and log out/in afterwards.
+monitor = , preferred, auto, 1
+exec-once = /usr/bin/kawori-rice-apply
+EOF
+	case "${HYPR_SHELL:-}" in
+		caelestia) printf 'exec-once = caelestia shell -d\n' >> "$hypr/hyprland.conf" ;;
+		end4) printf 'exec-once = qs -c ii\n' >> "$hypr/hyprland.conf" ;;
+	esac
+	cat >> "$hypr/hyprland.conf" <<'EOF'
+
+$mod = SUPER
+bind = $mod, Return, exec, kitty
+bind = $mod, Q, killactive,
+bind = $mod, M, exit,
+bind = $mod, F, fullscreen,
+bind = $mod, V, togglefloating,
+bind = $mod, left, movefocus, l
+bind = $mod, right, movefocus, r
+bind = $mod, up, movefocus, u
+bind = $mod, down, movefocus, d
+bind = $mod, 1, workspace, 1
+bind = $mod, 2, workspace, 2
+bind = $mod, 3, workspace, 3
+bind = $mod, 4, workspace, 4
+bind = $mod, 5, workspace, 5
+bind = $mod+SHIFT, 1, movetoworkspace, 1
+bind = $mod+SHIFT, 2, movetoworkspace, 2
+bind = $mod+SHIFT, 3, movetoworkspace, 3
+bind = $mod+SHIFT, 4, movetoworkspace, 4
+bind = $mod+SHIFT, 5, movetoworkspace, 5
+EOF
+	target_chroot chown -R "$USERNAME:$USERNAME" "/home/$USERNAME/.config/hypr" \
+		2>/dev/null || true
+}
+
 hypr_finish_end4() {
 	# The end-4 installer skips its system setup step inside a chroot (it
 	# looks for /run/openrc/softlevel), so provide the OpenRC pieces here.
@@ -95,9 +150,11 @@ EOF
 			ok "end-4 / illogical-impulse installed"
 		else
 			warn "end-4 finished but the shell is incomplete; run kawori-hyprland-setup later"
+			hypr_write_fallback_config
 		fi
 	else
 		warn "end-4 setup did not finish; run kawori-hyprland-setup in Hyprland to retry"
+		hypr_write_fallback_config
 	fi
 	rm -f "$script"
 }
@@ -108,6 +165,7 @@ hypr_install_caelestia() {
 	# sudo only for the final libalpm transaction.
 	if ! hypr_run_user bash -lc 'rei -y -ai caelestia-cli'; then
 		warn "caelestia-cli could not be built; run kawori-hyprland-setup in Hyprland to retry"
+		hypr_write_fallback_config
 		return 0
 	fi
 
@@ -142,9 +200,11 @@ hypr_install_caelestia() {
 			ok "Caelestia installed"
 		else
 			warn "Caelestia finished but the dotfiles are incomplete; run kawori-hyprland-setup later"
+			hypr_write_fallback_config
 		fi
 	else
 		warn "Caelestia dotfiles did not finish; run kawori-hyprland-setup in Hyprland to retry"
+		hypr_write_fallback_config
 	fi
 }
 
@@ -157,6 +217,8 @@ install_hypr_shell() {
 		caelestia|end4) ;;
 		*) die "unknown Hyprland shell: ${HYPR_SHELL:-}" ;;
 	esac
+
+	hypr_remove_fallback_config
 
 	log "Preparing the Hyprland shell build environment"
 	# These are required by the AUR/end-4 installers even when the shell
