@@ -62,6 +62,7 @@ hypr_finish_end4() {
 
 hypr_install_end4() {
 	local home="/home/$USERNAME" script="$KAWORI_TARGET/tmp/kawori-end4-setup.sh"
+	mkdir -p "$KAWORI_TARGET/tmp"
 	cat > "$script" <<'EOF'
 #!/usr/bin/env bash
 set -eu
