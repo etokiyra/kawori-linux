@@ -160,6 +160,13 @@ for svc in dbus elogind NetworkManager bluetoothd chrony cronie acpid sshd; do
 		esac
 	fi
 done
+for svc in greetd ydotoold; do
+	if root_run rc-service "$svc" status >/dev/null 2>&1; then
+		ok "$svc running"
+	elif [ -e "/etc/init.d/$svc" ]; then
+		warn "$svc stopped"
+	fi
+done
 if grep -q hypervisor /proc/cpuinfo 2>/dev/null; then
 	for svc in qemu-guest-agent spice-vdagentd; do
 		if root_run rc-service "$svc" status >/dev/null 2>&1 ||
@@ -198,9 +205,11 @@ if have Hyprland || have hyprctl; then
 	else
 		warn "Hyprland is installed but hyprctl cannot reach a compositor"
 	fi
-	for tool in caelestia qs; do
+	for tool in start-hyprland caelestia qs yay; do
 		have "$tool" && ok "$tool installed"
 	done
+	[ -f /etc/greetd/config.toml ] && ok "greetd config present" ||
+		warn "no /etc/greetd/config.toml"
 	[ -f "$HOME/.config/hypr/custom/execs.lua" ] &&
 		ok "end-4 custom execs present"
 	[ -f "$HOME/.config/caelestia/hypr-user.lua" ] &&
