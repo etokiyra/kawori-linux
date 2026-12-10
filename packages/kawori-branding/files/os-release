@@ -1,7 +1,7 @@
 NAME="Kawori Linux"
 PRETTY_NAME="Kawori Linux (rolling)"
 ID=kawori
-ID_LIKE=artix arch
+ID_LIKE=arch
 BUILD_ID=rolling
 VERSION_ID=20261208
 ANSI_COLOR="1;35"

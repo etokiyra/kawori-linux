@@ -47,6 +47,13 @@ format may change before the first release.
 
 ### Added
 
+- A complete Hanami rice for every desktop profile: Kawori light/dark Plasma
+  colour schemes, GTK palette overrides, Papirus icons, Arc window themes,
+  Inter/JetBrains Mono fonts and Bibata Modern Ice cursors (`kawori-cursors`).
+- `kawori-theme` and `kawori-theme-watch` follow the desktop light/dark
+  preference and reapply the matching Hanami wallpaper and palette.
+- `os-release` now advertises `ID_LIKE=arch`.
+
 - Two ISO variants: an offline image (main) carrying a signed no-desktop
   package bundle, and a network-only online image. The offline image supports
   both online and offline install modes; the online image supports online

@@ -44,7 +44,7 @@ A small pacman repository built from `packages/`:
 | `kawori-branding` | `os-release`, issue/motd, logos, splash and a libalpm hook that re-applies branding. |
 | `kawori-base` | Base metapackage: services, networking, audio, Bluetooth, filesystem and boot tools. |
 | `kawori-session` | User-session wrapper plus portable PipeWire autostart for full desktops. |
-| `kawori-rice` | Hanami wallpapers, theme defaults, first-login hook and `/etc/skel` config. |
+| `kawori-rice` | Hanami wallpapers, Plasma/GTK palettes, fonts, first-login hook and `/etc/skel` config. |
 | `kawori-desktop-common` | Shared desktop, Xorg, portal, font and audio dependencies. |
 | `kawori-desktop-*` | XFCE, Plasma, Cinnamon, MATE, LXQt and no-desktop metapackages. |
 | `kawori-installer` | The installer and the tools it needs in the live environment. |

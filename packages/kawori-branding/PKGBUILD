@@ -1,7 +1,7 @@
 # Maintainer: Kawori Linux <etokiyra@users.noreply.github.com>
 pkgname=kawori-branding
 pkgver=0.1.0
-pkgrel=1
+pkgrel=2
 pkgdesc="Kawori Linux branding, os-release, console identity and logo"
 arch=('any')
 url="https://kaworilinux.org"

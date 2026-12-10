@@ -7,14 +7,15 @@ from the old XBPS overlay.
 
 1. `kawori-branding`
 2. `kawori-session`
-3. `kawori-rice`
-4. `kawori-base`
-5. `kawori-desktop-common`
-6. `kawori-desktop-xfce`
-7. `kawori-desktop-plasma`
-8. `kawori-desktop-cinnamon`
-9. `kawori-desktop-mate`
-10. `kawori-desktop-lxqt`
-11. `kawori-desktop-none`
-12. `kawori-installer`
-13. `rei`
+3. `kawori-cursors`
+4. `kawori-rice`
+5. `kawori-base`
+6. `kawori-desktop-common`
+7. `kawori-desktop-xfce`
+8. `kawori-desktop-plasma`
+9. `kawori-desktop-cinnamon`
+10. `kawori-desktop-mate`
+11. `kawori-desktop-lxqt`
+12. `kawori-desktop-none`
+13. `kawori-installer`
+14. `rei`

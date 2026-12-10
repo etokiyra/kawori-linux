@@ -109,9 +109,11 @@ The installer offers:
 - **None** — configured base system only; no desktop, window manager or
   display manager.
 
-Every desktop profile ships a basic Kawori rice: the Hanami wallpaper in light and dark
-variants, Arc-Dark and Papirus-Dark where the desktop supports them, and a
-first-login hook that applies the wallpaper and theme. See
+Every desktop profile ships the Hanami rice: light and dark Hanami
+wallpapers, matching Plasma/GTK colour schemes, Papirus icons, Arc window
+themes, Inter and JetBrains Mono fonts, and Bibata Modern Ice cursors. A
+first-login hook applies the matching wallpaper and palette, and a session
+watcher follows later light/dark changes. See
 [`docs/desktop.md`](docs/desktop.md).
 
 Window managers are not installer profiles in v1. Artix packages Hyprland,

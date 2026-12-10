@@ -1,0 +1,275 @@
+#!/bin/sh
+# Apply the Kawori Hanami desktop theme. Safe to run repeatedly.
+set -eu
+
+cfg="${XDG_CONFIG_HOME:-$HOME/.config}/kawori"
+rice_root="${KAWORI_RICE_ROOT:-/usr/share}"
+mode_file="$cfg/theme-mode"
+mkdir -p "$cfg"
+
+usage() {
+	cat >&2 <<'EOF'
+usage: kawori-theme [light|dark|auto|--force|--print-mode]
+
+  light        use the light Hanami palette
+  dark         use the dark Hanami palette
+  auto         follow the desktop/portal colour preference
+  --force      re-apply the current preference
+  --print-mode print light or dark and exit
+EOF
+}
+
+detect_mode() {
+	local pref val
+	pref=""
+	[ -r "$mode_file" ] && read -r pref < "$mode_file" || true
+	case "$pref" in
+		light|dark) printf '%s\n' "$pref"; return 0 ;;
+	esac
+
+	# The XDG desktop portal is the most reliable cross-desktop source.
+	if command -v gdbus >/dev/null 2>&1; then
+		val="$(gdbus call --session \
+			--dest org.freedesktop.portal.Desktop \
+			--object-path /org/freedesktop/portal/desktop \
+			--method org.freedesktop.portal.Settings.Read \
+			org.freedesktop.appearance color-scheme 2>/dev/null || true)"
+		case "$val" in
+			*uint32\ 1*) printf 'dark\n'; return 0 ;;
+			*uint32\ 2*) printf 'light\n'; return 0 ;;
+		esac
+	fi
+
+	# KDE's current colour scheme is authoritative in Plasma.
+	if command -v kreadconfig6 >/dev/null 2>&1; then
+		val="$(kreadconfig6 --file kdeglobals --group General \
+			--key ColorScheme 2>/dev/null || true)"
+		case "$val" in
+			*Light*) printf 'light\n'; return 0 ;;
+			*Dark*|*Hanami*) printf 'dark\n'; return 0 ;;
+		esac
+	fi
+
+	# GTK desktops expose their preference through GSettings.
+	case "${XDG_CURRENT_DESKTOP:-}${DESKTOP_SESSION:-}" in
+		*Cinnamon*|*cinnamon*|*MATE*|*mate*|*GNOME*|*Unity*)
+			if command -v gsettings >/dev/null 2>&1; then
+				val="$(gsettings get org.gnome.desktop.interface \
+					color-scheme 2>/dev/null || true)"
+				case "$val" in
+					*prefer-dark*) printf 'dark\n'; return 0 ;;
+					*prefer-light*|*default*) printf 'light\n'; return 0 ;;
+				esac
+			fi
+			;;
+	esac
+
+	printf 'dark\n'
+}
+
+set_preference() {
+	case "$1" in
+		light|dark) printf '%s\n' "$1" > "$mode_file" ;;
+		auto) rm -f "$mode_file" ;;
+	esac
+}
+
+write_gtk_settings() {
+	local dir="$1" theme="$2" icons="$3" prefer_dark="$4"
+	mkdir -p "$dir"
+	cat > "$dir/settings.ini" <<EOF
+[Settings]
+gtk-theme-name=$theme
+gtk-icon-theme-name=$icons
+gtk-font-name=Inter 10
+gtk-cursor-theme-name=Bibata-Modern-Ice
+gtk-cursor-theme-size=24
+gtk-application-prefer-dark-theme=$prefer_dark
+gtk-xft-antialias=1
+gtk-xft-hinting=1
+gtk-xft-hintstyle=hintslight
+gtk-xft-rgba=rgb
+EOF
+}
+
+apply_desktop() {
+	local mode="$1" wall="$2" theme="$3" icons="$4" cursor="$5" font="$6" mono="$7"
+	local dark="$8" desktop="${XDG_CURRENT_DESKTOP:-${DESKTOP_SESSION:-}}"
+
+	# GTK applications in every desktop.
+	write_gtk_settings "$HOME/.config/gtk-3.0" "$theme" "$icons" "$dark"
+	write_gtk_settings "$HOME/.config/gtk-4.0" "$theme" "$icons" "$dark"
+	if [ -f "$rice_root/kawori/gtk/gtk-3.0-$mode.css" ]; then
+		cp -f "$rice_root/kawori/gtk/gtk-3.0-$mode.css" \
+			"$HOME/.config/gtk-3.0/gtk.css"
+	fi
+	if [ -f "$rice_root/kawori/gtk/gtk-4.0-$mode.css" ]; then
+		cp -f "$rice_root/kawori/gtk/gtk-4.0-$mode.css" \
+			"$HOME/.config/gtk-4.0/gtk.css"
+	fi
+
+	cat > "$HOME/.gtkrc-2.0" <<EOF
+# Kawori Hanami ($mode)
+gtk-theme-name="$theme"
+gtk-icon-theme-name="$icons"
+gtk-font-name="Inter 10"
+gtk-cursor-theme-name="$cursor"
+gtk-cursor-theme-size=24
+EOF
+
+	case "$desktop" in
+		*XFCE*|*xfce*)
+			if command -v xfconf-query >/dev/null 2>&1; then
+				xfconf-query -c xsettings -p /Net/ThemeName -s "$theme" >/dev/null 2>&1 || true
+				xfconf-query -c xsettings -p /Net/IconThemeName -s "$icons" >/dev/null 2>&1 || true
+				xfconf-query -c xsettings -p /Gtk/CursorThemeName -s "$cursor" >/dev/null 2>&1 || true
+				xfconf-query -c xsettings -p /Gtk/CursorThemeSize -s 24 >/dev/null 2>&1 || true
+				xfconf-query -c xsettings -p /Gtk/FontName -s "$font" >/dev/null 2>&1 || true
+				xfconf-query -c xsettings -p /Gtk/MonospaceFontName -s "$mono" >/dev/null 2>&1 || true
+				xfconf-query -c xfwm4 -p /general/theme -s "$theme" >/dev/null 2>&1 || true
+				xfconf-query -c xfwm4 -p /general/title_font -s "Inter Bold 10" >/dev/null 2>&1 || true
+				props="$(xfconf-query -c xfce4-desktop -l 2>/dev/null |
+					grep '/backdrop/.*/last-image$' || true)"
+				if [ -n "$props" ]; then
+					for prop in $props; do
+						xfconf-query -c xfce4-desktop -p "$prop" -s "$wall" >/dev/null 2>&1 || true
+					done
+				else
+					xfconf-query -c xfce4-desktop \
+						-p /backdrop/screen0/monitor0/workspace0/last-image \
+						-n -t string -s "$wall" >/dev/null 2>&1 || true
+				fi
+				for prop in $(xfconf-query -c xfce4-desktop -l 2>/dev/null |
+					grep '/backdrop/.*/image-style$' || true); do
+					xfconf-query -c xfce4-desktop -p "$prop" -s 5 >/dev/null 2>&1 || true
+				done
+			fi
+			;;
+		*X-Cinnamon*|*Cinnamon*|*cinnamon*)
+			if command -v gsettings >/dev/null 2>&1; then
+				gsettings set org.cinnamon.desktop.background picture-uri "file://$wall" >/dev/null 2>&1 || true
+				gsettings set org.cinnamon.desktop.background picture-uri-dark "file://$wall" >/dev/null 2>&1 || true
+				gsettings set org.cinnamon.desktop.background picture-options 'zoom' >/dev/null 2>&1 || true
+				gsettings set org.cinnamon.desktop.interface gtk-theme "$theme" >/dev/null 2>&1 || true
+				gsettings set org.cinnamon.desktop.interface icon-theme "$icons" >/dev/null 2>&1 || true
+				gsettings set org.cinnamon.desktop.interface cursor-theme "$cursor" >/dev/null 2>&1 || true
+				gsettings set org.cinnamon.desktop.interface font-name "$font" >/dev/null 2>&1 || true
+				gsettings set org.cinnamon.desktop.interface monospace-font-name "$mono" >/dev/null 2>&1 || true
+				gsettings set org.cinnamon.desktop.wm.preferences theme "$theme" >/dev/null 2>&1 || true
+			fi
+			;;
+		*MATE*|*mate*)
+			if command -v gsettings >/dev/null 2>&1; then
+				gsettings set org.mate.background picture-filename "$wall" >/dev/null 2>&1 || true
+				gsettings set org.mate.interface gtk-theme "$theme" >/dev/null 2>&1 || true
+				gsettings set org.mate.interface icon-theme "$icons" >/dev/null 2>&1 || true
+				gsettings set org.mate.interface cursor-theme "$cursor" >/dev/null 2>&1 || true
+				gsettings set org.mate.interface font-name "$font" >/dev/null 2>&1 || true
+				gsettings set org.mate.interface monospace-font-name "$mono" >/dev/null 2>&1 || true
+				gsettings set org.mate.Marco.general theme "$theme" >/dev/null 2>&1 || true
+			fi
+			;;
+		*LXQt*|*lxqt*)
+			if command -v pcmanfm-qt >/dev/null 2>&1; then
+				pcmanfm-qt --set-wallpaper="$wall" >/dev/null 2>&1 || true
+			fi
+			mkdir -p "$HOME/.config/lxqt" "$HOME/.config/pcmanfm-qt/lxqt"
+			cat > "$HOME/.config/lxqt/lxqt.conf" <<EOF
+[General]
+theme=$mode
+icon_theme=$icons
+cursor_theme=$cursor
+style=Fusion
+font=Inter,10,-1,5,50,0,0,0,0,0
+EOF
+			cat > "$HOME/.config/pcmanfm-qt/lxqt/settings.conf" <<EOF
+[Desktop]
+Wallpaper=$wall
+WallpaperMode=zoom
+EOF
+			;;
+		*KDE*|*Plasma*|*plasma*)
+			local scheme="KaworiHanami"
+			local laf="org.kde.breezedark.desktop"
+			if [ "$mode" = light ]; then
+				scheme="KaworiHanamiLight"
+				laf="org.kde.breeze.desktop"
+			fi
+			if command -v plasma-apply-lookandfeel >/dev/null 2>&1; then
+				plasma-apply-lookandfeel -a "$laf" >/dev/null 2>&1 || true
+			fi
+			if command -v plasma-apply-colorscheme >/dev/null 2>&1; then
+				plasma-apply-colorscheme "$scheme" >/dev/null 2>&1 || true
+			fi
+			if command -v plasma-apply-cursortheme >/dev/null 2>&1; then
+				plasma-apply-cursortheme "$cursor" >/dev/null 2>&1 || true
+			fi
+			if command -v kwriteconfig6 >/dev/null 2>&1; then
+				kwriteconfig6 --file kdeglobals --group General --key ColorScheme "$scheme" || true
+				kwriteconfig6 --file kdeglobals --group General --key font "$font" || true
+				kwriteconfig6 --file kdeglobals --group General --key fixed "$mono" || true
+				kwriteconfig6 --file kdeglobals --group General --key menuFont "$font" || true
+				kwriteconfig6 --file kdeglobals --group General --key toolBarFont "$font" || true
+				kwriteconfig6 --file kdeglobals --group General --key smallestReadableFont "$font" || true
+				kwriteconfig6 --file kdeglobals --group General --key activeFont "$font" || true
+				kwriteconfig6 --file kdeglobals --group Icons --key Theme "$icons" || true
+				kwriteconfig6 --file kdeglobals --group KDE --key LookAndFeelPackage "$laf" || true
+				kwriteconfig6 --file kcminputrc --group Mouse --key cursorTheme "$cursor" || true
+			fi
+			if command -v kbuildsycoca6 >/dev/null 2>&1; then
+				kbuildsycoca6 --noincremental >/dev/null 2>&1 || true
+			fi
+			if command -v plasma-apply-wallpaperimage >/dev/null 2>&1; then
+				plasma-apply-wallpaperimage "$wall" >/dev/null 2>&1 || true
+			fi
+			if command -v qdbus6 >/dev/null 2>&1; then
+				qdbus6 org.kde.KWin /KWin reconfigure >/dev/null 2>&1 || true
+			fi
+			;;
+	esac
+}
+
+apply_mode() {
+	local mode theme icons cursorf theme_font mono dark wall
+	mode="$(detect_mode)"
+	case "$mode" in
+		light)
+			theme="Arc"
+			icons="Papirus"
+			dark=0
+			wall="$rice_root/backgrounds/kawori/kawori-light-3840x2160.png"
+			;;
+		*)
+			mode=dark
+			theme="Arc-Dark"
+			icons="Papirus-Dark"
+			dark=1
+			wall="$rice_root/backgrounds/kawori/kawori-dark-3840x2160.png"
+			;;
+	esac
+	cursor="Bibata-Modern-Ice"
+	theme_font="Inter 10"
+	mono="JetBrains Mono 10"
+	[ -f "$wall" ] || wall="$rice_root/backgrounds/kawori/kawori-$mode-1920x1080.png"
+	[ -f "$wall" ] || return 0
+	apply_desktop "$mode" "$wall" "$theme" "$icons" "$cursor" \
+		"$theme_font" "$mono" "$dark"
+}
+
+case "${1:-}" in
+	--print-mode)
+		detect_mode
+		exit 0
+		;;
+	light|dark|auto)
+		set_preference "$1"
+		;;
+	--force|"")
+		;;
+	*)
+		usage
+		exit 2
+		;;
+esac
+
+apply_mode

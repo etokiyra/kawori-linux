@@ -1,15 +1,15 @@
 # Maintainer: Kawori Linux <etokiyra@users.noreply.github.com>
 pkgname=kawori-rice
-pkgver=0.1.0
-pkgrel=10
-pkgdesc="Kawori desktop defaults: Hanami wallpapers, themes and first-login setup"
+pkgver=0.2.0
+pkgrel=1
+pkgdesc="Kawori Hanami desktop defaults: wallpapers, colours, fonts, cursors and first-login setup"
 arch=('any')
 url="https://kaworilinux.org"
 license=('CC0-1.0')
 depends=(
-  kawori-branding
+  kawori-branding kawori-cursors
   arc-gtk-theme papirus-icon-theme adwaita-icon-theme hicolor-icon-theme
-  noto-fonts ttf-dejavu
+  inter-font ttf-jetbrains-mono noto-fonts ttf-dejavu
 )
 source=()
 
@@ -21,7 +21,7 @@ package() {
       "$pkgdir/usr/share/backgrounds/kawori/$f.png"
   done
 
-  for f in kawori-rice-apply kawori-wallpaper; do
+  for f in kawori-rice-apply kawori-wallpaper kawori-theme kawori-theme-watch; do
     install -Dm755 "$startdir/files/bin/$f" "$pkgdir/usr/bin/$f"
   done
 
@@ -31,11 +31,18 @@ package() {
   install -d "$pkgdir/etc/skel"
   cp -a "$startdir/files/skel/." "$pkgdir/etc/skel/"
 
+  for f in "$startdir"/files/colors/*.colors; do
+    install -Dm644 "$f" "$pkgdir/usr/share/color-schemes/$(basename "$f")"
+  done
+  for f in "$startdir"/files/gtk/*.css; do
+    install -Dm644 "$f" "$pkgdir/usr/share/kawori/gtk/$(basename "$f")"
+  done
+  install -Dm644 "$startdir/files/fontconfig/60-kawori.conf" \
+    "$pkgdir/etc/fonts/conf.d/60-kawori.conf"
+
   install -Dm644 "$startdir/files/xdg/kdeglobals" "$pkgdir/etc/xdg/kdeglobals"
-  install -Dm644 "$startdir/files/xdg/xfce4/xfconf/xfce-perchannel-xml/xsettings.xml" \
-    "$pkgdir/etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xsettings.xml"
-  install -Dm644 "$startdir/files/xdg/xfce4/xfconf/xfce-perchannel-xml/xfwm4.xml" \
-    "$pkgdir/etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xfwm4.xml"
-  install -Dm644 "$startdir/files/xdg/xfce4/xfconf/xfce-perchannel-xml/xfce4-desktop.xml" \
-    "$pkgdir/etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xfce4-desktop.xml"
+  for f in xsettings xfwm4 xfce4-desktop; do
+    install -Dm644 "$startdir/files/xdg/xfce4/xfconf/xfce-perchannel-xml/$f.xml" \
+      "$pkgdir/etc/xdg/xfce4/xfconf/xfce-perchannel-xml/$f.xml"
+  done
 }

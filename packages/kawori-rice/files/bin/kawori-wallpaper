@@ -1,21 +1,25 @@
 #!/bin/sh
-# Select the Kawori light or dark wallpaper for the next session/login.
+# Select the Kawori Hanami wallpaper mode and apply it now.
 set -eu
 
-theme="${1:-}"
-case "$theme" in
-	dark|light) ;;
-	*) echo "usage: kawori-wallpaper dark|light" >&2; exit 2 ;;
+case "${1:-}" in
+	light|dark|auto) ;;
+	*)
+		echo "usage: kawori-wallpaper light|dark|auto" >&2
+		exit 2
+		;;
 esac
 
-dir="${XDG_CONFIG_HOME:-$HOME/.config}/kawori"
-mkdir -p "$dir"
-printf '%s\n' "$theme" > "$dir/wallpaper"
-rm -f "$dir/rice-applied"
+cfg="${XDG_CONFIG_HOME:-$HOME/.config}/kawori"
+mkdir -p "$cfg"
 
-if [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]; then
-	kawori-rice-apply >/dev/null 2>&1 || true
+case "$1" in
+	auto) rm -f "$cfg/theme-mode" ;;
+	*) printf '%s\n' "$1" > "$cfg/theme-mode" ;;
+esac
+
+kawori-theme --force >/dev/null 2>&1 || true
+printf 'Kawori wallpaper: %s\n' "$1"
+if [ "$1" = auto ]; then
+	printf 'Following the desktop light/dark preference.\n'
 fi
-
-printf 'Kawori wallpaper: %s\n' "$theme"
-printf 'Log out and back in for a desktop session.\n'

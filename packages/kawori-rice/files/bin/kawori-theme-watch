@@ -1,0 +1,26 @@
+#!/bin/sh
+# Reapply the Hanami wallpaper/theme when the desktop switches between light
+# and dark mode. One instance per user session.
+set -eu
+
+runtime="${XDG_RUNTIME_DIR:-/tmp}"
+pidfile="$runtime/kawori-theme-watch.pid"
+[ -d "$runtime" ] || exit 0
+
+if [ -r "$pidfile" ]; then
+	pid="$(cat "$pidfile" 2>/dev/null || true)"
+	if [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null; then
+		exit 0
+	fi
+fi
+printf '%s\n' "$$" > "$pidfile"
+trap 'rm -f "$pidfile"' EXIT INT TERM
+
+last="$(kawori-theme --print-mode 2>/dev/null || echo dark)"
+while :; do
+	sleep 10
+	now="$(kawori-theme --print-mode 2>/dev/null || echo "$last")"
+	[ "$now" = "$last" ] && continue
+	last="$now"
+	kawori-theme --force >/dev/null 2>&1 || true
+done

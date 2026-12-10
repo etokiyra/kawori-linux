@@ -81,8 +81,10 @@ manual layout also needs the partition arguments explicitly.
 
 ## Desktop defaults
 
-Every profile pulls `kawori-rice`, which installs the Hanami wallpapers,
-Arc-Dark/Papirus-Dark defaults and per-user configs under `/etc/skel`. LightDM
+Every profile pulls `kawori-rice` and `kawori-cursors`, which install the
+Hanami wallpapers, Plasma/GTK colour schemes, Papirus icons, Arc themes, Inter
+and JetBrains Mono fonts, Bibata Modern Ice cursors and per-user configs under
+`/etc/skel`. LightDM
 profiles set their matching `user-session`; Plasma uses SDDM. See
 [`docs/desktop.md`](../docs/desktop.md).
 

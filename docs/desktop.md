@@ -26,37 +26,51 @@ keeps the test matrix to five desktops plus the no-desktop profile.
 ## The rice
 
 Every desktop profile depends on `kawori-desktop-common`, which depends on
-`kawori-rice`. The rice provides:
+`kawori-rice` and `kawori-cursors`. The rice provides:
 
 - Hanami wallpapers in light and dark variants at 1920x1080, 2560x1440 and
   3840x2160 under `/usr/share/backgrounds/kawori`;
-- Arc-Dark and Papirus-Dark as the default GTK/icon themes;
-- Adwaita and Noto/DejaVu font defaults;
+- Hanami colour schemes for Plasma (`KaworiHanami` and
+  `KaworiHanamiLight`) and GTK overrides for the same palette;
+- Papirus / Papirus-Dark icons and Arc / Arc-Dark GTK and window themes;
+- Inter as the UI font and JetBrains Mono as the monospace font;
+- Bibata Modern Ice cursors from `kawori-cursors`;
 - `/etc/skel` defaults for GTK 3/4, LXQt, PCManFM-Qt and `.Xresources`;
 - `/etc/xdg/xfce4/...` defaults for XFCE;
 - `/etc/xdg/kdeglobals` for Plasma;
-- `/usr/bin/kawori-rice-apply`, run once per user from XDG autostart.
+- `/usr/bin/kawori-rice-apply`, run from XDG autostart.
 
-`kawori-rice-apply` detects the desktop and applies the wallpaper and theme:
+`kawori-rice-apply` calls `kawori-theme`, which detects the desktop and applies
+the matching palette, wallpaper, icons, cursor and fonts:
 
 - XFCE: `xfconf-query`;
 - Cinnamon/MATE: `gsettings`;
-- LXQt: `pcmanfm-qt --set-wallpaper`;
-- Plasma: `plasma-apply-wallpaperimage`.
+- LXQt: `pcmanfm-qt` plus the LXQt configuration files;
+- Plasma: `plasma-apply-lookandfeel`, `plasma-apply-colorscheme`,
+  `plasma-apply-cursortheme`, `kwriteconfig6` and the wallpaper last.
 
-It writes `~/.config/kawori/rice-applied` so later logins do not overwrite the
-user's changes. Delete that marker to re-apply the defaults.
+It writes `~/.config/kawori/rice-applied` with a rice version so a new rice
+release can re-apply once without overwriting later user changes.
 
-## Light and dark wallpapers
+## Light and dark
 
 ```sh
-kawori-wallpaper dark
-kawori-wallpaper light
+kawori-theme light
+kawori-theme dark
+kawori-theme auto
 ```
 
-The preference is stored in `~/.config/kawori/wallpaper` and the rice marker is
-removed so the next login applies it. Full desktops apply the change
-immediately; log out and back in if the desktop does not.
+`auto` follows the desktop portal / GSettings / KDE colour-scheme preference.
+`kawori-theme-watch` runs from the session and reapplies the Hanami palette and
+wallpaper when the desktop switches between light and dark mode.
+
+The older wallpaper command is still available:
+
+```sh
+kawori-wallpaper light
+kawori-wallpaper dark
+kawori-wallpaper auto
+```
 
 ## Audio
 

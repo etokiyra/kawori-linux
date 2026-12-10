@@ -1,0 +1,39 @@
+/* Kawori Hanami dark */
+@define-color theme_bg_color #241a24;
+@define-color theme_fg_color #e9dfe6;
+@define-color theme_base_color #1d151d;
+@define-color theme_text_color #e9dfe6;
+@define-color theme_selected_bg_color #d45c92;
+@define-color theme_selected_fg_color #fff7fb;
+@define-color insensitive_bg_color #1d151d;
+@define-color insensitive_fg_color #3a1f38;
+@define-color borders #3a1f38;
+@define-color unfocused_borders #3a1f38;
+@define-color warning_color #d6a84f;
+@define-color error_color #d64f5d;
+@define-color success_color #8fbf7f;
+@define-color accent_color #d45c92;
+@define-color accent_bg_color #d45c92;
+@define-color accent_fg_color #fff7fb;
+@define-color window_bg_color #241a24;
+@define-color window_fg_color #e9dfe6;
+@define-color view_bg_color #1d151d;
+@define-color view_fg_color #e9dfe6;
+@define-color headerbar_bg_color #2a1728;
+@define-color headerbar_fg_color #e9dfe6;
+@define-color popover_bg_color #2a1728;
+@define-color popover_fg_color #e9dfe6;
+@define-color card_bg_color #2a1728;
+@define-color card_fg_color #e9dfe6;
+@define-color dialog_bg_color #241a24;
+@define-color dialog_fg_color #e9dfe6;
+@define-color destructive_color #d64f5d;
+@define-color success_color #8fbf7f;
+
+selection, *:selected {
+  background-color: #d45c92;
+  color: #fff7fb;
+}
+link, *:link {
+  color: #e78ab4;
+}
