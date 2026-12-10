@@ -1,0 +1,17 @@
+# Maintainer: Kawori Linux <etokiyra@users.noreply.github.com>
+pkgname=rias
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="Imperative package manager for nixpkgs that works on any Linux distro"
+arch=('x86_64')
+url="https://github.com/etokiyra/rias"
+license=('GPL-3.0-or-later')
+depends=()
+optdepends=('nix: optional; rias setup can bootstrap a static Nix itself')
+options=('!strip' '!debug')
+source=("rias-$pkgver-x86_64-unknown-linux-musl.tar.gz::https://github.com/etokiyra/rias/releases/download/v$pkgver/rias-$pkgver-x86_64-unknown-linux-musl.tar.gz")
+sha256sums=('13ac4856074f3d2403b0af4a699c1b08f064c09e38cde4a763929131005276f4')
+
+package() {
+  install -Dm755 "$srcdir/rias" "$pkgdir/usr/bin/rias"
+}

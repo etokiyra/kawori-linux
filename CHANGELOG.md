@@ -5,6 +5,11 @@ format may change before the first release.
 
 ## Unreleased
 
+### Added
+
+- `rias` 0.1.0, an imperative nixpkgs package manager, packaged from the
+  upstream static musl release and published in the signed repository.
+
 ### Changed
 
 - **Kawori is now an Artix OpenRC distribution.** The Void/XBPS base, the
