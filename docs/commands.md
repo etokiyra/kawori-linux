@@ -157,7 +157,7 @@ gpg --with-colons --import-options show-only --import \
 | Symptom | Check |
 | --- | --- |
 | `Super` shortcuts open host apps | QEMU window not grabbed: `Ctrl+Alt+G`. |
-| Installer says no network | `nmcli device status`, `ping -c1 artixlinux.org`. |
+| Installer says no network | `nmcli device status`, `ping -c1 kaworilinux.org`. |
 | `pacman` fails in the target | `/etc/pacman.d/mirrorlist` copied, `/etc/resolv.conf` present. |
 | GRUB prompt on the ISO | Volume label and `label=` must both be `KAWORI`. |
 | No serial output | ISO not built with `KAWORI_SERIAL=1`. |

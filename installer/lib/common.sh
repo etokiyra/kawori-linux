@@ -381,9 +381,9 @@ print_packages() {
 	local kernel_desc
 	section "Packages"
 	case "$KERNEL" in
-		stable|lts) kernel_desc="linux-lts (6.18 LTS)" ;;
-		mainline|latest) kernel_desc="linux (7.3 mainline)" ;;
-		zen) kernel_desc="linux-zen (7.3 desktop)" ;;
+		linux-lts|stable|lts) kernel_desc="linux-lts" ;;
+		linux|mainline|latest) kernel_desc="linux" ;;
+		linux-zen|zen) kernel_desc="linux-zen" ;;
 	esac
 	printf '  %sKernel:%s %s\n' "$C_DIM" "$C_RESET" "$kernel_desc"
 	printf '  %sMode:%s %s\n' "$C_DIM" "$C_RESET" "${INSTALL_MODE:-online}"

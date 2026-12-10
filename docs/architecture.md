@@ -122,8 +122,8 @@ OpenRC's `openrc` package ships the complete `sysinit`, `boot`, `default` and
 `shutdown` runlevel skeleton, including `agetty.tty1..6`, so the installer only
 adds the services Kawori promises.
 
-Kernels are Artix's: `linux-lts` (stable default), `linux` (mainline) and
-`linux-zen`. LUKS installs add the `encrypt` mkinitcpio hook and
+Kernels are Artix's `linux-lts` (default), `linux` and `linux-zen`. LUKS
+installs add the `encrypt` mkinitcpio hook and
 `cryptdevice=UUID=...:kawori-root` to the kernel command line.
 
 The installer also enables Arch's `extra`/`multilib` repositories through

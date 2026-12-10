@@ -55,7 +55,7 @@ kawori-install
 | `--timezone TZ` | Default `UTC` |
 | `--locale LOCALE` | Default `en_US.UTF-8` |
 | `--keymap KEYMAP` | Default `us` |
-| `--kernel stable\|mainline\|zen` | `stable` = 6.18 LTS (`linux-lts`, default), `mainline` = 7.3 (`linux`), `zen` = 7.3 desktop (`linux-zen`) |
+| `--kernel linux-lts\|linux\|linux-zen` | `linux-lts` (default), `linux`, or `linux-zen` |
 | `--swap-size SIZE` | Default `4G` |
 | `--fs ext4\|xfs\|btrfs` | Root filesystem; default `ext4` |
 | `--layout full\|manual` | Whole-disk install or existing-partition layout; default `full` |
@@ -105,11 +105,13 @@ OpenRC, where there is no `systemd --user` to provide one.
 
 Kawori uses the kernels Artix already ships; no Kawori kernel fork is required.
 
-| Choice | Package | Kernel line | Notes |
-| --- | --- | --- | --- |
-| `stable` | `linux-lts` | 6.18 LTS | default |
-| `mainline` | `linux` | 7.3 | newest features |
-| `zen` | `linux-zen` | 7.3 + Zen patches | desktop responsiveness |
+| Choice | Notes |
+| --- | --- |
+| `linux-lts` | Long-term support; default |
+| `linux` | Latest mainline; newest features |
+| `linux-zen` | Zen-tuned; desktop responsiveness |
+
+Older `stable`, `mainline` and `zen` values are still accepted as aliases.
 
 Initramfs images are generated with `mkinitcpio`. LUKS installs add the
 `encrypt` hook and boot with
@@ -124,7 +126,7 @@ the online ISO:
 - **offline** — no-desktop profile only; packages come from the signed
   `kawori-offline` bundle on the ISO.
 
-In online mode, `kawori-install` checks that `artixlinux.org:443` is reachable.
+In online mode, `kawori-install` checks that `kaworilinux.org:443` is reachable.
 If it is not, it offers:
 
 - a Wi-Fi picker backed by NetworkManager (`nmcli`);

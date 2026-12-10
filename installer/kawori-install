@@ -30,7 +30,7 @@ USERNAME=""
 TIMEZONE="UTC"
 LOCALE="en_US.UTF-8"
 KEYMAP="us"
-KERNEL="stable"
+KERNEL="linux-lts"
 FILESYSTEM="ext4"
 LAYOUT="full"
 USE_LUKS=0
@@ -84,8 +84,7 @@ Usage: kawori-install [options]
   --timezone TZ      default: UTC
   --locale LOCALE    default: en_US.UTF-8
   --keymap KEYMAP    default: us
-  --kernel CHOICE    stable (6.18 LTS, default), mainline (7.3),
-                     or zen (7.3 desktop)
+  --kernel NAME      linux-lts (default), linux or linux-zen
   --swap-size SIZE   default: 4G
   --fs FS            ext4 (default), xfs or btrfs
   --layout MODE      full (default) or manual
@@ -125,10 +124,12 @@ EOF
 
 offline_install_defaults() {
 	PROFILE=none
-	if [ "$KERNEL_SET" -eq 1 ] && [ "$KERNEL" != stable ] && [ "$KERNEL" != lts ]; then
-		die "offline mode only supports the stable/lts kernel"
+	if [ "$KERNEL_SET" -eq 1 ] &&
+		[ "$KERNEL" != linux-lts ] && [ "$KERNEL" != stable ] &&
+		[ "$KERNEL" != lts ]; then
+		die "offline mode only supports the linux-lts kernel"
 	fi
-	KERNEL=stable
+	KERNEL=linux-lts
 	if [ "$RECOMMENDED_SET" -eq 1 ] && [ "$INSTALL_RECOMMENDED" -eq 1 ]; then
 		warn "offline mode does not include the recommended CLI toolkit; skipping it"
 	fi
@@ -346,10 +347,10 @@ if [ "$EXECUTE" -eq 1 ]; then
 	if [ "$KERNEL_SET" -eq 0 ] && [ "$ASSUME_YES" -eq 0 ] &&
 		[ "$INSTALL_MODE" = online ]; then
 		section "Kernel"
-		printf '  %sstable%s    6.18 LTS, current default (linux-lts)\n' "$C_CYAN" "$C_RESET"
-		printf '  %smainline%s  7.3 latest (linux)\n' "$C_CYAN" "$C_RESET"
-		printf '  %szen%s       7.3 desktop-tuned (linux-zen)\n' "$C_CYAN" "$C_RESET"
-		KERNEL="$(prompt_default 'Kernel' "$KERNEL")"
+		printf '  %slinux-lts%s  long-term support (default)\n' "$C_CYAN" "$C_RESET"
+		printf '  %slinux%s      latest mainline kernel\n' "$C_CYAN" "$C_RESET"
+		printf '  %slinux-zen%s  Zen-tuned desktop kernel\n' "$C_CYAN" "$C_RESET"
+		KERNEL="$(prompt_default 'Kernel (linux-lts/linux/linux-zen)' "$KERNEL")"
 	fi
 	if [ "$MULTILIB_SET" -eq 0 ] && [ "$ASSUME_YES" -eq 0 ]; then
 		if yesno "Keep the Artix lib32 repository enabled?" 1; then
@@ -391,8 +392,8 @@ fi
 [ -e "/usr/share/zoneinfo/$TIMEZONE" ] ||
 	die "unknown timezone: $TIMEZONE (try UTC, CET, Europe/Berlin)"
 case "$KERNEL" in
-	stable|lts|mainline|latest|zen) ;;
-	*) die "kernel must be 'stable', 'mainline' or 'zen'" ;;
+	linux-lts|linux|linux-zen|stable|lts|mainline|latest|zen) ;;
+	*) die "kernel must be 'linux-lts', 'linux' or 'linux-zen'" ;;
 esac
 case "$LAYOUT" in
 	full|manual) ;;

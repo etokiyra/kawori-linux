@@ -5,11 +5,11 @@ if [ -n "${KAWORI_NETWORK_SH:-}" ]; then
 fi
 KAWORI_NETWORK_SH=1
 
-KAWORI_NET_CHECK_HOST="${KAWORI_NET_CHECK_HOST:-artixlinux.org}"
+KAWORI_NET_CHECK_HOST="${KAWORI_NET_CHECK_HOST:-kaworilinux.org}"
 
-# A TCP connect is enough: an Artix mirror must be reachable before pacman can
-# install anything.  bash is always present; curl/wget are not guaranteed on
-# the live image.
+# A TCP connect to the Kawori site is enough to prove the live image has
+# working DNS and routing. bash is always present; curl/wget are not
+# guaranteed on the live image.
 network_online() {
 	timeout 6 bash -c "exec 3<>/dev/tcp/${KAWORI_NET_CHECK_HOST}/443" \
 		2>/dev/null

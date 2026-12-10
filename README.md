@@ -40,7 +40,7 @@ consumes Artix's repositories and adds a thin layer.
   network installs. Online mode offers every desktop profile and a Wi-Fi
   helper; offline mode installs the configured no-desktop system without a
   network.
-- The installer offers a desktop selection, an LTS, mainline or Zen kernel,
+- The installer offers a desktop selection and `linux-lts`, `linux` or `linux-zen`,
   the lib32 repository, the Arch extra/multilib repositories, audio and
   Bluetooth toggles, and a recommended CLI toolkit.
 - Every desktop session is started through a small wrapper that guarantees a

@@ -42,6 +42,10 @@ format may change before the first release.
   `kawori-services` and `base-system` packages were removed.
 - PipeWire/WirePlumber start from a portable XDG autostart entry
   (`kawori-audio`) or `kawori-session`, not from a system service.
+- The installer's online check now targets `kaworilinux.org:443` instead of
+  an Artix host, and the kernel choices use the real package names
+  (`linux-lts`, `linux`, `linux-zen`). The old `stable`/`mainline`/`zen`
+  values remain accepted as aliases.
 - Documentation, the README, the command cheat sheet and the ADRs were
   rewritten for the Artix base.
 

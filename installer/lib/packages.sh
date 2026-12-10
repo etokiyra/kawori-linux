@@ -207,10 +207,10 @@ install_base() {
 }
 
 kernel_package() {
-	case "${KERNEL:-stable}" in
-		stable|lts) printf 'linux-lts' ;;
-		mainline|latest) printf 'linux' ;;
-		zen) printf 'linux-zen' ;;
+	case "${KERNEL:-linux-lts}" in
+		linux-lts|stable|lts) printf 'linux-lts' ;;
+		linux|mainline|latest) printf 'linux' ;;
+		linux-zen|zen) printf 'linux-zen' ;;
 		*) die "unknown kernel selection: $KERNEL" ;;
 	esac
 }
