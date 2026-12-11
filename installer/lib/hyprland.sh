@@ -42,6 +42,27 @@ hypr_remove_fallback_config() {
 	fi
 }
 
+hypr_sudo_askpass_setup() {
+	local askpass="$KAWORI_TARGET/tmp/kawori-sudo-askpass" encoded
+	mkdir -p "$KAWORI_TARGET/tmp"
+	encoded="$(printf '%s' "${USER_PASSWORD:-}" | base64 -w0)"
+	cat > "$askpass" <<EOF
+#!/bin/sh
+printf '%s' '$encoded' | base64 -d
+printf '\n'
+EOF
+	# sudo runs the askpass helper as the invoking user, so it must be
+	# executable by that user. The file is removed after the shell step.
+	chmod 755 "$askpass"
+	export SUDO_ASKPASS=/tmp/kawori-sudo-askpass
+	export SUDO_ASKPASS_REQUIRE=force
+}
+
+hypr_sudo_askpass_cleanup() {
+	unset SUDO_ASKPASS SUDO_ASKPASS_REQUIRE
+	rm -f "${KAWORI_TARGET:-/mnt}/tmp/kawori-sudo-askpass" 2>/dev/null || true
+}
+
 hypr_write_fallback_config() {
 	# If the shell installer failed before deploying its Hyprland config,
 	# leave a small usable session so the user can open a terminal and run
@@ -242,6 +263,18 @@ install_hypr_shell() {
 	printf '%s ALL=(ALL) NOPASSWD: ALL\n' "$USERNAME" > "$sudoers"
 	chmod 440 "$sudoers"
 
+	# If the temporary rule is not honoured (for example a sudoers
+	# drop-in parser difference), feed the known install password through
+	# SUDO_ASKPASS so the upstream installers never block on a TTY.
+	if [ -n "${USER_PASSWORD:-}" ]; then
+		if ! target_run_user "$USERNAME" sudo -n true >/dev/null 2>&1; then
+			warn "temporary sudo rule is not active; using an askpass helper"
+		fi
+		# Set this unconditionally: a working timestamp can expire during
+		# the long AUR builds, and askpass is not used when NOPASSWD applies.
+		hypr_sudo_askpass_setup
+	fi
+
 	mkdir -p "$KAWORI_TARGET/etc/kawori" \
 		"$KAWORI_TARGET/home/$USERNAME/.cache" \
 		"$KAWORI_TARGET/home/$USERNAME/.config" \
@@ -263,9 +296,11 @@ install_hypr_shell() {
 	fi
 
 	rm -f "$sudoers"
+	hypr_sudo_askpass_cleanup
 }
 
 # Remove the temporary sudoers file even if the installer aborts later.
 hypr_cleanup() {
 	rm -f "${KAWORI_TARGET:-/mnt}/etc/sudoers.d/99-kawori-hyprland" 2>/dev/null || true
+	hypr_sudo_askpass_cleanup
 }

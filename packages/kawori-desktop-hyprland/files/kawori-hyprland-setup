@@ -9,6 +9,22 @@ if [ "$(id -u)" -eq 0 ]; then
 	exit 1
 fi
 
+# Authenticate once, then keep a temporary NOPASSWD rule for the long shell
+# build. The upstream installers call sudo repeatedly and the default five
+# minute timestamp expires during the build.
+user="$(id -un)"
+sudoers="/etc/sudoers.d/99-kawori-hyprland-setup"
+cleanup_sudoers() {
+	sudo rm -f "$sudoers" 2>/dev/null || true
+}
+if ! sudo -n true 2>/dev/null; then
+	sudo -v || { echo "sudo authentication failed" >&2; exit 1; }
+fi
+printf '%s ALL=(ALL) NOPASSWD: ALL\n' "$user" |
+	sudo tee "$sudoers" >/dev/null
+sudo chmod 440 "$sudoers"
+trap cleanup_sudoers EXIT INT TERM
+
 # Move greetd off agetty's VTs and make it the active display manager.
 if command -v greetd >/dev/null 2>&1; then
 	if [ -f /etc/greetd/config.toml ]; then
