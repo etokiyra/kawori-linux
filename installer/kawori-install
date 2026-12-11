@@ -41,6 +41,7 @@ ENABLE_AUDIO=1
 ENABLE_BLUETOOTH=1
 ENABLE_FIRMWARE=-1
 INSTALL_RECOMMENDED=1
+INSTALL_RIAS=0
 ENABLE_VM_GUEST=0
 KAWORI_SWAP_SIZE="${KAWORI_SWAP_SIZE:-4G}"
 ROOT_PART_ARG=""
@@ -68,6 +69,7 @@ AUDIO_SET=0
 BLUETOOTH_SET=0
 FIRMWARE_SET=0
 RECOMMENDED_SET=0
+RIAS_SET=0
 VM_GUEST_SET=0
 
 usage() {
@@ -106,6 +108,8 @@ Usage: kawori-install [options]
   --no-firmware      skip linux-firmware (default in a VM)
   --recommended      install the recommended CLI toolkit (default)
   --no-recommended   skip the recommended toolkit
+  --rias             install rias and bootstrap Nix (default: no)
+  --no-rias          do not install rias (default)
   --vm-guest         install VM guest integration (spice, qemu-guest-agent)
   --no-vm-guest      skip VM guest integration
   --execute          install interactively (default; kept for compatibility)
@@ -133,12 +137,17 @@ offline_install_defaults() {
 	if [ "$RECOMMENDED_SET" -eq 1 ] && [ "$INSTALL_RECOMMENDED" -eq 1 ]; then
 		warn "offline mode does not include the recommended CLI toolkit; skipping it"
 	fi
+	if [ "$RIAS_SET" -eq 1 ] && [ "$INSTALL_RIAS" -eq 1 ]; then
+		die "rias setup needs network access; it is not available in offline mode"
+	fi
 	INSTALL_RECOMMENDED=0
+	INSTALL_RIAS=0
 }
 
 cleanup() {
 	set +e
 	hypr_cleanup
+	rm -f "$KAWORI_TARGET/etc/sudoers.d/99-kawori-rias" 2>/dev/null || true
 	umount_pseudo "$KAWORI_TARGET"
 	disk_umount
 }
@@ -177,6 +186,8 @@ while [ "$#" -gt 0 ]; do
 		--no-firmware) ENABLE_FIRMWARE=0; FIRMWARE_SET=1; shift ;;
 		--recommended) INSTALL_RECOMMENDED=1; RECOMMENDED_SET=1; shift ;;
 		--no-recommended) INSTALL_RECOMMENDED=0; RECOMMENDED_SET=1; shift ;;
+		--rias) INSTALL_RIAS=1; RIAS_SET=1; shift ;;
+		--no-rias) INSTALL_RIAS=0; RIAS_SET=1; shift ;;
 		--vm-guest) ENABLE_VM_GUEST=1; VM_GUEST_SET=1; shift ;;
 		--no-vm-guest) ENABLE_VM_GUEST=0; VM_GUEST_SET=1; shift ;;
 		--execute) EXECUTE=1; shift ;;
@@ -372,10 +383,17 @@ if [ "$EXECUTE" -eq 1 ]; then
 	if [ "$BLUETOOTH_SET" -eq 0 ] && [ "$ASSUME_YES" -eq 0 ]; then
 		yesno "Enable the Bluetooth service?" 1 || ENABLE_BLUETOOTH=0
 	fi
-	if [ "$RECOMMENDED_SET" -eq 0 ] && [ "$ASSUME_YES" -eq 0 ] &&
-		[ "$INSTALL_MODE" = online ]; then
+	if [ "$ASSUME_YES" -eq 0 ] && [ "$INSTALL_MODE" = online ] &&
+		{ [ "$RECOMMENDED_SET" -eq 0 ] || [ "$RIAS_SET" -eq 0 ]; }; then
 		section "Extras"
-		yesno "Install the recommended CLI toolkit?" 1 || INSTALL_RECOMMENDED=0
+		if [ "$RECOMMENDED_SET" -eq 0 ]; then
+			yesno "Install the recommended CLI toolkit?" 1 ||
+				INSTALL_RECOMMENDED=0
+		fi
+		if [ "$RIAS_SET" -eq 0 ]; then
+			yesno "Install rias (imperative Nix/nixpkgs package manager)?" 0 &&
+				INSTALL_RIAS=1
+		fi
 	fi
 fi
 
@@ -523,6 +541,7 @@ finalize_target_repos
 
 configure_system
 install_hypr_shell
+install_rias
 install_bootloader
 
 sync

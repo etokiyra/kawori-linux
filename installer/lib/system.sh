@@ -9,6 +9,23 @@ target_chroot() {
 	chroot "$KAWORI_TARGET" "$@"
 }
 
+# Run a command as the target user with a predictable session environment.
+# Pseudo-filesystems must already be mounted.
+target_run_user() {
+	local user="$1"
+	shift
+	target_chroot runuser -u "$user" -- env \
+		USER="$user" LOGNAME="$user" \
+		HOME="/home/$user" \
+		XDG_CONFIG_HOME="/home/$user/.config" \
+		XDG_CACHE_HOME="/home/$user/.cache" \
+		XDG_DATA_HOME="/home/$user/.local/share" \
+		XDG_STATE_HOME="/home/$user/.local/state" \
+		XDG_RUNTIME_DIR="/tmp" \
+		PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin" \
+		"$@"
+}
+
 enable_service() {
 	local svc="$1" runlevel="$2"
 	if [ ! -e "$KAWORI_TARGET/etc/init.d/$svc" ]; then

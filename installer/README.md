@@ -71,6 +71,7 @@ kawori-install
 | `--firmware` / `--no-firmware` | Install `linux-firmware`; auto-detected (on bare metal, off in a VM), no prompt |
 | `--recommended` / `--no-recommended` | Install/skip the recommended CLI toolkit |
 | `--vm-guest` / `--no-vm-guest` | Install `spice-vdagent` and `qemu-guest-agent`; auto-detected in VMs |
+| `--rias` / `--no-rias` | Install `rias` and run `rias setup`; default no, online only |
 | `--execute` | Install (default; kept for compatibility) |
 | `--yes` | Skip interactive defaults and the erase confirmation |
 | `--dry-run` / `--plan` | Print the plan without changing anything |

@@ -6,14 +6,7 @@ fi
 KAWORI_HYPRLAND_SH=1
 
 hypr_run_user() {
-	target_chroot runuser -u "$USERNAME" -- env \
-		HOME="/home/$USERNAME" \
-		XDG_CONFIG_HOME="/home/$USERNAME/.config" \
-		XDG_CACHE_HOME="/home/$USERNAME/.cache" \
-		XDG_DATA_HOME="/home/$USERNAME/.local/share" \
-		XDG_STATE_HOME="/home/$USERNAME/.local/state" \
-		XDG_RUNTIME_DIR="/tmp" \
-		"$@"
+	target_run_user "$USERNAME" "$@"
 }
 
 hypr_theme_hook_body() {

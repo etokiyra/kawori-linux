@@ -71,6 +71,9 @@ format may change before the first release.
   compiling paru inside the installer.
 - Caelestia gets a static `hanami` scheme generated from the Kawori palette;
   end-4 derives its palette from the Hanami wallpaper with `matugen`.
+- The installer can optionally install `rias` and run `rias setup` as the
+  target user (`--rias`, default no). It bootstraps a single-user Nix store
+  under `/nix` and indexes nixpkgs.
 - `os-release` now advertises `ID_LIKE=arch`.
 
 - Two ISO variants: an offline image (main) carrying a signed no-desktop

@@ -247,6 +247,35 @@ install_vm_guest() {
 		qemu-guest-agent qemu-guest-agent-openrc
 }
 
+install_rias() {
+	[ "${INSTALL_RIAS:-0}" -eq 1 ] || return 0
+	if [ "${INSTALL_MODE:-online}" != online ]; then
+		warn "rias setup needs network access; skipping"
+		return 0
+	fi
+
+	log "Installing rias and bootstrapping Nix"
+	install_pkgs rias ca-certificates
+
+	local sudoers="$KAWORI_TARGET/etc/sudoers.d/99-kawori-rias"
+	mkdir -p "$KAWORI_TARGET/etc/sudoers.d"
+	printf '%s ALL=(ALL) NOPASSWD: ALL\n' "$USERNAME" > "$sudoers"
+	chmod 440 "$sudoers"
+
+	if target_run_user "$USERNAME" timeout 3600 \
+		rias setup --yes --no-self-install; then
+		ok "rias installed; Nix store and channels are ready"
+	else
+		warn "rias is installed, but setup did not finish; run 'rias setup' as $USERNAME"
+	fi
+	rm -f "$sudoers"
+
+	if [ -f /tmp/kawori-install.log ]; then
+		cp -f /tmp/kawori-install.log \
+			"$KAWORI_TARGET/var/log/kawori-install.log" 2>/dev/null || true
+	fi
+}
+
 install_repo_copy() {
 	log "Copying the signed Kawori repo into the target"
 	mkdir -p "$KAWORI_TARGET/var/db/kawori/repo" "$KAWORI_TARGET/usr/share/kawori"

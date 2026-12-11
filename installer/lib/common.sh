@@ -372,6 +372,7 @@ print_plan() {
 	printf '  %-10s %s\n' "firmware:" "$( [ "${ENABLE_FIRMWARE:-0}" -eq 1 ] && echo yes || echo no )"
 	printf '  %-10s %s\n' "arch repos:" "$( [ "${ENABLE_ARCH_REPOS:-1}" -eq 1 ] && echo yes || echo no )"
 	printf '  %-10s %s\n' "recommended:" "$( [ "$INSTALL_RECOMMENDED" -eq 1 ] && echo yes || echo no )"
+	printf '  %-10s %s\n' "rias:" "$( [ "$INSTALL_RIAS" -eq 1 ] && echo yes || echo no )"
 	printf '  %-10s %s\n' "vm guest:" "$( [ "$ENABLE_VM_GUEST" -eq 1 ] && echo yes || echo no )"
 	printf '  %-10s %s\n' "target:" "$KAWORI_TARGET"
 	plan_disk "$TARGET_DISK"
@@ -396,6 +397,10 @@ print_packages() {
 		printf '  %sRecommended CLI extras:%s\n' "$C_DIM" "$C_RESET"
 		sed -e 's/#.*//' -e 's/[[:space:]]//g' "${PROFILEDIR}/recommended.list" |
 			grep -v '^$' | sed 's/^/    /'
+	fi
+	if [ "$INSTALL_RIAS" -eq 1 ]; then
+		printf '  %srias:%s rias package, static Nix store and nixpkgs indexes\n' \
+			"$C_DIM" "$C_RESET"
 	fi
 	if [ "$ENABLE_VM_GUEST" -eq 1 ]; then
 		printf '  %sVM guest:%s spice-vdagent, qemu-guest-agent\n' "$C_DIM" "$C_RESET"
