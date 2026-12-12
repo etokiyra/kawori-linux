@@ -39,7 +39,7 @@ The ISO and installed system consume Artix's signed `system`, `world`,
 `galaxy` and `lib32` repositories. This provides the kernel, Mesa, Xorg,
 Plasma, XFCE, Cinnamon, MATE, LXQt, PipeWire, BlueZ, OpenRC and the per-daemon
 `*-openrc` service packages without rebuilding them. Letting Artix maintain
-that stack is the main reason Kawori exists as a thin overlay instead of a
+that stack is the main reason Kawori exists as a small overlay instead of a
 full-time packaging project.
 
 Kawori also installs `artix-archlinux-support` (with `archlinux-keyring` and
