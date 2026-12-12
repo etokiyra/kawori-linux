@@ -78,9 +78,13 @@ useful. A good FAQ answer does three things:
 2. gives the real reason, including the ugly part;
 3. tells the reader what to do if they disagree.
 
-Good targets: systemd's scope creep, telemetry, corporate distro decisions,
-AI slop, package-manager complexity, the "just use Arch" reflex, the Wayland
-transition, the GNOME fork problem.
+Good targets: systemd's scope creep, age-verification plumbing, telemetry,
+corporate distro decisions, AI slop, package-manager complexity, the "just use
+Arch" reflex, the Wayland transition, the GNOME fork problem.
+
+Say what Kawori endorses and what it refuses. A reader should be able to tell
+where the project stands on systemd, telemetry, account walls, AI and release
+signing without reading between the lines.
 
 Bad targets: users, volunteers, individual maintainers, other distributions'
 users, people asking honest questions. No harassment. No invented facts. No

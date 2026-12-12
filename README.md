@@ -23,7 +23,9 @@ sits on top of that base and handles the parts Artix leaves to the user:
 - session glue so D-Bus, portals and audio work without `systemd --user`;
 - a Hanami rice that is already applied on first login;
 - a consistent identity, boot menu and documentation;
-- a small signed overlay for Kawori's own packages.
+- a small signed overlay for Kawori's own packages;
+- no telemetry, account walls, age-verification hooks or AI features in the
+  base system.
 
 Kawori does **not** fork Artix, rebuild its packages, or replace OpenRC. It
 consumes Artix's repositories and adds a thin layer. That is the whole design.

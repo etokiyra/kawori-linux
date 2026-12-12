@@ -41,6 +41,23 @@ README says there is no public ISO, the website publishes test ISOs, and the
 website README calls them public. Pick the true status and make every page say
 the same thing.
 
+## Project positions
+
+Kawori is opinionated on purpose. The short list:
+
+- **For:** OpenRC, pacman, upstream packages, local-first tools, signed
+  artifacts, reproducible builds, user control, boring storage that can be
+  repaired.
+- **Against:** systemd's expanding scope, telemetry by default, account walls,
+  age-verification plumbing in the base system, AI features in the installer or
+  desktop, sponsored defaults, and release engineering by vibes.
+- **Not against:** users of other distributions. Critique defaults and
+  institutions, not people. A distro can make different trade-offs and still
+  be worth using.
+
+These are project positions, not laws. If one changes, write it down and
+explain why.
+
 ## Immediate queue
 
 1. Fix the public-ISO contradiction and every other stale status claim.
