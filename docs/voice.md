@@ -90,6 +90,10 @@ Bad targets: users, volunteers, individual maintainers, other distributions'
 users, people asking honest questions. No harassment. No invented facts. No
 "we're legally required to" jokes.
 
+Donation copy follows the same rule: optional means optional. No guilt, no
+countdowns, no scarcity, no "supporters only" features, no implying the project
+stops without money. Say what it pays for, thank people once, and move on.
+
 Sharp is good. Mean is not. Being wrong is worse than being boring.
 
 The humour should be dry, not zany. One good line can carry a page. "Cults have

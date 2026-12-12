@@ -205,6 +205,14 @@ Kawori is a small project and is not accepting a broad contributor process yet.
 For now, use GitHub issues for bugs and testing reports. Include the ISO name,
 SHA-256, QEMU or hardware details, and the relevant installer or serial log.
 
+## Contact
+
+Bugs and reproducible reports go to
+[GitHub issues](https://github.com/etokiyra/kawori-linux/issues). For private
+questions or security reports, email
+[kiyrai@proton.me](mailto:kiyrai@proton.me). Personal work that is not Kawori
+lives at <https://kiyra.dev>.
+
 ## License
 
 Kawori distribution code and packages are GPL-2.0. Documentation is
