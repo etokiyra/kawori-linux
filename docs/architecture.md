@@ -13,7 +13,11 @@ narrow on purpose:
 5. offer preconfigured desktop profiles without forcing one desktop.
 
 The point is not to build a distro from scratch. The point is to make Artix
-usable for people who do not want to assemble it themselves.
+usable for people who do not want to assemble it themselves. Artix is a good
+base with real sharp edges: uneven service coverage, AUR packages that assume
+systemd, GRUB scripts that break in a chroot, XFS defaults that GRUB cannot
+read, and package-set gaps. The installer, the session wrappers and the
+packaging work around those instead of pretending they do not exist.
 
 ## Non-goals (v1)
 

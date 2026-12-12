@@ -92,6 +92,11 @@ users, people asking honest questions. No harassment. No invented facts. No
 
 Sharp is good. Mean is not. Being wrong is worse than being boring.
 
+The humour should be dry, not zany. One good line can carry a page. "Cults have
+budgets and better merch" is the benchmark: short, a little dark, and it lands
+because the answer before it was honest. Do not stack jokes. Do not explain
+them. Do not turn an error message into a bit.
+
 ## Before and after
 
 Before:

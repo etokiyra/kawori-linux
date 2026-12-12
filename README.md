@@ -22,13 +22,17 @@ sits on top of that base and handles the parts Artix leaves to the user:
 - a guided installer with sane storage defaults and a dry-run plan;
 - session glue so D-Bus, portals and audio work without `systemd --user`;
 - a Hanami rice that is already applied on first login;
+- workarounds for the base's sharp edges, documented instead of hidden;
 - a consistent identity, boot menu and documentation;
 - a small signed overlay for Kawori's own packages;
 - no telemetry, account walls, age-verification hooks or AI features in the
   base system.
 
 Kawori does **not** fork Artix, rebuild its packages, or replace OpenRC. It
-consumes Artix's repositories and adds a thin layer. That is the whole design.
+consumes Artix's repositories and adds a layer. The overlay is small on
+purpose; the project is the installer, the session plumbing, the ISO build,
+the signed repository, the desktop profiles and the workarounds for the base's
+sharp edges. The rice is the part that photographs well, not the whole thing.
 
 ## What is in the tree
 
