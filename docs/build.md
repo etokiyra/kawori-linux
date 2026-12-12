@@ -114,7 +114,7 @@ Useful environment variables:
 | `KAWORI_KEEP_BUILD` | `1` keeps `build/iso-work` for debugging. |
 | `KAWORI_OFFLINE_FIRMWARE` | `0` omits firmware from the offline bundle. |
 
-## 4. Test in QEMU
+## 5. Test in QEMU
 
 ```sh
 ./scripts/vm/run-vm.sh --iso          # newest offline ISO (main)
@@ -134,7 +134,7 @@ Serial is written to `build/vm/serial.log`. `--serial` attaches it to stdio,
 but only produces kernel/OpenRC output when the ISO was built with
 `KAWORI_SERIAL=1`.
 
-## 5. Publish the package repo
+## 6. Publish the package repo
 
 ```sh
 make publish

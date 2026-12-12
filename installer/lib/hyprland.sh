@@ -137,6 +137,10 @@ hypr_install_end4() {
 	cat > "$script" <<'EOF'
 #!/usr/bin/env bash
 set -eu
+if [ -x /tmp/kawori-sudo-askpass ]; then
+	export SUDO_ASKPASS=/tmp/kawori-sudo-askpass
+	export SUDO_ASKPASS_REQUIRE=force
+fi
 rm -rf "$HOME/.cache/dots-hyprland"
 git clone --depth=1 https://github.com/end-4/dots-hyprland.git "$HOME/.cache/dots-hyprland"
 cd "$HOME/.cache/dots-hyprland"
@@ -159,7 +163,8 @@ EOF
 	if target_chroot timeout 7200 runuser -u "$USERNAME" -- env \
 		HOME="$home" XDG_CONFIG_HOME="$home/.config" XDG_CACHE_HOME="$home/.cache" \
 		XDG_DATA_HOME="$home/.local/share" XDG_STATE_HOME="$home/.local/state" \
-		XDG_RUNTIME_DIR="/tmp" bash /tmp/kawori-end4-setup.sh; then
+		XDG_RUNTIME_DIR="/tmp" \
+		setsid --wait bash /tmp/kawori-end4-setup.sh </dev/null; then
 		hypr_finish_end4
 		if [ -x "$KAWORI_TARGET/usr/bin/qs" ] &&
 			[ -d "$KAWORI_TARGET/home/$USERNAME/.config/quickshell/ii" ]; then
@@ -197,7 +202,13 @@ hypr_install_caelestia() {
 		HOME="$home" XDG_CONFIG_HOME="$home/.config" XDG_CACHE_HOME="$home/.cache" \
 		XDG_DATA_HOME="$home/.local/share" XDG_STATE_HOME="$home/.local/state" \
 		XDG_RUNTIME_DIR="/tmp" \
-		bash -lc 'caelestia install --noconfirm --aur-helper yay'; then
+		setsid --wait bash -lc '
+			if [ -x /tmp/kawori-sudo-askpass ]; then
+				export SUDO_ASKPASS=/tmp/kawori-sudo-askpass
+				export SUDO_ASKPASS_REQUIRE=force
+			fi
+			caelestia install --noconfirm --aur-helper yay
+		' </dev/null; then
 		# The Hanami scheme must live in caelestia-cli's package data.
 		if [ -x "$KAWORI_TARGET/usr/bin/kawori-caelestia-scheme-install" ]; then
 			target_chroot /usr/bin/kawori-caelestia-scheme-install ||

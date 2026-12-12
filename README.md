@@ -54,7 +54,8 @@ consumes Artix's repositories and adds a thin layer.
 
 ## What is not ready yet
 
-- A fully validated install and first boot on both UEFI and BIOS.
+- A fully validated install and first boot on both UEFI and BIOS. Testing
+  images are published; there is no signed, supported release.
 - Real-hardware testing for Wi-Fi, Bluetooth, audio and graphics.
 - LVM, RAID, encrypted `/boot`, TPM/keyfile unlock and full-disk encryption
   beyond LUKS2 root.
@@ -64,24 +65,25 @@ consumes Artix's repositories and adds a thin layer.
 
 ## ISO availability
 
-**Public Kawori ISOs are coming soon, but they are not available yet.**
+**Testing-only ISOs are published, but there is no signed release yet.**
 
-There will be two images:
+Two images are available from the website:
 
 - `kawori-offline-x86_64-*.iso` — the main image; includes the signed
   no-desktop package bundle and can install online or offline.
 - `kawori-online-x86_64-*.iso` — network-only; all desktop profiles.
 
-Before the first public image, these need to pass:
+They are pre-alpha snapshots with SHA-256 checksums, not signed releases. These
+still need to pass before a release:
 
 - full UEFI and BIOS installs in QEMU;
 - first boot to a working display manager;
 - network, audio, Bluetooth and desktop sessions;
 - clean shutdown and reboot;
-- published checksums and signatures.
+- published signatures and release notes.
 
-Until then, development ISOs are for testing only. Do not install Kawori on
-hardware or disks you care about.
+Until then, use a disposable VM. Do not install Kawori on hardware or disks you
+care about.
 
 ## Planned defaults
 
@@ -176,10 +178,11 @@ Kawori is in active pre-alpha development. The current priorities are:
 4. Test on real hardware.
 5. Publish a signed ISO and package repository.
 
-See [`docs/roadmap.md`](docs/roadmap.md) for the detailed roadmap.
+See [`ROADMAP.md`](ROADMAP.md) for the detailed roadmap.
 
 ## Documentation
 
+- [`ROADMAP.md`](ROADMAP.md) — the canonical plan and what is left to do
 - [`docs/commands.md`](docs/commands.md) — build, VM, install, SSH and update commands
 - [`docs/architecture.md`](docs/architecture.md) — design and layers
 - [`docs/branding.md`](docs/branding.md) — final Hanami logo and palette

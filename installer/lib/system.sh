@@ -14,6 +14,10 @@ target_chroot() {
 target_run_user() {
 	local user="$1"
 	shift
+	local -a sudo_env=()
+	if [ -n "${SUDO_ASKPASS:-}" ]; then
+		sudo_env=(SUDO_ASKPASS="$SUDO_ASKPASS" SUDO_ASKPASS_REQUIRE="${SUDO_ASKPASS_REQUIRE:-force}")
+	fi
 	target_chroot runuser -u "$user" -- env \
 		USER="$user" LOGNAME="$user" \
 		HOME="/home/$user" \
@@ -23,7 +27,7 @@ target_run_user() {
 		XDG_STATE_HOME="/home/$user/.local/state" \
 		XDG_RUNTIME_DIR="/tmp" \
 		PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin" \
-		"$@"
+		"${sudo_env[@]}" "$@"
 }
 
 enable_service() {

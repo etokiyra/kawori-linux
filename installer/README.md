@@ -47,7 +47,7 @@ kawori-install
 
 | Option | Meaning |
 | --- | --- |
-| `--profile NAME` | `xfce` (default), `plasma`, `cinnamon`, `mate`, `lxqt`, `none` |
+| `--profile NAME` | `xfce` (default), `plasma`, `cinnamon`, `mate`, `lxqt`, `hyprland`, `none` |
 | `--online` / `--offline` | Installation source; offline is no-desktop only and needs the offline ISO |
 | `--disk DEVICE` | Target disk, e.g. `/dev/vda` or `/dev/nvme0n1` |
 | `--hostname NAME` | Default `kawori` |

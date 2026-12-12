@@ -16,9 +16,12 @@ Kawori is a glibc, x86_64, Artix-based distribution that:
 - musl, aarch64, i686 or ARM images;
 - systemd compatibility;
 - forking Artix or rebuilding its package set;
-- GNOME as a supported desktop;
 - every window manager as an installer profile (Hyprland is the exception);
 - secure boot signing and reproducible builds (tracked later).
+
+GNOME and a Kawori kernel are not v1 blockers, but they are active post-1.0
+tracks. See `ROADMAP.md` for the patched GNOME-on-OpenRC plan and the
+`linux-kawori` kernel plan.
 
 ## Layers
 
