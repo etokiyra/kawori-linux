@@ -3,7 +3,8 @@
 Kawori does not ship init scripts. It uses **Artix's native OpenRC service
 packages** (`dbus-openrc`, `elogind-openrc`, `networkmanager-openrc`,
 `bluez-openrc`, `lightdm-openrc`, `sddm-openrc`, and so on). Those packages are
-pulled in by `kawori-base` and the desktop profiles.
+pulled in by `kawori-base` and the desktop profiles. Writing another service
+layer would be duplicate work with worse coverage.
 
 ## Enabled by the installer
 

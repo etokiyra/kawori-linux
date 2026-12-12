@@ -1,6 +1,8 @@
 # Testing
 
-Kawori is pre-alpha. Test in QEMU first and on disposable hardware only.
+Kawori is pre-alpha. Test in QEMU first and on disposable hardware only. The
+matrix below is work to do, not a claim that it has been done. The one recorded
+result is a Caelestia install in QEMU/UEFI.
 
 ## Test matrix
 

@@ -69,7 +69,7 @@ exist, and the writing reads like a language model doing a product launch.
 - [ ] Define the real status once, in one place. Suggested wording: "Test
       images are published. There is no signed, supported release." Use it
       everywhere and delete the contradictory variants.
-- [ ] Write `docs/voice.md`: who Kawori talks to, the three registers
+- [x] Write `docs/voice.md`: who Kawori talks to, the three registers
       (website, documentation, terminal), banned phrases, allowed edge, and
       worked examples.
 - [ ] Rewrite the website from the voice guide:
@@ -83,7 +83,7 @@ exist, and the writing reads like a language model doing a product launch.
 - [ ] Remove AI tells: "Lean. Fast. Unapologetically yours.", stacked
       three-item slogans, "not X but Y" everywhere, "honestly/actually/just"
       as filler, and the same pre-alpha disclaimer repeated on every page.
-- [ ] Add `docs/voice.md` to the docs index and a `scripts/check-voice.sh`
+- [x] Add `docs/voice.md` to the docs index and a `scripts/check-voice.sh`
       grep pass for banned phrases.
 - [ ] Add link and status checks for the website and `docs/`.
 - [ ] Update `docs/architecture.md` and the ADRs where they now contradict

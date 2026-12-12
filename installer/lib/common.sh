@@ -39,7 +39,7 @@ banner() {
 		printf '  Kawori Linux\n'
 	fi
 	printf '\n  %sKawori Linux installer%s\n' "$C_BOLD" "$C_RESET"
-	printf '  %sGNU/Linux · Artix-based · OpenRC%s\n\n' "$C_DIM" "$C_RESET"
+	printf '  %sArtix base · OpenRC · no systemd%s\n\n' "$C_DIM" "$C_RESET"
 }
 
 profile_menu() {
@@ -47,10 +47,10 @@ profile_menu() {
 	local names=(xfce plasma cinnamon mate lxqt hyprland none)
 	local descs=(
 		"XFCE 4.20 — light X11 desktop (recommended)"
-		"KDE Plasma 6 — full Wayland/X11 desktop"
-		"Cinnamon — modern GTK desktop"
-		"MATE — classic GTK desktop"
-		"LXQt — lightweight Qt desktop"
+		"KDE Plasma 6 — Wayland/X11 desktop"
+		"Cinnamon — GTK desktop, X11"
+		"MATE — classic GTK desktop, X11"
+		"LXQt — lightweight Qt desktop, X11"
 		"Hyprland — Wayland compositor; Caelestia or end-4 shell"
 		"No desktop — configured base system only"
 	)
@@ -230,9 +230,10 @@ confirm_destroy() {
 		return 0
 	fi
 	warn "This will ERASE ${TARGET_DISK} and everything on it."
+	printf '  If that is not what you want, press Ctrl-C now.\n' >&2
 	printf "Type 'ERASE %s' to continue: " "$TARGET_DISK" >&2
 	read -r answer
-	[ "$answer" = "ERASE $TARGET_DISK" ] || die "aborted"
+	[ "$answer" = "ERASE $TARGET_DISK" ] || die "aborted; the disk was not modified"
 }
 
 is_uefi() {

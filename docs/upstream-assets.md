@@ -1,7 +1,8 @@
 # Upstream assets
 
 Kawori pins one upstream image and otherwise consumes the live Artix
-repositories.
+repositories. Pinning the base is what makes a rebuild reproducible enough to
+debug.
 
 ## Pinned Artix base image
 

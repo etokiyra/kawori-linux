@@ -1,7 +1,12 @@
 # Contributing to Kawori
 
-Kawori is pre-alpha. Small, focused changes with a clear test story are much
-more useful than large speculative rewrites.
+Kawori is pre-alpha and maintained in spare time. Small, focused changes with a
+clear test story are worth more than large speculative rewrites. If you are
+unsure whether something is in scope, open an issue before writing a thousand
+lines.
+
+Read [`docs/voice.md`](docs/voice.md) before changing user-facing text. The
+short version: write like a person, not a product page.
 
 ## Ground rules
 
@@ -52,7 +57,8 @@ make verify-repo
 ```
 
 Then boot the ISO in QEMU and run the relevant parts of
-[`docs/testing.md`](docs/testing.md).
+[`docs/testing.md`](docs/testing.md). "It built" is not a test. "It booted and
+the smoke test passed" is closer.
 
 ## Commit messages
 
@@ -64,6 +70,9 @@ installer: bootstrap the target with pacman
 iso: remaster the Artix base image
 docs: describe the Artix base
 ```
+
+Explain the why in the body if the diff does not make it obvious. Do not commit
+generated build output.
 
 ## License
 

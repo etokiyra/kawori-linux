@@ -2,14 +2,18 @@
 
 ## Goals
 
-Kawori is a glibc, x86_64, Artix-based distribution that:
+Kawori is a glibc, x86_64, Artix-based distribution. The design goals are
+narrow on purpose:
 
-1. runs **OpenRC** with no systemd;
-2. uses **pacman** and the Artix binary repositories;
-3. works out of the box with NetworkManager, PipeWire/WirePlumber, BlueZ,
-   elogind, polkit and udev;
-4. ships a prompt-driven, Alpine-inspired installer; and
-5. offers preconfigured desktop profiles without forcing one desktop.
+1. run **OpenRC** with no systemd;
+2. use **pacman** and the Artix binary repositories;
+3. make NetworkManager, PipeWire/WirePlumber, BlueZ, elogind, polkit and udev
+   work out of the box;
+4. ship a prompt-driven installer that can be read in one sitting; and
+5. offer preconfigured desktop profiles without forcing one desktop.
+
+The point is not to build a distro from scratch. The point is to make Artix
+usable for people who do not want to assemble it themselves.
 
 ## Non-goals (v1)
 
@@ -30,7 +34,9 @@ tracks. See `ROADMAP.md` for the patched GNOME-on-OpenRC plan and the
 The ISO and installed system consume Artix's signed `system`, `world`,
 `galaxy` and `lib32` repositories. This provides the kernel, Mesa, Xorg,
 Plasma, XFCE, Cinnamon, MATE, LXQt, PipeWire, BlueZ, OpenRC and the per-daemon
-`*-openrc` service packages without rebuilding them.
+`*-openrc` service packages without rebuilding them. Letting Artix maintain
+that stack is the main reason Kawori exists as a thin overlay instead of a
+full-time packaging project.
 
 Kawori also installs `artix-archlinux-support` (with `archlinux-keyring` and
 `archlinux-mirrorlist`) and enables Arch's `extra` and `multilib` repositories
@@ -55,7 +61,8 @@ A small pacman repository built from `packages/`:
 | `yay-bin` | Prebuilt AUR helper used only by the upstream Caelestia/end-4 installers. |
 
 The overlay is deliberately small. If an unmodified Artix binary works, we use
-it.
+it. Every package here exists because it carries Kawori identity, installer
+logic or session glue that a stock Artix install does not have.
 
 ### Local + remote repo distribution
 
@@ -94,8 +101,9 @@ Kawori signing key, and disables Artix's boot-time `pacman-init` service so the
 keyring (and the Kawori key) survives into the live system.
 
 The Artix kernel, initramfs, live-boot hooks and boot machinery are kept. The
-Volume label must stay in sync with `label=KAWORI` on the kernel command line,
-because Artix's initramfs finds the live medium by label.
+volume label must stay in sync with `label=KAWORI` on the kernel command line,
+because Artix's initramfs finds the live medium by label. Change one without the
+other and the live rootfs will not mount.
 
 ## Boot chain (live)
 
@@ -137,13 +145,15 @@ session wrappers that start `dbus-run-session` for the desktop.
 
 1. **Installer validation.** UEFI/BIOS first boot, LUKS, XFS, Btrfs and manual
    partitioning still need the full QEMU matrix and real-hardware tests.
-2. **Live remaster.** The rootfs repack and chroot provisioning need a full
-   build on every Artix base update.
-3. **AUR assumptions.** AUR packages frequently assume systemd; Artix provides
-   elogind shims, but some builds will fail.
+2. **Live remaster.** The rootfs repack and chroot provisioning require a full
+   build on every Artix base update. There is no shortcut that avoids testing
+   the rebuilt image.
+3. **AUR assumptions.** AUR packages frequently assume systemd. Artix provides
+   elogind shims, but some builds will fail and cannot be fixed from here.
 4. **Hybrid USB boot.** A BIOS-bootable USB image needs `syslinux`'s
    `isohdpfx.bin` on the build host; otherwise the ISO boots from CD/UEFI only.
-5. **Signing.** Development keys are generated automatically. Production needs
-   an offline, passphrase-protected key.
+5. **Signing.** Development keys are generated automatically, without a
+   passphrase or offline custody. Production needs an offline,
+   passphrase-protected key and a revocation plan.
 6. **Trademark/name.** "Artix", "Arch" and "Kawori" usage should be reviewed
    before a public release.

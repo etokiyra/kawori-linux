@@ -1,5 +1,9 @@
 # Building Kawori
 
+The build is a remaster of the pinned Artix OpenRC image plus a signed PKGBUILD
+overlay. It is not a from-scratch archiso build, and it will not hold your hand.
+Read the steps once before running them.
+
 ## Host requirements
 
 The reference build host is **Artix Linux**, but any Arch-derived host with the
@@ -15,13 +19,14 @@ sudo usermod -aG libvirt,kvm "$USER"
 ```
 
 `syslinux` is only needed for BIOS-bootable USB images. Log out and back in
-after the group change.
-
-Check the host without changing anything:
+after the group change. Check the host without changing anything:
 
 ```sh
 make check
 ```
+
+If that reports missing tools, fix them before running the ISO build. The build
+will not install them for you.
 
 ## 1. Fetch the Artix base image
 
@@ -101,7 +106,8 @@ The script:
 6. writes the Kawori GRUB menu;
 7. rebuilds the ISO with the Artix BIOS/UEFI El Torito images.
 
-Output is `out/kawori-<variant>-x86_64-YYYYMMDD.iso` plus a `.sha256` file.
+Output is `out/kawori-<variant>-x86_64-YYYYMMDD.iso` plus a `.sha256` file. The
+image is unsigned. Signing is release work; see `ROADMAP.md`.
 
 Useful environment variables:
 

@@ -1,7 +1,8 @@
 # Packaging
 
 Kawori uses ordinary **PKGBUILDs**. There is no XBPS template layer and no
-source rebuild of the Artix package set.
+source rebuild of the Artix package set. If a package can be a file list and a
+`package()` function, it should be.
 
 ## Layout
 
@@ -23,7 +24,8 @@ itself.
 ## Rules
 
 - Follow Arch packaging conventions (`pkgname`, `pkgver`, `pkgrel`, `arch`,
-  `depends`, `package()`).- Do not depend on package **groups** in `depends=`; enumerate members instead.
+  `depends`, `package()`).
+- Do not depend on package **groups** in `depends=`; enumerate members instead.
   Pacman cannot resolve a group name as a dependency.
 - Do not ship files owned by another package (`/usr/lib/os-release`,
   `/etc/pacman.conf`, init scripts). Use an install script or a libalpm hook.
@@ -87,4 +89,6 @@ bsdtar -tf kawori-rice-*.pkg.tar.zst | head
 ```
 
 Install a locally built package with `sudo pacman -U <file>`. Do not test
-Kawori packages on a production system; use the VM.
+Kawori packages on a production system; use the VM. If a package installs but
+the desktop or service does not work, that is a packaging bug you have found
+early.

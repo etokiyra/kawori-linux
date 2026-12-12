@@ -1,7 +1,7 @@
 # Commands
 
-A cheat sheet for the tasks that come up while building, testing and updating
-Kawori.
+The commands that come up while building, testing, installing and maintaining
+Kawori. Copy them carefully; several of them erase things.
 
 ## Host
 
@@ -162,3 +162,4 @@ gpg --with-colons --import-options show-only --import \
 | GRUB prompt on the ISO | Volume label and `label=` must both be `KAWORI`. |
 | No serial output | ISO not built with `KAWORI_SERIAL=1`. |
 | AUR build fails | Package assumes systemd; try an Artix package instead. |
+| Desktop has no D-Bus | The session bypassed the Kawori wrapper; check `DBUS_SESSION_BUS_ADDRESS`. |

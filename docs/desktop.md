@@ -1,5 +1,9 @@
 # Desktops and the rice
 
+Kawori does not force a desktop. It offers a small set of profiles that are
+actually wired up, applies a consistent theme on first login, and then gets out
+of the way.
+
 ## Supported profiles
 
 | Profile | Desktop | Session | Display manager |
@@ -30,14 +34,15 @@ base system only: no desktop, no window manager and no display manager.
 Both shells receive the Hanami wallpaper, icons, cursor and fonts from
 `kawori-theme`. Caelestia also gets a `hanami` scheme generated from the same
 palette; end-4 regenerates its palette from the Hanami wallpaper with
-`matugen`. If a shell install fails, `kawori-hyprland-setup` retries it from a
-running session.
+`matugen`. If a shell install fails, `kawori-hyprland-setup` leaves a usable
+fallback session and can retry from there.
 
 ## The rice
 
 Every X11/Plasma desktop profile depends on `kawori-desktop-common`, which
 depends on `kawori-rice` and `kawori-cursors`; the Hyprland profile depends on
-the rice directly. The rice provides:
+the rice directly. The rice is not a theme pack you have to assemble. It is a
+set of defaults that are already in place when the desktop starts:
 
 - Hanami wallpapers in light and dark variants at 1920x1080, 2560x1440 and
   3840x2160 under `/usr/share/backgrounds/kawori`;

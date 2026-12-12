@@ -1,13 +1,13 @@
 # Kawori Linux
 
 Kawori is a **glibc, x86_64 Linux distribution built on Artix Linux**. It keeps
-Artix's pacman package manager, rolling-release base and native **OpenRC**
-service scripts, and adds a friendlier installer with preconfigured desktop
-profiles, a Hanami rice and a small Kawori package repository.
+Artix's pacman package manager, rolling base and native **OpenRC** service
+scripts, then adds an installer that does not make you read a wiki first,
+desktop profiles, the Hanami rice and a small signed package repository.
 
-> **Status: pre-alpha.** The live ISO and the installer are still being
-> validated end to end. **There is no public ISO yet** — Kawori is not ready
-> for daily use.
+> **Status: pre-alpha.** Testing images are public. The installer and the
+> desktop matrix are still being validated. **There is no signed release yet.**
+> Use a disposable VM until that changes.
 
 Website: <https://kaworilinux.org>
 
@@ -15,53 +15,50 @@ Quick command reference: [`docs/commands.md`](docs/commands.md)
 
 ## Why Kawori?
 
-Artix already gives a systemd-free, OpenRC-first Arch derivative with a large
-binary package set, the AUR and service scripts for every daemon. Kawori sits on
-top of that base and focuses on the parts Artix leaves to the user:
+Artix already gives you a systemd-free, OpenRC-first Arch derivative with a
+large binary package set, the AUR and service scripts for every daemon. Kawori
+sits on top of that base and handles the parts Artix leaves to the user:
 
-- a guided, interactive installer with sane storage defaults;
-- a Kawori rice applied on first login;
-- a consistent identity, boot experience and documentation;
+- a guided installer with sane storage defaults and a dry-run plan;
+- session glue so D-Bus, portals and audio work without `systemd --user`;
+- a Hanami rice that is already applied on first login;
+- a consistent identity, boot menu and documentation;
 - a small signed overlay for Kawori's own packages.
 
 Kawori does **not** fork Artix, rebuild its packages, or replace OpenRC. It
-consumes Artix's repositories and adds a thin layer.
+consumes Artix's repositories and adds a thin layer. That is the whole design.
 
-## What works today
+## What is in the tree
 
-- A Kawori live ISO boots the pinned Artix OpenRC base image, shows the Hanami
-  mark in the GRUB menu, and logs in as `root` with password `kawori`. The motd
-  tells you to run `kawori-install`.
-- The installer can plan and perform a GPT install with an EFI or BIOS boot
+- A live ISO built from the pinned Artix OpenRC base image. GRUB shows the
+  Hanami mark, the system logs in as `root` with password `kawori`, and the motd
+  points at `kawori-install`.
+- An installer that plans and performs GPT installs with an EFI or BIOS boot
   partition, ext4/XFS/Btrfs root, a swapfile, and optional LUKS2 root
   encryption with a separate unencrypted `/boot`.
-- Two ISO variants: an **offline** ISO (main) with a signed no-desktop package
-  bundle and both online/offline install modes, and an **online** ISO for
-  network installs. Online mode offers every desktop profile and a Wi-Fi
-  helper; offline mode installs the configured no-desktop system without a
-  network.
-- The installer offers a desktop selection and `linux-lts`, `linux` or `linux-zen`,
-  the lib32 repository, the Arch extra/multilib repositories, audio and
-  Bluetooth toggles, and a recommended CLI toolkit.
-- Every desktop session is started through a small wrapper that guarantees a
-  user D-Bus session (`DBUS_SESSION_BUS_ADDRESS`) for the desktop. Hyprland
+- Two ISO variants. The **offline** image is the main one: a signed no-desktop
+  bundle, plus both online and offline install modes. The **online** image is
+  smaller and needs Artix mirrors for everything.
+- A desktop selection with `linux-lts`, `linux` or `linux-zen`, lib32, Arch
+  `extra`/`multilib`, audio and Bluetooth toggles, and a recommended CLI
+  toolkit.
+- Session wrappers that guarantee a user D-Bus bus for every desktop. Hyprland
   uses greetd/tuigreet and `start-hyprland`.
-- `rei` is a libalpm-backed package manager with an opt-in AUR workflow.
-- XFCE, KDE Plasma 6, Cinnamon, MATE, LXQt, Hyprland (Caelestia or end-4)
-  and a no-desktop profile are available in the installer.
-- The live image carries a signed local Kawori package repository so the
-  installer can install Kawori packages without a remote Kawori server.
+- `rei`, a libalpm-backed package manager with an opt-in AUR workflow.
+- XFCE, KDE Plasma 6, Cinnamon, MATE, LXQt, Hyprland (Caelestia or end-4) and a
+  no-desktop profile.
+- A signed local Kawori repository on the live image, so the installer can
+  install Kawori packages without a remote Kawori server.
 
 ## What is not ready yet
 
-- A fully validated install and first boot on both UEFI and BIOS. Testing
-  images are published; there is no signed, supported release.
+- A fully validated install and first boot on both UEFI and BIOS.
 - Real-hardware testing for Wi-Fi, Bluetooth, audio and graphics.
 - LVM, RAID, encrypted `/boot`, TPM/keyfile unlock and full-disk encryption
   beyond LUKS2 root.
-- A public download and release signing process. The remote package repository
-  is published at `https://kaworilinux.org/repo`.
-- A stable support policy. Expect breaking changes.
+- Signed release images, release notes and a support policy. The testing ISOs
+  and the remote package repository are public; neither is a signed release.
+- A stable system. Expect breaking changes.
 
 ## ISO availability
 
@@ -105,28 +102,27 @@ care about.
 The installer offers:
 
 - **XFCE** — default, light X11 desktop (LightDM).
-- **KDE Plasma 6** — full Wayland/X11 desktop (SDDM).
-- **Cinnamon** — modern GTK desktop (LightDM).
+- **KDE Plasma 6** — Wayland/X11 desktop (SDDM).
+- **Cinnamon** — GTK desktop (LightDM).
 - **MATE** — classic GTK desktop (LightDM).
-- **LXQt** — lightweight Qt desktop (LightDM).
+- **LXQt** — lightweight Qt desktop with Openbox (LightDM).
 - **Hyprland** — Wayland compositor with Caelestia or end-4; online only.
   The installer asks which shell to deploy and applies the Hanami theme to
   both.
 - **None** — configured base system only; no desktop, window manager or
   display manager.
 
-Every desktop profile ships the Hanami rice: light and dark Hanami
-wallpapers, matching Plasma/GTK colour schemes, Papirus icons, Arc window
-themes, Inter and JetBrains Mono fonts, and Bibata Modern Ice cursors. A
-first-login hook applies the matching wallpaper and palette, and a session
-watcher follows later light/dark changes. See
-[`docs/desktop.md`](docs/desktop.md).
+Every desktop profile ships the Hanami rice: light and dark wallpapers,
+matching Plasma/GTK colour schemes, Papirus icons, Arc themes, Inter and
+JetBrains Mono fonts, and Bibata Modern Ice cursors. A first-login hook applies
+the matching wallpaper and palette, and a session watcher follows later
+light/dark changes. See [`docs/desktop.md`](docs/desktop.md).
 
 Hyprland is the first window-manager profile. It installs Caelestia or end-4
 from their upstream installers, then adds the Kawori OpenRC services, the
 uv-managed Python environment and the Hanami colours, wallpaper, icons,
 cursor and fonts. The other window managers (niri, sway, dwm, dwl) are not
-profiles yet.
+profiles. "It packages" is not a support policy.
 
 ## Package management
 
@@ -158,10 +154,11 @@ connection for the initial package install.
 
 ## Getting Kawori
 
-There is no download yet. When the first ISO is ready, this section will link to
-the image, its SHA-256 checksum and the signing key.
+Download the current testing ISOs from <https://kaworilinux.org/download/>.
+Each build lists its SHA-256; verify it before booting. There is no signed
+release yet, so the checksum is the only integrity check.
 
-For now, the source is available on GitHub:
+The source is on GitHub:
 
 ```sh
 git clone https://github.com/etokiyra/kawori-linux.git
@@ -176,13 +173,14 @@ Kawori is in active pre-alpha development. The current priorities are:
 2. Verify desktop sessions, audio, Bluetooth and shutdown/reboot.
 3. Validate ext4/XFS/Btrfs, manual partitioning and LUKS installs.
 4. Test on real hardware.
-5. Publish a signed ISO and package repository.
+5. Sign the ISOs, publish release notes and define what "supported" means.
 
 See [`ROADMAP.md`](ROADMAP.md) for the detailed roadmap.
 
 ## Documentation
 
 - [`ROADMAP.md`](ROADMAP.md) — the canonical plan and what is left to do
+- [`docs/voice.md`](docs/voice.md) — how Kawori writes website, docs and terminal text
 - [`docs/commands.md`](docs/commands.md) — build, VM, install, SSH and update commands
 - [`docs/architecture.md`](docs/architecture.md) — design and layers
 - [`docs/branding.md`](docs/branding.md) — final Hanami logo and palette

@@ -1,15 +1,15 @@
 # Kawori installer
 
-A prompt-driven, Alpine-`setup-*`-inspired installer for Artix OpenRC. It is
-deliberately CLI first, but asks for the usual decisions with sane defaults and
-confirms before destroying a disk.
+A prompt-driven installer for Artix OpenRC. It stays in the terminal, asks the
+questions that matter, and confirms before it destroys a disk. If you want a
+GUI, that is future work; the backend will be reused.
 
 ## Status
 
 The backend is implemented but still **pre-alpha**. Test it in a disposable VM
-first. The installer supports ext4, XFS and Btrfs, full-disk or manual
-partition selection, and optional LUKS2 root encryption. LVM and RAID are not
-implemented yet.
+first. It supports ext4, XFS and Btrfs, full-disk or manual partition
+selection, and optional LUKS2 root encryption. LVM and RAID are not implemented
+yet. The installer log lands in `/var/log/kawori-install.log`.
 
 ## Usage
 
@@ -104,7 +104,9 @@ OpenRC, where there is no `systemd --user` to provide one.
 
 ## Kernels
 
-Kawori uses the kernels Artix already ships; no Kawori kernel fork is required.
+Kawori uses the kernels Artix ships today. A Kawori-maintained kernel is
+planned after 1.0; see [`ROADMAP.md`](../ROADMAP.md). It is not an installer
+option yet.
 
 | Choice | Notes |
 | --- | --- |
