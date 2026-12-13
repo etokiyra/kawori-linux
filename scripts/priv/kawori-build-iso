@@ -1,0 +1,31 @@
+#!/bin/sh
+# Root-owned helper for the Kawori end-to-end agent.
+#
+# It deliberately accepts only two fixed build targets and never arbitrary
+# arguments. Install it with scripts/priv/install-sudo-helper.sh; the
+# sudoers rule grants NOPASSWD only to these exact commands.
+set -eu
+
+[ "$(id -u)" -eq 0 ] || {
+	echo "kawori-build-iso: must run as root" >&2
+	exit 1
+}
+
+repo="${KAWORI_REPO:-/home/kiyra/Projects/kawori-linux}"
+case "${1:-}" in
+	offline) target=iso-offline ;;
+	online) target=iso-online ;;
+	*)
+		echo "usage: kawori-build-iso offline|online" >&2
+		exit 2
+		;;
+esac
+
+[ -f "$repo/Makefile" ] || {
+	echo "kawori-build-iso: no Makefile at $repo" >&2
+	exit 1
+}
+
+cd "$repo"
+umask 022
+exec make "$target"
