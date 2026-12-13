@@ -44,7 +44,7 @@ hypr_remove_fallback_config() {
 
 hypr_sudo_askpass_setup() {
 	local askpass="$KAWORI_TARGET/tmp/kawori-sudo-askpass" encoded
-	mkdir -p "$KAWORI_TARGET/tmp"
+	mkdir -p "$KAWORI_TARGET/tmp" "$KAWORI_TARGET/usr/local/bin"
 	encoded="$(printf '%s' "${USER_PASSWORD:-}" | base64 -w0)"
 	cat > "$askpass" <<EOF
 #!/bin/sh
@@ -52,8 +52,32 @@ printf '%s' '$encoded' | base64 -d
 printf '\n'
 EOF
 	# sudo runs the askpass helper as the invoking user, so it must be
-	# executable by that user. The file is removed after the shell step.
+	# executable by that user. The files are removed after the shell step.
 	chmod 755 "$askpass"
+
+	# Some sudo builds ignore SUDO_ASKPASS unless -A is explicit. Shadow
+	# sudo for the duration of the shell install and force askpass mode.
+	cat > "$KAWORI_TARGET/usr/local/bin/sudo" <<'EOF'
+#!/usr/bin/env bash
+SUDO_ASKPASS=/tmp/kawori-sudo-askpass
+export SUDO_ASKPASS
+args=()
+seen_a=0
+for arg in "$@"; do
+	case "$arg" in
+		-S|--stdin) continue ;;
+		-A|--askpass) seen_a=1 ;;
+	esac
+	args+=("$arg")
+done
+if [ "$seen_a" -eq 0 ]; then
+	set -- -A "${args[@]}"
+else
+	set -- "${args[@]}"
+fi
+exec /usr/bin/sudo "$@"
+EOF
+	chmod 755 "$KAWORI_TARGET/usr/local/bin/sudo"
 	export SUDO_ASKPASS=/tmp/kawori-sudo-askpass
 	export SUDO_ASKPASS_REQUIRE=force
 }
@@ -61,6 +85,7 @@ EOF
 hypr_sudo_askpass_cleanup() {
 	unset SUDO_ASKPASS SUDO_ASKPASS_REQUIRE
 	rm -f "${KAWORI_TARGET:-/mnt}/tmp/kawori-sudo-askpass" 2>/dev/null || true
+	rm -f "${KAWORI_TARGET:-/mnt}/usr/local/bin/sudo" 2>/dev/null || true
 }
 
 hypr_write_fallback_config() {
@@ -164,7 +189,8 @@ EOF
 		HOME="$home" XDG_CONFIG_HOME="$home/.config" XDG_CACHE_HOME="$home/.cache" \
 		XDG_DATA_HOME="$home/.local/share" XDG_STATE_HOME="$home/.local/state" \
 		XDG_RUNTIME_DIR="/tmp" \
-		setsid --wait bash /tmp/kawori-end4-setup.sh </dev/null; then
+		PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin" \
+		bash /tmp/kawori-end4-setup.sh; then
 		hypr_finish_end4
 		if [ -x "$KAWORI_TARGET/usr/bin/qs" ] &&
 			[ -d "$KAWORI_TARGET/home/$USERNAME/.config/quickshell/ii" ]; then
@@ -185,7 +211,7 @@ hypr_install_caelestia() {
 	local home="/home/$USERNAME"
 	# caelestia-cli is in the AUR. rei builds it as the target user and uses
 	# sudo only for the final libalpm transaction.
-	if ! hypr_run_user bash -lc 'rei -y -ai caelestia-cli'; then
+	if ! hypr_run_user bash -c 'rei -y -ai caelestia-cli'; then
 		warn "caelestia-cli could not be built; run kawori-hyprland-setup in Hyprland to retry (see /var/log/kawori-install.log)"
 		hypr_write_fallback_config
 		return 0
@@ -194,7 +220,7 @@ hypr_install_caelestia() {
 	# Use yay-bin from the Kawori repo instead of letting the Caelestia
 	# installer compile paru from source. Fall back to the AUR if the
 	# package is missing for some reason.
-	hypr_run_user bash -lc '
+	hypr_run_user bash -c '
 		command -v yay >/dev/null 2>&1 || rei -y -ai yay-bin
 	' || warn "yay is not available; Caelestia will try to install an AUR helper"
 
@@ -202,13 +228,14 @@ hypr_install_caelestia() {
 		HOME="$home" XDG_CONFIG_HOME="$home/.config" XDG_CACHE_HOME="$home/.cache" \
 		XDG_DATA_HOME="$home/.local/share" XDG_STATE_HOME="$home/.local/state" \
 		XDG_RUNTIME_DIR="/tmp" \
-		setsid --wait bash -lc '
+		PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin" \
+		bash -c '
 			if [ -x /tmp/kawori-sudo-askpass ]; then
 				export SUDO_ASKPASS=/tmp/kawori-sudo-askpass
 				export SUDO_ASKPASS_REQUIRE=force
 			fi
 			caelestia install --noconfirm --aur-helper yay
-		' </dev/null; then
+		'; then
 		# The Hanami scheme must live in caelestia-cli's package data.
 		if [ -x "$KAWORI_TARGET/usr/bin/kawori-caelestia-scheme-install" ]; then
 			target_chroot /usr/bin/kawori-caelestia-scheme-install ||
