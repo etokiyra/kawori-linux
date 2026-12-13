@@ -12,15 +12,76 @@
 set -u
 set -o pipefail
 
+JSON_PATH="${KAWORI_SMOKE_JSON:-}"
+while [ "$#" -gt 0 ]; do
+	case "$1" in
+		--json)
+			if [ "$#" -ge 2 ] && [ "${2#-}" = "$2" ]; then
+				JSON_PATH="$2"
+				shift 2
+			else
+				JSON_PATH=/tmp/kawori-smoke.json
+				shift
+			fi
+			;;
+		--json=*) JSON_PATH="${1#--json=}"; shift ;;
+		-h|--help)
+			cat <<'EOF'
+usage: smoke-test.sh [--json [FILE]]
+
+  --json [FILE]  also write machine-readable results (default /tmp/kawori-smoke.json)
+EOF
+			exit 0
+			;;
+		*) echo "unknown option: $1" >&2; exit 2 ;;
+	esac
+done
+
 PASS=0
 WARN=0
 FAIL=0
+CURRENT_SECTION="general"
+declare -a RESULTS=()
 
-section() { printf '\n== %s ==\n' "$*"; }
-ok() { PASS=$((PASS + 1)); printf '  ok    %s\n' "$*"; }
-warn() { WARN=$((WARN + 1)); printf '  warn  %s\n' "$*"; }
-fail() { FAIL=$((FAIL + 1)); printf '  fail  %s\n' "$*"; }
+json_escape() {
+	local s="$1"
+	s="${s//\\/\\\\}"
+	s="${s//\"/\\\"}"
+	s="${s//$'\n'/\\n}"
+	s="${s//$'\r'/\\r}"
+	s="${s//$'\t'/\\t}"
+	printf '%s' "$s"
+}
+
+record() {
+	local status="$1"
+	shift
+	RESULTS+=("{\"status\":\"$status\",\"section\":\"$(json_escape "$CURRENT_SECTION")\",\"message\":\"$(json_escape "$*")\"}")
+}
+
+section() { CURRENT_SECTION="$*"; printf '\n== %s ==\n' "$*"; }
+ok() { PASS=$((PASS + 1)); record pass "$*"; printf '  ok    %s\n' "$*"; }
+warn() { WARN=$((WARN + 1)); record warn "$*"; printf '  warn  %s\n' "$*"; }
+fail() { FAIL=$((FAIL + 1)); record fail "$*"; printf '  fail  %s\n' "$*"; }
 note() { printf '        %s\n' "$*"; }
+
+write_json() {
+	[ -n "$JSON_PATH" ] || return 0
+	local status=pass joined="" result
+	[ "$FAIL" -gt 0 ] && status=fail
+	for result in "${RESULTS[@]}"; do
+		[ -n "$joined" ] && joined+=,
+		joined+="$result"
+	done
+	mkdir -p "$(dirname "$JSON_PATH")" 2>/dev/null || true
+	if ! {
+		printf '{"schema":"kawori-smoke-v1","generated_at":"%s","host":"%s","user":"%s","status":"%s","counts":{"pass":%d,"warn":%d,"fail":%d},"results":[%s]}\n' \
+			"$(date -Is)" "$(hostname 2>/dev/null || echo unknown)" \
+			"${TARGET_USER:-unknown}" "$status" "$PASS" "$WARN" "$FAIL" "$joined"
+	} > "$JSON_PATH"; then
+		printf 'smoke-test: could not write %s\n' "$JSON_PATH" >&2
+	fi
+}
 
 have() { command -v "$1" >/dev/null 2>&1; }
 
@@ -319,4 +380,6 @@ fi
 
 section "Summary"
 printf '  pass: %d\n  warn: %d\n  fail: %d\n' "$PASS" "$WARN" "$FAIL"
+write_json
+[ -n "$JSON_PATH" ] && printf '  json: %s\n' "$JSON_PATH"
 [ "$FAIL" -eq 0 ]

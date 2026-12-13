@@ -1,7 +1,12 @@
 SHELL := /bin/bash
 .DEFAULT_GOAL := help
 
-.PHONY: help check fetch packages offline-repo verify-repo pkgs iso iso-online iso-offline vm publish clean distclean
+KAWORI_VM_HOST ?= 127.0.0.1
+KAWORI_VM_SSH_PORT ?= 2222
+KAWORI_VM_USER ?= test
+KAWORI_TEST_JSON ?= build/test/smoke.json
+
+.PHONY: help check fetch packages offline-repo verify-repo pkgs iso iso-online iso-offline vm test publish clean distclean
 
 help:
 	@printf '%s\n' \
@@ -16,6 +21,7 @@ help:
 	  '  make iso-online  - build the network-only ISO (run with sudo)' \
 	  '  make iso-offline - build the offline (main) ISO (run with sudo)' \
 	  '  make vm          - boot the latest ISO in QEMU/KVM' \
+	  '  make test        - run the smoke test in the running VM over SSH' \
 	  '  make publish     - copy the signed repo into the website tree' \
 	  '  make clean       - remove build outputs (keeps build/iso, build/keys, build/vm)' \
 	  '  make distclean   - remove build/ and out/ entirely' \
@@ -52,6 +58,19 @@ iso-offline:
 
 vm:
 	./scripts/vm/run-vm.sh
+
+test:
+	@mkdir -p "$(dir $(KAWORI_TEST_JSON))"
+	scp -P $(KAWORI_VM_SSH_PORT) scripts/vm/smoke-test.sh \
+		$(KAWORI_VM_USER)@$(KAWORI_VM_HOST):/tmp/kawori-smoke-test.sh
+	@status=0; \
+	ssh -t -p $(KAWORI_VM_SSH_PORT) $(KAWORI_VM_USER)@$(KAWORI_VM_HOST) \
+		'sudo -v; bash /tmp/kawori-smoke-test.sh --json /tmp/kawori-smoke.json' \
+		|| status=$$?; \
+	scp -P $(KAWORI_VM_SSH_PORT) \
+		$(KAWORI_VM_USER)@$(KAWORI_VM_HOST):/tmp/kawori-smoke.json \
+		$(KAWORI_TEST_JSON) || exit $$status; \
+	exit $$status
 
 publish:
 	./scripts/publish-repo.sh

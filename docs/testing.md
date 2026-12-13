@@ -107,7 +107,11 @@ ssh -t -p 2222 test@127.0.0.1 'bash -s' < scripts/vm/smoke-test.sh
 
 The script is read-only. It checks the base system, packages, `rei`, network,
 OpenRC services, the desktop session, audio, hardware, boot files and recent
-kernel errors, then prints a pass/warn/fail summary. A failing `pacman -Qk`
+kernel errors, then prints a pass/warn/fail summary. `--json [FILE]` also
+writes the same results as JSON; `make test` runs it over SSH and copies the
+JSON to `build/test/smoke.json` by default. Set `KAWORI_VM_HOST`,
+`KAWORI_VM_SSH_PORT`, `KAWORI_VM_USER` and `KAWORI_TEST_JSON` to change the
+connection or output path. A failing `pacman -Qk`
 is reported as a warning with its exit status and the offending output; it is
 not counted as a pass.
 
