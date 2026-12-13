@@ -1,26 +1,19 @@
-# OpenRC loads modules listed in /etc/modules; /etc/modules-load.d is only
-# read by systemd-style tooling, so these entries are applied here as well.
-add_modules() {
+# OpenRC's modules service reads both /etc/modules-load.d and /etc/modules.
+# This package ships the modules-load.d files, so drop older duplicate
+# entries from /etc/modules to avoid modprobe --first-time failing with
+# "Module already in kernel".
+drop_modules() {
+  [ -f /etc/modules ] || return 0
   local m
   for m in i2c-dev uinput; do
-    grep -qx "$m" /etc/modules 2>/dev/null || printf '%s\n' "$m" >>/etc/modules
+    sed -i "/^${m}$/d" /etc/modules
   done
 }
 
 post_install() {
-  add_modules
+  drop_modules
 }
 
 post_upgrade() {
-  add_modules
-}
-
-post_remove() {
-  local m
-  # Best effort only: another package or the user may still need these modules,
-  # and an install script cannot know that. We remove just the exact lines.
-  [ -f /etc/modules ] || return 0
-  for m in i2c-dev uinput; do
-    sed -i "/^${m}$/d" /etc/modules
-  done
+  drop_modules
 }

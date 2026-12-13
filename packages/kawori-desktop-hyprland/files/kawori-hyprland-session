@@ -12,6 +12,9 @@ if [ -z "${XDG_RUNTIME_DIR:-}" ] && [ -d "/run/user/$(id -u)" ]; then
 	export XDG_RUNTIME_DIR="/run/user/$(id -u)"
 fi
 
+# ydotool clients default to XDG_RUNTIME_DIR; point them at the system daemon.
+export YDOTOOL_SOCKET="${YDOTOOL_SOCKET:-/run/ydotoold/ydotoold.sock}"
+
 # Hyprland 0.57 generates hyprland.lua when no Lua config exists and ignores
 # our fallback hyprland.conf. If the only Lua file is that generated example,
 # remove it and point Hyprland at the marked fallback instead.

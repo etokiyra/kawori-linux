@@ -253,14 +253,8 @@ EOF
 		hyprland)
 			enable_service greetd default
 			enable_service ydotoold default
-			# OpenRC's modules service reads /etc/modules; modules-load.d
-			# is provided too for tools that look there.
-			for mod in i2c-dev uinput; do
-				if [ -f "$KAWORI_TARGET/etc/modules" ] &&
-					! grep -qx "$mod" "$KAWORI_TARGET/etc/modules"; then
-					printf '%s\n' "$mod" >> "$KAWORI_TARGET/etc/modules"
-				fi
-			done
+			# The package ships /etc/modules-load.d entries; the modules
+			# service reads them, so do not duplicate them in /etc/modules.
 			enable_service modules boot
 
 			# greetd's sysusers entry creates the greeter account; make
