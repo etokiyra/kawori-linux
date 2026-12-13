@@ -15,6 +15,9 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y shellcheck
 
+      - name: Check voice
+        run: ./scripts/check-voice.sh
+
       - name: Lint shell files
         run: |
           set -eu
