@@ -1,13 +1,13 @@
 # Maintainer: Kawori Linux <etokiyra@users.noreply.github.com>
 pkgname=kawori-desktop-lxqt
 pkgver=0.1.0
-pkgrel=1
+pkgrel=2
 pkgdesc="Kawori LXQt desktop profile (X11, LightDM, Openbox)"
 arch=('any')
 url="https://kaworilinux.org"
 license=('Public Domain')
 depends=(
-  kawori-desktop-common
+  kawori-desktop-x11
   lximage-qt lxqt-about lxqt-admin lxqt-archiver lxqt-config
   lxqt-globalkeys lxqt-menu-data lxqt-notificationd lxqt-openssh-askpass
   lxqt-panel lxqt-policykit lxqt-powermanagement lxqt-qtplugin lxqt-runner

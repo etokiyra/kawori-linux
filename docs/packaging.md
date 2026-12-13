@@ -43,6 +43,18 @@ LGPL-2.0-or-later, the cursors are GPL-3.0-or-later, and `rei`, `rias` and
   payload.
 - Keep `install=` scripts short and idempotent.
 
+## Desktop dependency split
+
+`kawori-desktop-common` carries what every graphical profile needs:
+`kawori-base`, `kawori-session`, `kawori-rice`, Mesa, the XDG portals,
+`xdg-utils`, `blueman`, `pavucontrol` and the DejaVu/Noto fonts.
+
+`kawori-desktop-x11` adds the X11-only layer: `xorg-server`, `xorg-xinit` and
+`xf86-input-libinput`. XFCE, Plasma, Cinnamon, MATE and LXQt depend on it.
+Plasma keeps Xorg because it still ships an X11 session. Hyprland does not use
+`kawori-desktop-common` or `kawori-desktop-x11`; it pulls Wayland packages and
+`xorg-xwayland` for X11 applications.
+
 ## Signing and the repository
 
 `scripts/build-packages.sh`:

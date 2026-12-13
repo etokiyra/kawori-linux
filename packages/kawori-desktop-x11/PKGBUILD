@@ -1,0 +1,17 @@
+# Maintainer: Kawori Linux <etokiyra@users.noreply.github.com>
+pkgname=kawori-desktop-x11
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="Kawori X11 desktop dependencies (Xorg server, xinit and input driver)"
+arch=('any')
+url="https://kaworilinux.org"
+license=('Public Domain')
+depends=(
+  kawori-desktop-common
+  xorg-server xorg-xinit xf86-input-libinput
+)
+source=()
+
+package() {
+  :
+}

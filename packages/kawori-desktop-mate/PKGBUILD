@@ -1,13 +1,13 @@
 # Maintainer: Kawori Linux <etokiyra@users.noreply.github.com>
 pkgname=kawori-desktop-mate
 pkgver=0.1.0
-pkgrel=1
+pkgrel=2
 pkgdesc="Kawori MATE desktop profile (X11, LightDM)"
 arch=('any')
 url="https://kaworilinux.org"
 license=('Public Domain')
 depends=(
-  kawori-desktop-common
+  kawori-desktop-x11
   caja marco mate-backgrounds mate-control-center mate-desktop
   mate-icon-theme mate-menus mate-notification-daemon mate-panel
   mate-polkit mate-session-manager mate-settings-daemon mate-themes
