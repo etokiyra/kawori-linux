@@ -216,8 +216,10 @@ EOF
 					caelestia scheme set -n dynamic -m "$mode" >/dev/null 2>&1 || true
 				fi
 			elif [ -d "$HOME/.config/illogical-impulse" ] &&
-				[ -x "$HOME/.config/quickshell/ii/scripts/colors/switchwall.sh" ]; then
-				"$HOME/.config/quickshell/ii/scripts/colors/switchwall.sh" \
+				[ -f "$HOME/.config/quickshell/ii/scripts/colors/switchwall.sh" ]; then
+				# end-4 ships the script without the executable bit.
+				export ILLOGICAL_IMPULSE_VIRTUAL_ENV="${ILLOGICAL_IMPULSE_VIRTUAL_ENV:-$HOME/.local/state/quickshell/.venv}"
+				bash "$HOME/.config/quickshell/ii/scripts/colors/switchwall.sh" \
 					--image "$wall" --mode "$mode" --type scheme-tonal-spot \
 					>/dev/null 2>&1 || true
 			fi
