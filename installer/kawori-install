@@ -300,17 +300,6 @@ fi
 if [ ! -r "${PROFILEDIR}/${PROFILE}.list" ]; then
 	die "unknown profile '${PROFILE}'. Available: $(available_profiles)"
 fi
-if [ "$PROFILE" = hyprland ]; then
-	case "$HYPR_SHELL" in
-		caelestia|end4) ;;
-		*) die "Hyprland shell must be 'caelestia' or 'end4'" ;;
-	esac
-	if [ "$ENABLE_ARCH_REPOS" -eq 0 ]; then
-		die "the Hyprland profile needs the Arch extra repository (matugen, ydotool, portals)"
-	fi
-elif [ "$HYPR_SHELL_SET" -eq 1 ]; then
-	die "--hypr-shell only applies to --profile hyprland"
-fi
 if [ "$EXECUTE" -eq 1 ]; then
 	# Log the whole install for post-mortem, without disturbing prompts.
 	# The path is predictable and this script runs as root, so refuse a
