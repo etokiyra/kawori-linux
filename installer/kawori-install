@@ -281,7 +281,7 @@ if [ "$EXECUTE" -eq 1 ]; then
 
 	if [ "$INSTALL_MODE" = online ]; then
 		network_setup ||
-			die "internet access is required for an online install; connect a network and retry"
+			die "online mode needs internet access; connect Ethernet or Wi-Fi, then run the installer again"
 		KAWORI_PACKAGE_REPO="$KAWORI_LIVE_REPO"
 	else
 		KAWORI_PACKAGE_REPO="$KAWORI_OFFLINE_REPO"

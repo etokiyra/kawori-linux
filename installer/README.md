@@ -136,7 +136,11 @@ the online ISO:
 - **offline** — no-desktop profile only; packages come from the signed
   `kawori-offline` bundle on the ISO.
 
-In online mode, `kawori-install` checks that `kaworilinux.org:443` is reachable.
+In online mode, `kawori-install` checks `kaworilinux.org:443`, then
+`dl.kaworilinux.org` and `github.com` as fallbacks. It does not require a
+specific mirror; it only proves the live image has DNS and routing. If all
+three fail, the installer reports whether the default route, DNS or TCP/443
+is the problem. Set `KAWORI_NET_CHECK_HOSTS` to test a different list.
 If it is not, it offers:
 
 - a Wi-Fi picker backed by NetworkManager (`nmcli`);

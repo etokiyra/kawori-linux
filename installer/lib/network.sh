@@ -5,25 +5,38 @@ if [ -n "${KAWORI_NETWORK_SH:-}" ]; then
 fi
 KAWORI_NETWORK_SH=1
 
-KAWORI_NET_CHECK_HOST="${KAWORI_NET_CHECK_HOST:-kaworilinux.org}"
+# Try the Kawori site first, then two independent HTTPS endpoints. A TCP
+# connect is enough to prove DNS and routing; curl/wget are not guaranteed on
+# the live image. Set KAWORI_NET_CHECK_HOSTS to override the list.
+KAWORI_NET_CHECK_HOSTS="${KAWORI_NET_CHECK_HOSTS:-${KAWORI_NET_CHECK_HOST:-kaworilinux.org dl.kaworilinux.org github.com}}"
 
-# A TCP connect to the Kawori site is enough to prove the live image has
-# working DNS and routing. bash is always present; curl/wget are not
-# guaranteed on the live image.
 network_online() {
-	timeout 6 bash -c "exec 3<>/dev/tcp/${KAWORI_NET_CHECK_HOST}/443" \
-		2>/dev/null
+	local host
+	for host in $KAWORI_NET_CHECK_HOSTS; do
+		timeout 6 bash -c "exec 3<>/dev/tcp/${host}/443" 2>/dev/null &&
+			return 0
+	done
+	return 1
 }
 
 network_diagnose() {
+	local host resolved=0
+
 	if ! ip route get 1.1.1.1 >/dev/null 2>&1; then
-		warn "no default route; connect Ethernet or Wi-Fi first"
-	elif [[ ! "$KAWORI_NET_CHECK_HOST" =~ ^[0-9.]+$ ]] &&
-		! getent hosts "$KAWORI_NET_CHECK_HOST" >/dev/null 2>&1; then
-		warn "DNS lookup for $KAWORI_NET_CHECK_HOST failed"
-	else
-		warn "TCP/443 to $KAWORI_NET_CHECK_HOST failed"
+		warn "no default route; connect Ethernet or Wi-Fi, then retry"
+		return 0
 	fi
+
+	for host in $KAWORI_NET_CHECK_HOSTS; do
+		[[ "$host" =~ ^[0-9.]+$ ]] && resolved=1 && continue
+		getent hosts "$host" >/dev/null 2>&1 && resolved=1
+	done
+	if [ "$resolved" -eq 0 ]; then
+		warn "DNS lookup failed for $KAWORI_NET_CHECK_HOSTS; check the resolver or captive portal"
+		return 0
+	fi
+
+	warn "TCP/443 failed for $KAWORI_NET_CHECK_HOSTS; a firewall or captive portal may be blocking online mode"
 }
 
 wifi_devices() {
