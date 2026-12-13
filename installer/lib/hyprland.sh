@@ -74,11 +74,25 @@ fi
 export SUDO_ASKPASS
 args=()
 seen_a=0
+seen_cmd=0
+skip_next=0
 for arg in "$@"; do
-	case "$arg" in
-		-S|--stdin) continue ;;
-		-A|--askpass) seen_a=1 ;;
-	esac
+	if [ "$skip_next" -eq 1 ]; then
+		args+=("$arg")
+		skip_next=0
+		continue
+	fi
+	if [ "$seen_cmd" -eq 0 ]; then
+		case "$arg" in
+			--) args+=("$arg"); seen_cmd=1; continue ;;
+			-S|--stdin) continue ;;
+			-A|--askpass) seen_a=1; continue ;;
+			-u|--user|-g|--group|-p|--prompt|-C|--close-from|-h|--host|-r|--role|-t|--type|-T|--command-timeout|-R|--chroot|-D|--chdir)
+				args+=("$arg"); skip_next=1; continue ;;
+			-*) args+=("$arg"); continue ;;
+			*) seen_cmd=1; args+=("$arg"); continue ;;
+		esac
+	fi
 	args+=("$arg")
 done
 if [ "$seen_a" -eq 0 ]; then
