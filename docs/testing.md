@@ -66,22 +66,21 @@ result is a Caelestia install in QEMU/UEFI.
 
 Run both shell variants from a fresh online install:
 
-### Caelestia — verified
+### Caelestia - verified
 
-Verified on 2026-12-10 in QEMU/UEFI with the online installer:
+Recorded 2026-12-10 in QEMU/UEFI with the online installer:
 
-- Hyprland 0.57.2, kernel `7.3.6-zen1-1-zen`, 4 GiB RAM;
 - greetd/tuigreet starts `start-hyprland` on tty7;
 - the graphical session has a reachable D-Bus bus and PipeWire/WirePlumber;
 - the Caelestia shell starts with the Hanami wallpaper, colours and Kawori
   branding;
-- `kawori-desktop-hyprland 0.1.0-10` and `kawori-installer 0.1.0-19`;
-- smoke test: 48 pass, 0 fail. The remaining warnings were AUR build orphans,
-  a missing Spice channel, and the SSH shell not inheriting
+- the smoke test reported no failures. The remaining warnings were AUR build
+  orphans, a missing Spice channel, and the SSH shell not inheriting
   `HYPRLAND_INSTANCE_SIGNATURE` (the smoke test now discovers it).
 
-Still to verify for Caelestia: BIOS, real hardware, explicit light/dark
-switching, ydotool input and the full GTK icon/cursor checks.
+The exact package versions from that run are not repeated here; they change
+with every build. Still to verify for Caelestia: BIOS, real hardware, explicit
+light/dark switching, ydotool input and the full GTK icon/cursor checks.
 
 - [ ] greetd/tuigreet accepts the user and starts `start-hyprland` on BIOS and UEFI.
 - [ ] `echo "$DBUS_SESSION_BUS_ADDRESS"` is non-empty inside the session.
@@ -108,7 +107,15 @@ ssh -t -p 2222 test@127.0.0.1 'bash -s' < scripts/vm/smoke-test.sh
 
 The script is read-only. It checks the base system, packages, `rei`, network,
 OpenRC services, the desktop session, audio, hardware, boot files and recent
-kernel errors, then prints a pass/warn/fail summary.
+kernel errors, then prints a pass/warn/fail summary. A failing `pacman -Qk`
+is reported as a warning with its exit status and the offending output; it is
+not counted as a pass.
+
+The test user in the scripts and these docs is `test`. `run-vm.sh` validates
+`--disk`, `--share`, `--ssh-port`, `--memory` and `--cpus`, and gives each disk
+its own QEMU guest-agent socket. `create-vm.sh --force` recreates the disk but
+keeps `build/vm/OVMF_VARS.fd`, and warns that its UEFI boot entries may still
+point at the old disk.
 
 ## ISO variants
 

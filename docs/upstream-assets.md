@@ -15,9 +15,17 @@ The live ISO is a remaster of a specific Artix OpenRC image:
 | SHA-256 | `073d206b69c92cb3cb12848dce9886873fc868137b6cc2d9a724f4e14121dbc8` |
 | Signature | `artix-base-openrc-20261102-x86_64.iso.sig` |
 
-`upstream/versions.env` is the single source of truth. `make fetch` downloads
-the image into `build/iso/`, verifies the SHA-256 and checks the Artix GPG
-signature when `/usr/share/pacman/keyrings/artix.gpg` is installed.
+`upstream/versions.env` is the single source of truth; the scripts source it
+instead of hardcoding these values. If the table and that file disagree, the
+file wins.
+
+`make fetch` downloads the image into `build/iso/` as a `.part` file and only
+moves it into place after the SHA-256 matches. It checks the Artix GPG
+signature when `/usr/share/pacman/keyrings/artix.gpg` is installed: a bad
+signature is fatal, a missing keyring is a warning. `iso/build-iso.sh`
+re-verifies the base image hash before building. A custom `KAWORI_BASE_ISO`
+is not pinned by `versions.env`, so it needs `KAWORI_ALLOW_UNVERIFIED_ISO=1`
+when its hash differs from the pinned one.
 
 Why remaster instead of building an archiso profile:
 
@@ -50,11 +58,14 @@ carries a local snapshot at `/var/db/kawori/repo`; the remote copy lives at
 ## Reference build host
 
 The build scripts assume an Artix/Arch host with pacman, makepkg, repo-add,
-GPG, xorriso, squashfs-tools or erofs-utils, and QEMU. See
-[`build.md`](build.md) for the package list.
+GPG, xorriso, one complete rootfs tool pair (`unsquashfs` and `mksquashfs`, or
+`fsck.erofs` and `mkfs.erofs`), rust/cargo/pkgconf for `rei`, git, and QEMU.
+See [`build.md`](build.md) for the package list.
 
 ## Licenses
 
-Kawori distribution code and packages are GPL-2.0. Documentation is
-CC-BY-SA-4.0 unless otherwise stated. Upstream components retain their own
-licenses. Kawori is not affiliated with Artix Linux, Arch Linux or Void Linux.
+Kawori distribution code is GPL-2.0 (see `LICENSE`). Package licenses vary
+and each `PKGBUILD` declares them in `license=`; check the package before you
+redistribute it. Documentation is CC-BY-SA-4.0 unless otherwise stated.
+Upstream components retain their own licenses. Kawori is not affiliated with
+Artix Linux, Arch Linux or Void Linux.

@@ -67,10 +67,35 @@ versions are installed by `kawori-branding`:
 /usr/share/kawori/logo-large.txt    34 x 16
 ```
 
-`/etc/issue` uses the small mark, so the pre-login console shows the logo.
-`/etc/motd` is text-only to avoid repeating the art after login. The 24-bit ANSI variants stay in
-`design/ascii/` for terminal emulators and the website; they are not installed
-because the raw Linux console only supports 16 colors.
+`/etc/issue` carries the half-block mark, so the pre-login console shows the
+logo. `/etc/motd` is text-only to avoid repeating the art after login. The
+24-bit ANSI variants stay in `design/ascii/` for terminal emulators and the
+website; they are not installed because the raw Linux console only supports 16
+colors.
+
+## Identity files
+
+`kawori-branding` installs neutral copies under `/usr/share/kawori/`:
+`os-release`, `issue`, `motd` and `kawori-release`. `kawori-apply-branding`
+copies them to `/usr/lib/os-release` (and creates the `/etc/os-release` symlink
+when it is missing), `/etc/issue`, `/etc/motd` and `/etc/kawori-release`.
+
+The script runs from `post_install` and `post_upgrade`. The libalpm hook
+`/usr/share/libalpm/hooks/95-kawori-branding.hook` runs it again after
+`filesystem`, `artix-branding-base` or `artix-branding-openrc` is installed or
+upgraded, so an Artix branding update cannot quietly win.
+
+The installed `/etc/issue` and `/etc/motd` are deliberately neutral. The live
+ISO adds the live-only notes in `iso/rootfs-setup.sh`: the root password to
+`/etc/issue`, and the `kawori-install` hint to `/etc/motd`. Those lines do not
+reach an installed system.
+
+`/etc/issue` and `/etc/motd` are not listed in `backup=()`. They are written by
+the apply script rather than tracked as package files, so an upgrade overwrites
+local edits. `post_remove` only prints a warning; it leaves
+`/usr/lib/os-release`, `/etc/issue`, `/etc/motd` and `/etc/kawori-release` in
+place because other packages share or own them. The package version is in
+`packages/kawori-branding/PKGBUILD`.
 
 ## Wallpapers
 

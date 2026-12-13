@@ -31,3 +31,10 @@ packages Hyprland, niri, sway, dwm and dwl; users can install them manually.
   firmware types and three filesystems.
 - Kawori no longer promises a tested tiling-WM experience.
 - Reintroducing a WM later needs a named owner and a QEMU test plan.
+
+## Status update (2026-12)
+
+The Hyprland exception from 0008 is now a real profile:
+`packages/kawori-desktop-hyprland`, which also ships the greetd/tuigreet login
+path. The other profiles are `packages/kawori-desktop-{xfce,plasma,cinnamon,mate,lxqt,none}`.
+The rest of the decision stands.

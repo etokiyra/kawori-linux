@@ -9,8 +9,19 @@ repositories.
 | Artix `system`/`world`/`galaxy`/`lib32` | Kernel, desktop, service and runtime packages. |
 | Artix GPG keyring | Verifies the base image signature when available. |
 
-The pinned version, URL and SHA-256 live in `upstream/versions.env`.
-`scripts/fetch-upstream.sh` downloads and verifies the image into `build/iso/`.
+`upstream/versions.env` is the source of truth for the pinned image: its name,
+URL, SHA-256 and signature URL. Do not copy the hash into other files; read it
+from there.
+
+`scripts/fetch-upstream.sh` downloads into `build/iso/<name>.part` and only
+moves the file into place after the SHA-256 matches. It then checks the release
+signature when gpg and the Artix keyring are available. A bad Artix signature
+is fatal. A missing keyring, or no gpg, is only a warning, because the hash
+check still ran.
+
+`iso/build-iso.sh` verifies the base image hash again before remastering. To
+build from a different image, set `KAWORI_BASE_ISO`. That image is not pinned,
+so the build refuses it unless `KAWORI_ALLOW_UNVERIFIED_ISO=1` is also set.
 
 There is no vendored source tree and no XBPS/XBPS-static tooling. The old
 `vendor/` directory, if present locally, is ignored by git and is not used.

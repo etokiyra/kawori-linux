@@ -37,7 +37,8 @@ sudo kawori-install --layout manual \
   --root-part /dev/vda3 --esp-part /dev/vda1
 ```
 
-The live image boots to an autologin root shell. The motd tells you to run:
+The live image boots to a login prompt. Log in as `root` with password
+`kawori`; there is no autologin. The motd tells you to run:
 
 ```sh
 kawori-install
@@ -49,7 +50,7 @@ kawori-install
 | --- | --- |
 | `--profile NAME` | `xfce` (default), `plasma`, `cinnamon`, `mate`, `lxqt`, `hyprland`, `none` |
 | `--online` / `--offline` | Installation source; offline is no-desktop only and needs the offline ISO |
-| `--disk DEVICE` | Target disk, e.g. `/dev/vda` or `/dev/nvme0n1` |
+| `--disk DEVICE` | Target disk, e.g. `/dev/vda`, `/dev/nvme0n1` or a `/dev/disk/by-id/...` path |
 | `--hostname NAME` | Default `kawori` |
 | `--user NAME` | Create this user (prompted otherwise) |
 | `--timezone TZ` | Default `UTC` |
@@ -63,7 +64,7 @@ kawori-install
 | `--root-part DEV` | Manual layout: existing root partition |
 | `--esp-part DEV` | Manual UEFI layout: existing EFI System Partition |
 | `--boot-part DEV` | Manual LUKS layout: existing unencrypted `/boot` partition |
-| `--format-esp` | Manual UEFI layout: format the selected ESP (otherwise keep it) |
+| `--format-esp` | Manual UEFI layout: format the selected ESP (otherwise keep it). On a BIOS install it warns and has no effect. |
 | `--multilib` / `--no-multilib` | Keep or disable the Artix `lib32` repository; enabled by default |
 | `--arch-repos` / `--no-arch-repos` | Enable Arch `extra`/`multilib`; enabled by default |
 | `--audio` / `--no-audio` | Enable/disable PipeWire/WirePlumber user sessions |
@@ -78,7 +79,13 @@ kawori-install
 
 Manual layout is an advanced path. It formats the selected root and `/boot`
 partitions; the ESP is kept unless `--format-esp` is given. With `--yes`,
-manual layout also needs the partition arguments explicitly.
+manual layout also needs the partition arguments explicitly. `--disk` resolves
+`/dev/disk/by-id/...` symlinks before it builds partition paths or compares the
+target against the running root disk.
+
+`--timezone`, `--locale` and `--keymap` are validated before anything is
+written; an invalid value stops the install with the accepted examples. The
+`none` profile installs no desktop and no display manager.
 
 ## Desktop defaults
 
@@ -114,7 +121,7 @@ option yet.
 | `linux` | Latest mainline; newest features |
 | `linux-zen` | Zen-tuned; desktop responsiveness |
 
-Older `stable`, `mainline` and `zen` values are still accepted as aliases.
+`stable`/`lts`, `mainline`/`latest` and `zen` are accepted as aliases.
 
 Initramfs images are generated with `mkinitcpio`. LUKS installs add the
 `encrypt` hook and boot with
@@ -161,5 +168,6 @@ of the offline snapshot under `/var/db/kawori/offline`.
 
 ## Logs
 
-The installer tees its output to `/tmp/kawori-install.log` and copies the log to
+The installer tees its output to `/tmp/kawori-install.log` on the live image.
+The file is created with mode `0600`. At the end it copies the log to
 `/var/log/kawori-install.log` on the target for post-mortem debugging.

@@ -9,6 +9,49 @@ format may change before the first release.
 
 - `rias` 0.1.0, an imperative nixpkgs package manager, packaged from the
   upstream static musl release and published in the signed repository.
+- A complete Hanami rice for every desktop profile: Kawori light/dark Plasma
+  colour schemes, GTK palette overrides, Papirus icons, Arc window themes,
+  Inter/JetBrains Mono fonts and Bibata Modern Ice cursors (`kawori-cursors`).
+- `kawori-theme` and `kawori-theme-watch` follow the desktop light/dark
+  preference and reapply the matching Hanami wallpaper and palette.
+- Hyprland profile with Caelestia and end-4 shells. The installer deploys the
+  upstream dotfiles, provides the OpenRC services they expect, and applies the
+  Hanami wallpaper, palette, icons, cursor and fonts to both.
+- Hyprland uses greetd with tuigreet. `kawori-hyprland-session` supplies a
+  D-Bus session and starts Hyprland through `start-hyprland`; `ydotoold` and
+  the i2c/uinput modules are enabled from OpenRC.
+- `yay-bin` is shipped for the upstream Caelestia/end-4 installers instead of
+  compiling paru inside the installer.
+- Caelestia gets a static `hanami` scheme generated from the Kawori palette;
+  end-4 derives its palette from the Hanami wallpaper with `matugen`.
+- The installer can optionally install `rias` and run `rias setup` as the
+  target user (`--rias`, default no). It bootstraps a single-user Nix store
+  under `/nix` and indexes nixpkgs.
+- `os-release` now advertises `ID_LIKE=arch`.
+- Two ISO variants: an offline image (main) carrying a signed no-desktop
+  package bundle, and a network-only online image. The offline image supports
+  both online and offline install modes; the online image supports online
+  only.
+- `make offline-repo` builds the self-contained no-desktop bundle. It is about
+  800 MiB with `linux-firmware` and 380 MiB without.
+- A `none` installer profile: a configured base system with no desktop, window
+  manager or display manager. It is the offline-install target.
+- `linux-firmware` is an installer option, auto-detected: enabled on bare
+  metal, skipped in a VM, with `--firmware`/`--no-firmware` overrides.
+- `artix-archlinux-support`, `archlinux-keyring` and `archlinux-mirrorlist`
+  are installed from the first sync, and Arch's `extra`/`multilib`
+  repositories are enabled in `pacman.conf` (Arch repos after the Artix ones).
+  The installer has `--arch-repos`/`--no-arch-repos` (enabled by default).
+- LightDM and SDDM are pointed at Kawori session wrappers that start
+  `dbus-run-session` when needed, so every desktop gets a user
+  `DBUS_SESSION_BUS_ADDRESS` without `systemd --user`.
+- A libalpm hook (`95-kawori-branding.hook`) that re-applies Kawori branding
+  after `filesystem` or Artix branding upgrades, so Kawori can own
+  `/usr/lib/os-release` without shipping a conflicting file.
+- `spice-vdagent` and `qemu-guest-agent` are installed together for VM guests.
+- `kawori-desktop-hyprland` depends on `ydotool` and ships an install hook
+  that adds `i2c-dev` and `uinput` to `/etc/modules`, which is what OpenRC
+  reads. `/etc/modules-load.d` alone did not load them.
 
 ### Changed
 
@@ -53,52 +96,47 @@ format may change before the first release.
   values remain accepted as aliases.
 - Documentation, the README, the command cheat sheet and the ADRs were
   rewritten for the Artix base.
-
-### Added
-
-- A complete Hanami rice for every desktop profile: Kawori light/dark Plasma
-  colour schemes, GTK palette overrides, Papirus icons, Arc window themes,
-  Inter/JetBrains Mono fonts and Bibata Modern Ice cursors (`kawori-cursors`).
-- `kawori-theme` and `kawori-theme-watch` follow the desktop light/dark
-  preference and reapply the matching Hanami wallpaper and palette.
-- Hyprland profile with Caelestia and end-4 shells. The installer deploys the
-  upstream dotfiles, provides the OpenRC services they expect, and applies the
-  Hanami wallpaper, palette, icons, cursor and fonts to both.
-- Hyprland uses greetd with tuigreet. `kawori-hyprland-session` supplies a
-  D-Bus session and starts Hyprland through `start-hyprland`; `ydotoold` and
-  the i2c/uinput modules are enabled from OpenRC.
-- `yay-bin` is shipped for the upstream Caelestia/end-4 installers instead of
-  compiling paru inside the installer.
-- Caelestia gets a static `hanami` scheme generated from the Kawori palette;
-  end-4 derives its palette from the Hanami wallpaper with `matugen`.
-- The installer can optionally install `rias` and run `rias setup` as the
-  target user (`--rias`, default no). It bootstraps a single-user Nix store
-  under `/nix` and indexes nixpkgs.
-- `os-release` now advertises `ID_LIKE=arch`.
-
-- Two ISO variants: an offline image (main) carrying a signed no-desktop
-  package bundle, and a network-only online image. The offline image supports
-  both online and offline install modes; the online image supports online
-  only.
-- `make offline-repo` builds the self-contained no-desktop bundle. It is about
-  800 MiB with `linux-firmware` and 380 MiB without.
-- A `none` installer profile: a configured base system with no desktop, window
-  manager or display manager. It is the offline-install target.
-- `linux-firmware` is now auto-detected instead of prompted: enabled on bare
-  metal, skipped in a VM, with `--firmware`/`--no-firmware` overrides.
-- `artix-archlinux-support`, `archlinux-keyring` and `archlinux-mirrorlist`
-  are installed from the first sync, and Arch's `extra`/`multilib`
-  repositories are enabled in `pacman.conf` (Arch repos after the Artix ones).
-  The installer has `--arch-repos`/`--no-arch-repos` (enabled by default).
-- LightDM and SDDM are pointed at Kawori session wrappers that start
-  `dbus-run-session` when needed, so every desktop gets a user
-  `DBUS_SESSION_BUS_ADDRESS` without `systemd --user`.
-- A libalpm hook (`95-kawori-branding.hook`) that re-applies Kawori branding
-  after `filesystem` or Artix branding upgrades, so Kawori can own
-  `/usr/lib/os-release` without shipping a conflicting file.
-- `linux-firmware` is an installer option, on by default on bare metal and off
-  in a VM.
-- `spice-vdagent` and `qemu-guest-agent` are installed together for VM guests.
+- The installer validates missing option values, timezone, locale and keymap;
+  canonicalizes the target disk through `by-id`/`by-path` symlinks; uses
+  `read -s` for secret prompts; keeps the Hyprland askpass helper in a private
+  directory; writes Wi-Fi PSKs to a private keyfile; and cleans up sudoers
+  drop-ins, askpass files and the copied resolver config on exit. `--profile
+  none` installs no display manager.
+- The ISO build re-verifies the pinned Artix base image at build time; a
+  custom `KAWORI_BASE_ISO` needs `KAWORI_ALLOW_UNVERIFIED_ISO=1`. Downloads go
+  to a `.part` file and are checksum-verified before rename.
+- The package repository is built in `build/repo.new` and swapped in only
+  after every package, signature and index step succeeds. `verify-repo.sh`
+  checks package and index signatures and that `kawori.asc` matches the
+  signing key fingerprint; the offline bundle verifies every package signature
+  before signing its index.
+- Build scripts use `pipefail`, and the squashfs rootfs timestamps follow
+  `SOURCE_DATE_EPOCH`. The ISO is still not bit-for-bit reproducible because
+  xorriso records its own timestamps.
+- CI lints every tracked file with a shell shebang, plus `*.initd`, instead of
+  only `*.sh`.
+- `run-vm.sh` validates `--disk`, `--share`, `--ssh-port`, `--memory` and
+  `--cpus`, and gives each disk its own QEMU guest-agent socket.
+  `create-vm.sh --force` keeps `OVMF_VARS.fd` instead of deleting it.
+- The smoke test no longer counts a failing `pacman -Qk` as a pass; it reports
+  the exit status and the offending output as a warning.
+- Rice skeleton files moved from `/etc/skel/gtk-*`, `/etc/skel/lxqt` and
+  `/etc/skel/pcmanfm-qt` to their `.config` paths, so they land where the
+  desktops look.
+- Live-only console text moved out of `kawori-branding` and into the ISO: the
+  installed `motd` and `issue` no longer say the system is a live image or
+  print the live root password.
+- Packages declare `backup=()` for files users are expected to edit, including
+  the NetworkManager config, the rice configs and `/etc/rei/rei.conf`.
+- `ydotoold` uses `/run/ydotoold` instead of `/tmp`, and
+  `kawori-hyprland-session` moves a generated `hyprland.lua` to
+  `.kawori-backup` instead of deleting it.
+- `rei` lists `git` as a makedepend, and `kawori-rice` declares
+  `LGPL-2.0-or-later` alongside `CC0-1.0`.
+- pkgrel bumped for `kawori-base`, `kawori-branding`,
+  `kawori-desktop-hyprland`, `kawori-rice`, `kawori-session` and `rei`.
+- The README, installer README and several docs pages were refreshed for the
+  current status: testing ISOs are public and there is no signed release.
 
 ### Removed
 
@@ -108,15 +146,30 @@ format may change before the first release.
 
 ### Fixed
 
+- The installer used an undefined `ok` helper, so a successful Hyprland or
+  `rias` install aborted before the bootloader. `ok` is now defined in
+  `installer/lib/common.sh`.
+- The Hyprland askpass helper now lives in a private `0700` directory owned by
+  the target user, and is removed on every exit path together with the
+  sudoers drop-ins.
+- The target disk is resolved through `by-id`/`by-path` symlinks before
+  partition paths are built or the running root disk is compared. The running
+  root check also walks LUKS/LVM stacks and strips Btrfs subvolume suffixes.
+- Missing option arguments and invalid timezone, locale or keymap values are
+  rejected instead of reaching paths or generated config.
+- Secret prompts use `read -s`, so an interrupt cannot leave terminal echo
+  disabled.
+- Wi-Fi PSKs are written to a private keyfile instead of the `nmcli` command
+  line.
+- The disk menu parses `lsblk` output with `read`, so a model name with spaces
+  no longer shifts the fields.
 - `kawori-session` and `kawori-audio` now start `pipewire-pulse`, so
   PulseAudio-compatible applications work alongside native PipeWire.
 - The installed system lists `https://kaworilinux.org/repo` before the local
   ISO snapshot in `[kawori]`, so `pacman -Syu` sees new Kawori packages.
-
 - `grub-mkconfig` no longer runs Artix's `31_efi_bootnext` or
   `60_memtest86+` inside the installer chroot; they can abort the generated
   GRUB configuration after `grub-install` has already succeeded.
-
 - `install_bootloader` disables `30_uefi-firmware`, `40_custom` and
   `41_custom` while running `grub-mkconfig`, then restores them. Those scripts
   are optional and `30_uefi-firmware` can abort `grub-mkconfig` inside a
@@ -166,7 +219,8 @@ kept for history and no longer describe Kawori's base.
   dependencies and nine desktop/WM metapackages.
 - OpenRC init scripts for udev, D-Bus, elogind, NetworkManager, BlueZ, iwd,
   lightdm, sddm, greetd, seatd, acpid, cronie and chrony.
-- Alpine-style installer CLI with an interactive install default, explicit dry-run/plan mode, and profile lists.
+- Alpine-style installer CLI with an interactive install default, explicit
+  dry-run/plan mode, and profile lists.
 - Full installer backend: GPT/ESP/ext4/swapfile, xbps target install, local
   repo/key copy, chroot configuration, users/passwords, OpenRC services,
   dracut and GRUB for UEFI/BIOS, plus opt-in non-free/multilib repos.

@@ -62,8 +62,8 @@ sharp edges. The rice is the part that photographs well, not the whole thing.
 - Real-hardware testing for Wi-Fi, Bluetooth, audio and graphics.
 - LVM, RAID, encrypted `/boot`, TPM/keyfile unlock and full-disk encryption
   beyond LUKS2 root.
-- Signed release images, release notes and a support policy. The testing ISOs
-  and the remote package repository are public; neither is a signed release.
+- Signed release images, release notes and a support policy. The published
+  testing ISOs are unsigned snapshots, not releases.
 - A stable system. Expect breaking changes.
 
 ## ISO availability
@@ -153,10 +153,11 @@ See [`docs/rei.md`](docs/rei.md) for the full workflow.
 
 ## Requirements
 
-Kawori targets **x86_64 PCs with UEFI or BIOS firmware**. The installer
-currently expects a whole disk and will erase it after confirmation. Budget at
-least 20 GiB of disk, 4 GiB of RAM for the live image, and an internet
-connection for the initial package install.
+Kawori targets **x86_64 PCs with UEFI or BIOS firmware**. The installer writes
+a whole disk by default and erases it after confirmation; `--layout manual`
+reuses existing partitions instead. Budget at least 20 GiB of disk and 4 GiB of
+RAM for the live image. Online installs need a network connection; the offline
+ISO installs the no-desktop profile without one.
 
 ## Getting Kawori
 
@@ -215,9 +216,13 @@ lives at <https://kiyra.dev>.
 
 ## License
 
-Kawori distribution code and packages are GPL-2.0. Documentation is
-CC-BY-SA-4.0 unless otherwise stated. Upstream components retain their own
-licenses; see [`docs/upstream-assets.md`](docs/upstream-assets.md).
+Kawori distribution code is GPL-2.0; see [`LICENSE`](LICENSE). Package licenses
+vary and every `PKGBUILD` declares its own SPDX identifier in `license=`, so
+read the package you install: the branding assets are CC0-1.0, the rice mixes
+CC0-1.0 and LGPL-2.0-or-later, the cursors are GPL-3.0-or-later, and `rei`,
+`rias` and `yay-bin` are GPL-3.0-or-later. Documentation is CC-BY-SA-4.0 unless
+otherwise stated. Upstream components retain their own licenses; see
+[`docs/upstream-assets.md`](docs/upstream-assets.md).
 
 Kawori is an independent project and is not affiliated with Artix Linux, Arch
 Linux or the Void Linux project.

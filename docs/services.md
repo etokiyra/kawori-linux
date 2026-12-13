@@ -8,23 +8,39 @@ layer would be duplicate work with worse coverage.
 
 ## Enabled by the installer
 
-| Service | Runlevel | Package |
-| --- | --- | --- |
-| `dbus` | `default` | `dbus-openrc` |
-| `elogind` | `boot` | `elogind-openrc` |
-| `NetworkManager` | `default` | `networkmanager-openrc` |
-| `bluetoothd` | `default` | `bluez-openrc` |
-| `acpid` | `default` | `acpid-openrc` |
-| `cronie` | `default` | `cronie-openrc` |
-| `chrony` | `default` | `chrony-openrc` |
-| `lightdm` or `sddm` | `default` | `lightdm-openrc` / `sddm-openrc` |
-| `spice-vdagentd` | `default` | `spice-vdagent-openrc` (VM option) |
-| `qemu-guest-agent` | `default` | `qemu-guest-agent-openrc` (VM option) |
+| Service | Runlevel | Package | When |
+| --- | --- | --- | --- |
+| `dbus` | `default` | `dbus-openrc` | always |
+| `elogind` | `boot` | `elogind-openrc` | always |
+| `NetworkManager` | `default` | `networkmanager-openrc` | always |
+| `acpid` | `default` | `acpid-openrc` | always |
+| `cronie` | `default` | `cronie-openrc` | always |
+| `chrony` | `default` | `chrony-openrc` | always |
+| `bluetoothd` | `default` | `bluez-openrc` | unless Bluetooth is disabled |
+| `lightdm` | `default` | `lightdm-openrc` | XFCE, Cinnamon, MATE, LXQt |
+| `sddm` | `default` | `sddm-openrc` | Plasma |
+| `greetd` | `default` | `greetd-openrc` | Hyprland |
+| `ydotoold` | `default` | shipped by `kawori-desktop-hyprland` | Hyprland |
+| `modules` | `boot` | `openrc` | Hyprland (`i2c-dev`, `uinput`) |
+| `spice-vdagentd` | `default` | `spice-vdagent-openrc` | `--vm-guest` |
+| `qemu-guest-agent` | `default` | `qemu-guest-agent-openrc` | `--vm-guest` |
+
+`PROFILE=none` enables no display manager. The installer also disables
+`hwclock` on the target when it detects a hypervisor; the live image disables it
+for the same reason.
 
 The Artix `openrc` package already ships the complete `sysinit`, `boot`,
 `default` and `shutdown` skeleton, including `udev`, `udev-trigger`,
 `keymaps`, `hostname`, `localmount`, `fsck`, `elogind` dependencies and
 `agetty.tty1..6`. The installer only adds Kawori's services.
+
+## Installed but not enabled
+
+`polkit` is a dependency of `kawori-base`, but the installer does not enable a
+`polkitd` service. Authentication agents come from the desktop profile
+(`polkit-gnome`, `polkit-kde-agent`, `lxqt-policykit`, `mate-polkit`). If you
+need the system polkit daemon, install the matching OpenRC service package and
+enable it yourself. Kawori does not ship one.
 
 ## Not system services
 

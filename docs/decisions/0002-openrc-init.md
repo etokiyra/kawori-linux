@@ -26,3 +26,10 @@ Use Artix's OpenRC packages unchanged:
 - The `openrc` package provides `sysinit`, `boot`, `default` and `shutdown`,
   including `agetty.tty1..6`, so the installer only adds Kawori's services.
 - Debugging uses `rc-status`, `rc-service` and `/var/log/rc.log`.
+
+## Status update (2026-12)
+
+Still OpenRC, and Kawori still ships no init system of its own. One service
+script has been added: `packages/kawori-desktop-hyprland/files/ydotoold.initd`,
+because the Arch `ydotool` package only ships a systemd user unit. PipeWire and
+WirePlumber remain user-session services.

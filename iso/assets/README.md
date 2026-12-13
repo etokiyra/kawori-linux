@@ -3,10 +3,12 @@
 `splash.png` is the Kawori boot background: a 1024x768 black canvas with the
 Hanami mark and wordmark centered.
 
-The same file lives in `packages/kawori-branding/files/boot/splash.png` for the
-installed system. `iso/build-iso.sh` copies it into the Artix GRUB tree as
-`/boot/grub/kawori.png` and points `background_image` at it. Menu colors stay
-black and white.
+`iso/assets/splash.png` and `packages/kawori-branding/files/boot/splash.png`
+are currently identical, but the ISO build reads the branding copy:
+`iso/build-iso.sh` copies `packages/kawori-branding/files/boot/splash.png` into
+the Artix GRUB tree as `/boot/grub/kawori.png` and points `background_image` at
+it. It does not read `iso/assets/splash.png`. Keep the two files in sync if you
+regenerate the asset. Menu colors stay black and white.
 
 Regenerate the source logo pieces with:
 

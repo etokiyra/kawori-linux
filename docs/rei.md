@@ -1,7 +1,8 @@
 # rei
 
-`rei` is Kawori's libalpm-backed package manager. It lives at
-`/usr/bin/rei` and is installed alongside pacman by default.
+`rei` is Kawori's libalpm-backed package manager. It lives at `/usr/bin/rei`
+and ships in the Kawori repository. The live image installs it alongside
+pacman; on an installed system, install it with `pacman -S rei`.
 
 It is **not** a wrapper around the `pacman` binary. `rei` talks to `libalpm`
 directly, reads `/etc/pacman.conf` and mirrorlists itself, and shares pacman's
@@ -31,6 +32,10 @@ rei doctor
 does that and then upgrades; `rei upgrade` upgrades from the databases already
 on disk without touching them.
 
+`rei install` also accepts local package files and the `--download-only`,
+`--reinstall` and `--asdeps` flags. `--json` works on `search`, `info`, `list`,
+`aur search` and `aur info`.
+
 Every transaction prints a summary (installs, upgrades, reinstalls, removals and
 total download size) before committing.
 
@@ -49,7 +54,8 @@ All shortcuts are lowercase, and one letter has one meaning:
 -af aur search    -aq aur info
 ```
 
-Global flags: `-y/--yes`, `-n/--no-color`, `-v/--version`.
+Global flags: `-y/--yes`, `-n/--no-color`, `-v/--version`. AUR builds also
+take `--no-sandbox` and `--skip-deps`.
 
 ## AUR packages
 
@@ -79,6 +85,10 @@ build, and requires the package name for high-risk cases.
 
 Do not run AUR builds as root. `rei` refuses by design. It builds with
 `makepkg` as your user and elevates only the final libalpm installs.
+
+The live image only checks `rei -n -v` and `rei -n -f bash` (see
+`iso/rootfs-setup.sh`). The AUR path is not covered by that smoke test, so
+treat the workflow above as untested on any given ISO.
 
 ## Elevation
 
@@ -139,6 +149,10 @@ sudo rm -f /var/lib/pacman/db.lck
 - `~/.config/rei/rei.conf` — per-user defaults.
 - `/var/lib/pacman` — the shared libalpm database.
 - `/var/cache/pacman/pkg` — the shared package cache.
+
+`/etc/rei/rei.conf` is in `backup=()`, so pacman keeps local edits on upgrade.
+The Kawori package is built from a pinned upstream commit; see
+`packages/rei/PKGBUILD` for the current version and commit.
 
 See the upstream project at <https://github.com/etokiyra/rei> for the full
 documentation.

@@ -15,6 +15,9 @@ make fetch
 # build and sign the Kawori overlay
 make packages
 
+# offline ISO only: build the no-desktop package bundle
+make offline-repo
+
 # verify package and repo signatures
 make verify-repo
 
@@ -41,14 +44,21 @@ make pkgs
 ./scripts/vm/run-vm.sh --disk-only
 
 # serial console (ISO must be built with KAWORI_SERIAL=1)
-KAWORI_SERIAL=1 sudo ./iso/build-iso.sh
+# put the variable after sudo; the form before it is dropped by env_reset
+sudo KAWORI_SERIAL=1 ./iso/build-iso.sh
 ./scripts/vm/run-vm.sh --serial
 
-# recreate the test disk
+# recreate the test disk (keeps build/vm/OVMF_VARS.fd)
 ./scripts/vm/create-vm.sh --force
 
 # build an ISO and keep the working tree
-KAWORI_KEEP_BUILD=1 sudo ./iso/build-iso.sh
+sudo KAWORI_KEEP_BUILD=1 ./iso/build-iso.sh
+
+# remove build outputs; keeps build/iso, build/keys and build/vm
+make clean
+
+# remove build/ and out/ entirely
+make distclean
 ```
 
 The QEMU window uses `grab-on-hover=on`. If a `Super` shortcut still reaches
@@ -111,7 +121,7 @@ dmesg -w
 The helper forwards host port 2222 to guest port 22:
 
 ```sh
-ssh -p 2222 user@127.0.0.1
+ssh -p 2222 test@127.0.0.1
 ```
 
 Enable sshd in the guest first:

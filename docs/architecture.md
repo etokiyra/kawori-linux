@@ -57,16 +57,26 @@ A small pacman repository built from `packages/`:
 | `kawori-branding` | `os-release`, issue/motd, logos, splash and a libalpm hook that re-applies branding. |
 | `kawori-base` | Base metapackage: services, networking, audio, Bluetooth, filesystem and boot tools. |
 | `kawori-session` | User-session wrapper plus portable PipeWire autostart for full desktops. |
+| `kawori-cursors` | Bibata Modern Ice cursor theme. |
 | `kawori-rice` | Hanami wallpapers, Plasma/GTK palettes, fonts, first-login hook and `/etc/skel` config. |
 | `kawori-desktop-common` | Shared desktop, Xorg, portal, font and audio dependencies. |
 | `kawori-desktop-*` | XFCE, Plasma, Cinnamon, MATE, LXQt, Hyprland and no-desktop metapackages. |
 | `kawori-installer` | The installer and the tools it needs in the live environment. |
 | `rei` | libalpm-backed package manager with an AUR workflow. |
+| `rias` | Imperative nixpkgs package manager, installed only with `--rias`. |
 | `yay-bin` | Prebuilt AUR helper used only by the upstream Caelestia/end-4 installers. |
+
+`packages/BUILD_ORDER` is the build order reference. With `makepkg` the order is
+documentation rather than a requirement: packages build independently and
+`scripts/build-packages.sh` signs and indexes them at the end.
 
 The overlay is deliberately small. If an unmodified Artix binary works, we use
 it. Every package here exists because it carries Kawori identity, installer
 logic or session glue that a stock Artix install does not have.
+
+`kawori-installer` is not a clean-chroot package yet. Its PKGBUILD copies the
+installer tree from `../../installer`, so it needs the full repository
+checkout, not just its own directory.
 
 ### Local + remote repo distribution
 
@@ -84,6 +94,16 @@ from the Artix mirrors, depending on the selected install mode.
 real file in place from `/usr/bin/kawori-apply-branding`. A libalpm hook reruns
 that helper after `filesystem` or Artix branding is upgraded. The package never
 ships a conflicting `/usr/lib/os-release` file.
+
+### Licensing
+
+Repository code is GPL-2.0 under the root `LICENSE`. Per-package SPDX licenses
+vary and each PKGBUILD declares its own: `kawori-branding`, `kawori-rice` and
+`kawori-cursors` carry asset or theme licenses (`kawori-rice` is CC0-1.0 plus
+LGPL-2.0-or-later for Breeze-derived colours), the metapackages declare Public
+Domain, `kawori-session` and `kawori-installer` are GPL-2.0-or-later, and `rei`
+and `rias` are GPL-3.0-or-later. Do not assume one license covers everything;
+check the PKGBUILD.
 
 ### 3. ISO
 
