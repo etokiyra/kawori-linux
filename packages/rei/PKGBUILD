@@ -1,19 +1,20 @@
 # Maintainer: Kawori Linux <etokiyra@users.noreply.github.com>
 pkgname=rei
 pkgver=0.2.0
-pkgrel=5
+pkgrel=6
 pkgdesc="Fast, safe libalpm-backed package manager for Kawori Linux"
 arch=('x86_64')
 url="https://github.com/etokiyra/rei"
 license=('GPL-3.0-or-later')
 depends=('pacman' 'glibc' 'gcc-libs')
-makedepends=('rust' 'pkgconf')
+makedepends=('rust' 'pkgconf' 'git')
 # makepkg's global LTO breaks ring's assembly during the final link. The Rust
 # release profile already enables thin LTO, so opt out of makepkg's copy.
 options=('!lto')
 _commit='4ef597880ed25584724d44d4628f6770053b1a51'
 source=("git+https://github.com/etokiyra/rei.git#commit=$_commit")
 sha256sums=('SKIP')
+backup=('etc/rei/rei.conf')
 
 build() {
   cd "$srcdir/rei"

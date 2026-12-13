@@ -1,7 +1,3 @@
 Kawori Linux — Artix underneath, OpenRC in charge.
 
-This is a live testing image, not a release. Nothing here is saved.
-The root password is "kawori". Run "kawori-install" when you are ready
-to put it on a disk.
-
-Docs and release status: https://kaworilinux.org
+Welcome. Documentation, release notes and support: https://kaworilinux.org

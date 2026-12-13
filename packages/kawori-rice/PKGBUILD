@@ -1,17 +1,25 @@
 # Maintainer: Kawori Linux <etokiyra@users.noreply.github.com>
 pkgname=kawori-rice
 pkgver=0.3.0
-pkgrel=1
+pkgrel=2
 pkgdesc="Kawori Hanami desktop defaults: wallpapers, colours, fonts, cursors and first-login setup"
 arch=('any')
 url="https://kaworilinux.org"
-license=('CC0-1.0')
+license=('CC0-1.0' 'LGPL-2.0-or-later')
 depends=(
   kawori-branding kawori-cursors
   arc-gtk-theme papirus-icon-theme adwaita-icon-theme hicolor-icon-theme
   inter-font ttf-jetbrains-mono noto-fonts ttf-dejavu
 )
 source=()
+backup=(
+  'etc/fonts/conf.d/60-kawori.conf'
+  'etc/xdg/kdeglobals'
+  'etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xsettings.xml'
+  'etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xfwm4.xml'
+  'etc/xdg/xfce4/xfconf/xfce-perchannel-xml/xfce4-desktop.xml'
+  'etc/xdg/autostart/kawori-rice.desktop'
+)
 
 package() {
   install -d "$pkgdir/usr/share/backgrounds/kawori"

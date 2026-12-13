@@ -36,7 +36,7 @@ fi
 
 # Keep C++/Qt builds inside the memory budget of small VMs.
 if [ -f /etc/makepkg.conf ]; then
-	sudo sed -i 's/^MAKEFLAGS=.*/MAKEFLAGS="-j2"/' /etc/makepkg.conf
+	sudo sed -i 's/^#\?MAKEFLAGS=.*/MAKEFLAGS="-j2"/' /etc/makepkg.conf
 	grep -q '^CMAKE_BUILD_PARALLEL_LEVEL=' /etc/makepkg.conf ||
 		printf 'export CMAKE_BUILD_PARALLEL_LEVEL=2\n' | sudo tee -a /etc/makepkg.conf >/dev/null
 	grep -q '^CARGO_BUILD_JOBS=' /etc/makepkg.conf ||

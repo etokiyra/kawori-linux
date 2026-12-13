@@ -1,7 +1,7 @@
 # Maintainer: Kawori Linux <etokiyra@users.noreply.github.com>
 pkgname=kawori-base
 pkgver=0.1.0
-pkgrel=2
+pkgrel=3
 pkgdesc="Kawori base system for Artix: OpenRC services, networking, audio, Bluetooth and boot tools"
 arch=('x86_64')
 url="https://kaworilinux.org"
@@ -29,6 +29,7 @@ depends=(
   kawori-branding kawori-session
 )
 source=()
+backup=('etc/NetworkManager/conf.d/20-kawori.conf')
 
 package() {
   # Metapackage: the dependency list is the payload. Only the NetworkManager

@@ -264,7 +264,7 @@ EOF
 }
 
 apply_mode() {
-	local mode theme icons cursorf theme_font mono dark wall
+	local mode theme icons cursor theme_font mono dark wall
 	mode="$(detect_mode)"
 	case "$mode" in
 		light)

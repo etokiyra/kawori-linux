@@ -3,9 +3,27 @@
 # and dark mode. One instance per user session.
 set -eu
 
-runtime="${XDG_RUNTIME_DIR:-/tmp}"
-pidfile="$runtime/kawori-theme-watch.pid"
+# Never fall back to the shared /tmp: it is world-writable and predictable.
+if [ -n "${XDG_RUNTIME_DIR:-}" ]; then
+	runtime="$XDG_RUNTIME_DIR"
+else
+	cache="${XDG_CACHE_HOME:-}"
+	if [ -z "$cache" ]; then
+		if [ -z "${HOME:-}" ]; then
+			echo "kawori-theme-watch: XDG_RUNTIME_DIR and HOME are both unset" >&2
+			exit 1
+		fi
+		cache="$HOME/.cache"
+	fi
+	runtime="$cache/kawori/run"
+	if ! (umask 077 && mkdir -p "$runtime"); then
+		echo "kawori-theme-watch: cannot create $runtime" >&2
+		exit 1
+	fi
+	chmod 700 "$runtime"
+fi
 [ -d "$runtime" ] || exit 0
+pidfile="$runtime/kawori-theme-watch.pid"
 
 if [ -r "$pidfile" ]; then
 	pid="$(cat "$pidfile" 2>/dev/null || true)"

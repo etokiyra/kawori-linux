@@ -16,6 +16,9 @@ depends=(
   kawori-branding
 )
 source=()
+# Requires the full repository checkout: the installer tree is taken from
+# ../../installer, which is not present when only this PKGBUILD directory is
+# copied into a clean build root.
 
 package() {
   install -d "$pkgdir/usr/lib/kawori"

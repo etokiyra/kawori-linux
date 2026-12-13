@@ -1,7 +1,7 @@
 # Maintainer: Kawori Linux <etokiyra@users.noreply.github.com>
 pkgname=kawori-desktop-hyprland
 pkgver=0.1.0
-pkgrel=11
+pkgrel=12
 pkgdesc="Kawori Hyprland profile base (Caelestia or end-4 shell installed by the installer)"
 arch=('any')
 url="https://kaworilinux.org"
@@ -12,6 +12,7 @@ depends=(
   hypridle hyprlock hyprpicker
   mesa xorg-xwayland qt6-wayland libappindicator-gtk3
   grim slurp wl-clipboard cliphist
+  ydotool
   fuzzel kitty
   pipewire-jack
   xdg-utils xdg-user-dirs
@@ -22,6 +23,7 @@ depends=(
   firefox
 )
 source=()
+install=kawori-desktop-hyprland.install
 
 package() {
   install -Dm755 "$startdir/files/ydotoold.initd" \

@@ -1,7 +1,26 @@
-post_install() {
+apply_branding() {
+  # Only re-apply when the identity files are actually present. This keeps the
+  # hook harmless during partial upgrades or when the package is being removed.
+  [ -x /usr/bin/kawori-apply-branding ] || return 0
+  [ -d /usr/share/kawori ] || return 0
   /usr/bin/kawori-apply-branding
 }
 
+post_install() {
+  apply_branding
+}
+
 post_upgrade() {
-  /usr/bin/kawori-apply-branding
+  apply_branding
+}
+
+post_remove() {
+  cat <<'EOF'
+kawori-branding: the Kawori identity files were left in place on purpose.
+/usr/lib/os-release (also reachable as /etc/os-release), /etc/issue,
+/etc/motd and /etc/kawori-release are shared with, or owned by, other
+packages, so this script does not delete them. Removing branding from a
+running Kawori system is unsupported; reinstall kawori-branding to restore
+it.
+EOF
 }

@@ -1,0 +1,26 @@
+# OpenRC loads modules listed in /etc/modules; /etc/modules-load.d is only
+# read by systemd-style tooling, so these entries are applied here as well.
+add_modules() {
+  local m
+  for m in i2c-dev uinput; do
+    grep -qx "$m" /etc/modules 2>/dev/null || printf '%s\n' "$m" >>/etc/modules
+  done
+}
+
+post_install() {
+  add_modules
+}
+
+post_upgrade() {
+  add_modules
+}
+
+post_remove() {
+  local m
+  # Best effort only: another package or the user may still need these modules,
+  # and an install script cannot know that. We remove just the exact lines.
+  [ -f /etc/modules ] || return 0
+  for m in i2c-dev uinput; do
+    sed -i "/^${m}$/d" /etc/modules
+  done
+}
