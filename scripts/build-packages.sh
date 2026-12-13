@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
 # Build every Kawori PKGBUILD into build/repo and create a signed pacman repo.
 set -eu
+set -o pipefail
 
 ROOT="$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)"
 REPO="$ROOT/build/repo"
+NEWREPO="$ROOT/build/repo.new"
 KEYS="$ROOT/build/keys"
 GNUPGHOME="$KEYS/gnupg"
 export GNUPGHOME
@@ -19,7 +21,7 @@ command -v gpg >/dev/null 2>&1 || { echo "missing gpg" >&2; exit 1; }
 
 log() { printf '==> %s\n' "$*"; }
 
-mkdir -p "$REPO" "$GNUPGHOME"
+mkdir -p "$KEYS" "$GNUPGHOME"
 chmod 700 "$GNUPGHOME"
 
 # A development signing key is generated on first use. Production should set
@@ -45,20 +47,20 @@ fi
 printf '%s\n' "$KEYID" > "$KEYID_FILE"
 log "signing key: $KEYID"
 
-log "cleaning $REPO"
-rm -rf "$REPO"
-mkdir -p "$REPO"
+log "cleaning $NEWREPO"
+rm -rf "$NEWREPO"
+mkdir -p "$NEWREPO"
 
 log "building packages"
 for dir in "$ROOT"/packages/*/; do
 	[ -f "$dir/PKGBUILD" ] || continue
 	log "makepkg $(basename "$dir")"
-	( cd "$dir" && PKGDEST="$REPO" makepkg -f --noconfirm --nodeps --nocheck )
+	( cd "$dir" && PKGDEST="$NEWREPO" makepkg -f --noconfirm --nodeps --nocheck )
 	rm -rf "$dir/pkg" "$dir/src"
 done
 
 shopt -s nullglob
-pkgs=("$REPO"/*.pkg.tar.*)
+pkgs=("$NEWREPO"/*.pkg.tar.*)
 [ "${#pkgs[@]}" -gt 0 ] || { echo "no packages were produced" >&2; exit 1; }
 
 log "signing ${#pkgs[@]} packages"
@@ -68,14 +70,30 @@ for pkg in "${pkgs[@]}"; do
 done
 
 log "creating repository index"
-rm -f "$REPO"/kawori.db* "$REPO"/kawori.files*
-repo-add --sign --key "$KEYID" "$REPO/kawori.db.tar.gz" "${pkgs[@]}"
+rm -f "$NEWREPO"/kawori.db* "$NEWREPO"/kawori.files*
+repo-add --sign --key "$KEYID" "$NEWREPO/kawori.db.tar.gz" "${pkgs[@]}"
 
 # Export the public key next to the repo so the ISO and the installer can
 # import it without a keyserver.
-gpg --export --armor "$KEYID" > "$REPO/kawori.asc"
-gpg --export "$KEYID" > "$REPO/kawori.gpg"
-cp -f "$REPO/kawori.asc" "$KEYS/kawori.asc"
+gpg --export --armor "$KEYID" > "$NEWREPO/kawori.asc"
+gpg --export "$KEYID" > "$NEWREPO/kawori.gpg"
+cp -f "$NEWREPO/kawori.asc" "$KEYS/kawori.asc"
+
+# Only replace the published repo after every package, signature and index
+# step succeeded; a failure above leaves the previous repo untouched.
+log "replacing $REPO"
+if [ -e "$REPO" ]; then
+	old="$REPO.old.$$"
+	mv "$REPO" "$old"
+	if ! mv "$NEWREPO" "$REPO"; then
+		mv "$old" "$REPO"
+		printf 'error: could not replace %s; restored the previous repo\n' "$REPO" >&2
+		exit 1
+	fi
+	rm -rf "$old"
+else
+	mv "$NEWREPO" "$REPO"
+fi
 
 log "done: ${#pkgs[@]} packages in $REPO"
 log "public key: $REPO/kawori.asc"

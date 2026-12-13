@@ -8,11 +8,24 @@
 #
 # Must run as root (chroot, mounts, mksquashfs).
 set -eu
+set -o pipefail
 
 ROOT="$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)"
 # shellcheck source=../upstream/versions.env
 . "$ROOT/upstream/versions.env"
 
+# Reproducible timestamps for the repacked rootfs. git may be unavailable in a
+# release tarball, so fall back to a fixed epoch.
+if [ -z "${SOURCE_DATE_EPOCH:-}" ]; then
+	SOURCE_DATE_EPOCH="$(git -C "$ROOT" log -1 --format=%ct 2>/dev/null || true)"
+	[ -n "$SOURCE_DATE_EPOCH" ] || SOURCE_DATE_EPOCH=1700000000
+fi
+export SOURCE_DATE_EPOCH
+
+ISO_OVERRIDDEN=0
+if [ -n "${KAWORI_BASE_ISO:-}" ]; then
+	ISO_OVERRIDDEN=1
+fi
 ISO="${KAWORI_BASE_ISO:-$ROOT/build/iso/$ARTIX_ISO_NAME}"
 REPO="$ROOT/build/repo"
 KEYS="$ROOT/build/keys"
@@ -51,6 +64,28 @@ unmount_work() {
 }
 
 [ -f "$ISO" ] || die "missing base image $ISO; run ./scripts/fetch-upstream.sh"
+
+# Never trust an unverified base image. A custom KAWORI_BASE_ISO is not pinned
+# by versions.env, so it needs an explicit opt-in when its hash is unknown.
+verify_base_iso() {
+	local actual
+	actual="$(sha256sum "$ISO")"
+	actual="${actual%% *}"
+	if [ "$actual" = "$ARTIX_ISO_SHA256" ]; then
+		log "base image checksum verified"
+		return 0
+	fi
+	if [ "$ISO_OVERRIDDEN" -eq 0 ]; then
+		die "base image checksum mismatch for $ISO (expected $ARTIX_ISO_SHA256, got $actual); run ./scripts/fetch-upstream.sh or delete the file and fetch it again"
+	fi
+	printf 'warning: custom base image %s is not pinned (expected %s, got %s)\n' \
+		"$ISO" "$ARTIX_ISO_SHA256" "$actual" >&2
+	if [ "${KAWORI_ALLOW_UNVERIFIED_ISO:-0}" != "1" ]; then
+		die "refusing to use an unverified custom base image; set KAWORI_ALLOW_UNVERIFIED_ISO=1 to override"
+	fi
+	log "continuing with an unverified custom base image (KAWORI_ALLOW_UNVERIFIED_ISO=1)"
+}
+
 [ -f "$REPO/kawori.db.tar.gz" ] || die "missing repo index; run ./scripts/build-packages.sh"
 [ -s "$KEYS/kawori-keyid" ] || die "missing signing key id; run ./scripts/build-packages.sh"
 if [ "$VARIANT" = offline ]; then
@@ -58,14 +93,15 @@ if [ "$VARIANT" = offline ]; then
 		die "missing offline repo; run ./scripts/build-offline-repo.sh"
 fi
 
-for c in xorriso chroot mksquashfs unsquashfs bsdtar findmnt mountpoint mknod; do
+for c in xorriso chroot bsdtar findmnt mountpoint mknod sha256sum; do
 	if ! command -v "$c" >/dev/null 2>&1; then
 		printf 'error: missing command: %s\n' "$c" >&2
-		printf 'On Artix: sudo pacman -S --needed xorriso squashfs-tools libarchive\n' >&2
-		printf 'Add erofs-utils only if the base image uses an EROFS rootfs.\n' >&2
+		printf 'On Artix: sudo pacman -S --needed xorriso libarchive\n' >&2
 		exit 1
 	fi
 done
+
+verify_base_iso
 
 log "building the $VARIANT ISO"
 log "extracting $ISO"
@@ -85,14 +121,19 @@ ROOTIMG="$TREE/LiveOS/rootfs.img"
 
 log "unpacking the live rootfs"
 rm -rf "$ROOTFS"
-if unsquashfs -s "$ROOTIMG" >/dev/null 2>&1; then
+if command -v unsquashfs >/dev/null 2>&1 &&
+	unsquashfs -s "$ROOTIMG" >/dev/null 2>&1; then
+	command -v mksquashfs >/dev/null 2>&1 ||
+		die "the base image uses squashfs but mksquashfs is missing; install squashfs-tools"
 	ROOTFS_FMT=squashfs
 	unsquashfs -no-progress -d "$ROOTFS" "$ROOTIMG" >/dev/null
 elif command -v fsck.erofs >/dev/null 2>&1 &&
 	fsck.erofs --extract="$ROOTFS" "$ROOTIMG" >/dev/null 2>&1; then
+	command -v mkfs.erofs >/dev/null 2>&1 ||
+		die "the base image uses erofs but mkfs.erofs is missing; install erofs-utils"
 	ROOTFS_FMT=erofs
 else
-	die "unsupported rootfs image format (expected squashfs or erofs)"
+	die "unsupported rootfs image format (expected squashfs or erofs); install squashfs-tools or erofs-utils"
 fi
 log "rootfs format: $ROOTFS_FMT"
 
@@ -153,13 +194,28 @@ cleanup() {
 }
 trap cleanup EXIT INT TERM
 setup_chroot
-[ -f /etc/resolv.conf ] && cp -L /etc/resolv.conf "$ROOTFS/etc/resolv.conf"
+# The host resolver config is only needed during the chroot. Save whatever the
+# rootfs shipped so it can be restored before the image is repacked.
+RESOLV_SAVED=0
+if [ -e "$ROOTFS/etc/resolv.conf" ] || [ -L "$ROOTFS/etc/resolv.conf" ]; then
+	cp -a "$ROOTFS/etc/resolv.conf" "$WORK/resolv.conf.kawori"
+	RESOLV_SAVED=1
+fi
+if [ -f /etc/resolv.conf ]; then
+	cp -L /etc/resolv.conf "$ROOTFS/etc/resolv.conf"
+fi
 
 install -m755 "$ROOT/iso/rootfs-setup.sh" "$ROOTFS/root/kawori-setup.sh"
 KAWORI_SERIAL="${KAWORI_SERIAL:-0}"
 chroot "$ROOTFS" /usr/bin/env KAWORI_SERIAL="$KAWORI_SERIAL" \
 	/bin/bash /root/kawori-setup.sh
 rm -f "$ROOTFS/root/kawori-setup.sh"
+# Drop the host resolv.conf again; it must never ship in the released rootfs.
+if [ "$RESOLV_SAVED" -eq 1 ]; then
+	mv -f "$WORK/resolv.conf.kawori" "$ROOTFS/etc/resolv.conf"
+else
+	rm -f "$ROOTFS/etc/resolv.conf"
+fi
 # /usr/bin/kawori-install is an absolute symlink, so test the real payload
 # inside the rootfs instead of following the link on the host.
 [ -L "$ROOTFS/usr/bin/kawori-install" ] &&
@@ -172,9 +228,16 @@ log "repacking the live rootfs"
 NEWIMG="$ROOTIMG.new"
 case "$ROOTFS_FMT" in
 	squashfs)
-		mksquashfs "$ROOTFS" "$NEWIMG" -noappend -no-progress \
-			-comp zstd -Xcompression-level 19 -b 128K \
-			-xattrs -xattrs-exclude '^system\.posix_acl_' >/dev/null
+		# Older mksquashfs releases do not know -all-time; use it only when
+		# supported so the rootfs timestamps follow SOURCE_DATE_EPOCH.
+		SQUASHFS_ARGS=(-noappend -no-progress -comp zstd
+			-Xcompression-level 19 -b 128K -xattrs
+			-xattrs-exclude '^system\.posix_acl_')
+		mksq_help="$(mksquashfs -help 2>&1 || true)"
+		case "$mksq_help" in
+			*-all-time*) SQUASHFS_ARGS+=(-all-time "$SOURCE_DATE_EPOCH") ;;
+		esac
+		mksquashfs "$ROOTFS" "$NEWIMG" "${SQUASHFS_ARGS[@]}" >/dev/null
 		;;
 	erofs)
 		mkfs.erofs -zlz4hc,12 "$NEWIMG" "$ROOTFS" >/dev/null
@@ -246,10 +309,15 @@ for MBR in /usr/lib/syslinux/bios/isohdpfx.bin \
 		break
 	fi
 done
+# xorriso still records some filesystem timestamps, so the ISO itself is not
+# bit-for-bit reproducible yet; SOURCE_DATE_EPOCH covers the repacked rootfs.
 xorriso "${ISO_ARGS[@]}" -o "$OUT" "$TREE" >/dev/null
 
 [ -f "$OUT" ] || die "xorriso did not produce $OUT"
-(cd "$(dirname "$OUT")" && sha256sum "$(basename "$OUT")" > "$(basename "$OUT").sha256")
+if ! (cd "$(dirname "$OUT")" &&
+	sha256sum "$(basename "$OUT")" > "$(basename "$OUT").sha256"); then
+	die "could not write the checksum for $OUT"
+fi
 log "created $OUT"
 log "checksum: $(cat "$OUT.sha256")"
 

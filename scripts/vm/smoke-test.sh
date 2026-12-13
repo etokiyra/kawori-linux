@@ -10,6 +10,7 @@
 #
 #   bash /tmp/kawori-smoke-test.sh
 set -u
+set -o pipefail
 
 PASS=0
 WARN=0
@@ -104,17 +105,21 @@ free -h | sed 's/^/  /'
 
 section "Packages"
 run_shell "pacman database is consistent" "pacman -Dk"
+qk_status=0
 if [ "$IS_ROOT" -eq 1 ] || [ -n "$SUDO" ]; then
-	qk_output="$(timeout 120 root_run pacman -Qk 2>&1 || true)"
+	qk_output="$(root_run timeout 120 pacman -Qk 2>&1)" || qk_status=$?
 else
-	qk_output="$(timeout 120 pacman -Qk 2>&1 || true)"
+	qk_output="$(timeout 120 pacman -Qk 2>&1)" || qk_status=$?
 fi
 missing_files="$(printf '%s\n' "$qk_output" | grep '^warning:' || true)"
 if grep -q hypervisor /proc/cpuinfo 2>/dev/null; then
 	missing_files="$(printf '%s\n' "$missing_files" |
 		grep -v '/etc/runlevels/boot/hwclock' || true)"
 fi
-if [ -z "$missing_files" ]; then
+if [ "$qk_status" -ne 0 ]; then
+	warn "pacman -Qk reported problems (status $qk_status)"
+	printf '%s\n' "$qk_output" | tail -10 | sed 's/^/        /'
+elif [ -z "$missing_files" ]; then
 	ok "installed files are present"
 else
 	warn "some installed files are missing"

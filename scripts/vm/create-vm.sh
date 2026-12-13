@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Create a qcow2 disk for Kawori VM testing.
 set -eu
+set -o pipefail
 
 ROOT="$(cd "$(dirname "$(readlink -f "$0")")/../.." && pwd)"
 VM_DIR="$ROOT/build/vm"
@@ -30,9 +31,12 @@ fi
 if [ -e "$DISK" ]; then
 	echo "==> removing $DISK"
 	rm -f "$DISK"
+	# Keep the UEFI variables: recreating them would lose the boot entries.
+	# run-vm.sh copies the template only when OVMF_VARS.fd is missing.
+	if [ -f "$VM_DIR/OVMF_VARS.fd" ]; then
+		echo "warning: keeping $VM_DIR/OVMF_VARS.fd; its UEFI boot entries may point at the old disk" >&2
+	fi
 fi
-# The old UEFI boot entries point at the disk we just removed.
-rm -f "$VM_DIR/OVMF_VARS.fd"
 
 echo "==> creating $DISK ($SIZE)"
 qemu-img create -f qcow2 "$DISK" "$SIZE"

@@ -10,16 +10,36 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Bash syntax
-        run: |
-          set -eu
-          git ls-files '*.sh' 'installer/kawori-install' | while IFS= read -r f; do
-            echo "bash -n $f"
-            bash -n "$f"
-          done
-
-      - name: ShellCheck
+      - name: Install shellcheck
         run: |
           sudo apt-get update
           sudo apt-get install -y shellcheck
-          shellcheck -S error $(git ls-files '*.sh' 'installer/kawori-install')
+
+      - name: Lint shell files
+        run: |
+          set -eu
+          # Lint every tracked file with a shell shebang, plus OpenRC initd
+          # scripts. packages/*/files/** scripts are covered by the shebang scan.
+          git ls-files -z | while IFS= read -r -d '' f; do
+            [ -f "$f" ] || continue
+            first="$(head -n 1 "$f" 2>/dev/null || true)"
+            case "$first" in
+              '#!'*bash*) interp=bash ;;
+              '#!'*dash*) interp=sh ;;
+              '#!'*'/sh') interp=sh ;;
+              '#!'*' sh') interp=sh ;;
+              '#!'*openrc-run*) interp=sh ;;
+              '# shellcheck shell=bash'*) interp=bash ;;
+              '# shellcheck shell=sh'*|'# shellcheck shell=dash'*) interp=sh ;;
+              *)
+                case "$f" in
+                  *.initd|*.sh) interp=sh ;;
+                  *) continue ;;
+                esac
+                ;;
+            esac
+            printf '%s -n %s\n' "$interp" "$f"
+            "$interp" -n "$f"
+            printf 'shellcheck %s\n' "$f"
+            shellcheck -S error "$f"
+          done

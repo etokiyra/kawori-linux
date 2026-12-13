@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Boot a Kawori ISO or the installed qcow2 disk in QEMU/KVM.
 set -eu
+set -o pipefail
 
 ROOT="$(cd "$(dirname "$(readlink -f "$0")")/../.." && pwd)"
 VM_DIR="$ROOT/build/vm"
@@ -33,6 +34,18 @@ usage: run-vm.sh [options]
 EOF
 }
 
+die() { printf 'error: %s\n' "$*" >&2; exit 2; }
+
+# Value-taking options must not silently consume the next flag or run off the
+# end of the argument list.
+need_arg() {
+	[ "$#" -ge 2 ] && [ -n "$2" ] && [ "${2#-}" = "$2" ] || {
+		printf 'error: %s needs a value\n' "$1" >&2
+		usage >&2
+		exit 2
+	}
+}
+
 while [ "$#" -gt 0 ]; do
 	case "$1" in
 		--bios) BIOS=1; shift ;;
@@ -48,15 +61,29 @@ while [ "$#" -gt 0 ]; do
 			fi
 			;;
 		--iso=*) ISO="${1#--iso=}"; shift ;;
-		--disk) DISK="${2:-}"; shift 2 ;;
-		--share) SHARE_DIR="${2:-}"; shift 2 ;;
-		--ssh-port) SSH_PORT="${2:-}"; shift 2 ;;
-		--memory) MEMORY="${2:-}"; shift 2 ;;
-		--cpus) CPUS="${2:-}"; shift 2 ;;
+		--disk) need_arg "$@"; DISK="$2"; shift 2 ;;
+		--share) need_arg "$@"; SHARE_DIR="$2"; shift 2 ;;
+		--ssh-port) need_arg "$@"; SSH_PORT="$2"; shift 2 ;;
+		--memory) need_arg "$@"; MEMORY="$2"; shift 2 ;;
+		--cpus) need_arg "$@"; CPUS="$2"; shift 2 ;;
 		-h|--help) usage; exit 0 ;;
 		*) echo "unknown option: $1" >&2; usage >&2; exit 2 ;;
 	esac
 done
+
+case "$SSH_PORT" in
+	''|*[!0-9]*) die "invalid ssh port: $SSH_PORT" ;;
+esac
+[ "$SSH_PORT" -ge 1 ] && [ "$SSH_PORT" -le 65535 ] ||
+	die "ssh port out of range: $SSH_PORT"
+case "$MEMORY" in
+	''|*[!0-9]*) die "invalid memory size: $MEMORY" ;;
+esac
+[ "$MEMORY" -ge 128 ] || die "memory must be at least 128 MiB: $MEMORY"
+case "$CPUS" in
+	''|*[!0-9]*) die "invalid cpu count: $CPUS" ;;
+esac
+[ "$CPUS" -ge 1 ] || die "cpu count must be at least 1: $CPUS"
 
 command -v qemu-system-x86_64 >/dev/null 2>&1 || {
 	echo "qemu-system-x86_64 is missing; install qemu-desktop" >&2
@@ -115,10 +142,18 @@ ARGS=(
 
 # QEMU guest agent channel. The installer enables qemu-guest-agent in VMs;
 # without this channel the service exits with "failed to start /usr/bin/qemu-ga".
-rm -f "$VM_DIR/qga.sock"
+# Keep one socket per disk and never delete a socket a running VM still owns.
+QGA_SOCK="$VM_DIR/qga-$(basename "$DISK").sock"
+if [ -S "$QGA_SOCK" ]; then
+	qga_pattern="$(printf '%s' "$QGA_SOCK" | sed 's/[][\\.^$*+?(){}|]/\\&/g')"
+	if pgrep -f -- "$qga_pattern" >/dev/null 2>&1; then
+		die "QEMU is already using $QGA_SOCK; stop that VM first"
+	fi
+	rm -f "$QGA_SOCK"
+fi
 ARGS+=(
 	-device virtio-serial-pci
-	-chardev "socket,path=$VM_DIR/qga.sock,server=on,wait=off,id=qga0"
+	-chardev "socket,path=$QGA_SOCK,server=on,wait=off,id=qga0"
 	-device "virtserialport,chardev=qga0,name=org.qemu.guest_agent.0"
 )
 

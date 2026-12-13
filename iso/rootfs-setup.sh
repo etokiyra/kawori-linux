@@ -2,6 +2,7 @@
 # Runs inside the Artix live rootfs during iso/build-iso.sh.
 # Adds the Kawori identity, installer, repository and live defaults.
 set -eu
+set -o pipefail
 
 log() { printf '  [live] %s\n' "$*"; }
 
@@ -161,15 +162,20 @@ printf 'kawori-live\n' > /etc/hostname
 printf 'root:kawori\n' | chpasswd || true
 
 log "writing the live login notes"
-cat >> /etc/issue <<'EOF'
+# Idempotent: the script may run again on an already prepared rootfs.
+if ! grep -q '^Username: root$' /etc/issue 2>/dev/null; then
+	cat >> /etc/issue <<'EOF'
 
 Username: root
 Password: kawori
 EOF
-cat >> /etc/motd <<'EOF'
+fi
+if ! grep -q '^Run "kawori-install"' /etc/motd 2>/dev/null; then
+	cat >> /etc/motd <<'EOF'
 
 Run "kawori-install" to install Kawori Linux on this machine.
 EOF
+fi
 
 log "enabling live services"
 rc-update add dbus default >/dev/null 2>&1 || true

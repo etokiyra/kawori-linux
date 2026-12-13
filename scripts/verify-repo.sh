@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Verify the signed Kawori pacman repository: packages, signatures and index.
 set -eu
+set -o pipefail
 
 ROOT="$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)"
 REPO="$ROOT/build/repo"
@@ -46,7 +47,16 @@ done
 echo "database entries match package files"
 
 # The public key must be importable and match the signing key.
-gpg --quiet --with-colons --import-options show-only --import \
-	"$REPO/kawori.asc" >/dev/null 2>&1 ||
+key_info="$(gpg --quiet --with-colons --import-options show-only --import \
+	"$REPO/kawori.asc" 2>/dev/null)" ||
 	{ echo "kawori.asc is not a valid public key" >&2; exit 1; }
+fpr="$(printf '%s\n' "$key_info" | awk -F: '/^fpr:/ {print $10; exit}')"
+[ -n "$fpr" ] || { echo "could not read a fingerprint from kawori.asc" >&2; exit 1; }
+norm_fpr="$(printf '%s' "$fpr" | tr '[:lower:]' '[:upper:]' | sed 's/^0X//')"
+norm_keyid="$(printf '%s' "$KEYID" | tr '[:lower:]' '[:upper:]' | sed 's/^0X//')"
+[ -n "$norm_keyid" ] || { echo "empty signing key id" >&2; exit 1; }
+case "$norm_fpr" in
+	*"$norm_keyid"*) ;;
+	*) echo "kawori.asc ($fpr) does not match the signing key $KEYID" >&2; exit 1 ;;
+esac
 echo "public key OK ($KEYID)"
