@@ -7,7 +7,7 @@ repositories.
 | --- | --- |
 | `artix-base-openrc-<date>-x86_64.iso` | Live ISO base. Kawori remasters its rootfs and boot menu. |
 | Artix `system`/`world`/`galaxy`/`lib32` | Kernel, desktop, service and runtime packages. |
-| Artix GPG keyring | Verifies the base image signature when available. |
+| Artix release key | Verifies the base image signature when present in your GPG keyring. |
 
 `upstream/versions.env` is the source of truth for the pinned image: its name,
 URL, SHA-256 and signature URL. Do not copy the hash into other files; read it
@@ -15,9 +15,10 @@ from there.
 
 `scripts/fetch-upstream.sh` downloads into `build/iso/<name>.part` and only
 moves the file into place after the SHA-256 matches. It then checks the release
-signature when gpg and the Artix keyring are available. A bad Artix signature
-is fatal. A missing keyring, or no gpg, is only a warning, because the hash
-check still ran.
+signature when gpg and the Artix release key are available. A bad Artix
+signature is fatal. A missing key, or no gpg, is only a warning, because the
+hash check still ran. Artix publishes the release key on its download page; the
+pacman keyring does not include it.
 
 `iso/build-iso.sh` verifies the base image hash again before remastering. To
 build from a different image, set `KAWORI_BASE_ISO`. That image is not pinned,

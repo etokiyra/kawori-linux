@@ -40,10 +40,10 @@ make fetch
 
 This downloads the pinned image from `upstream/versions.env` into `build/iso/`.
 The download goes to a `.part` file and is only moved into place after its
-SHA-256 matches. The Artix release signature is checked when
-`/usr/share/pacman/keyrings/artix.gpg` is installed: a bad signature is fatal,
-a missing keyring is a warning. The ISO build re-verifies the base image hash
-before it starts.
+SHA-256 matches. The Artix release signature is checked when the Artix release
+key is in your GPG keyring: a bad signature is fatal, a missing key is a
+warning because the pinned SHA-256 still matched. The ISO build re-verifies the
+base image hash before it starts.
 
 ## 2. Build and sign the overlay
 

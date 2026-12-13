@@ -21,9 +21,9 @@ file wins.
 
 `make fetch` downloads the image into `build/iso/` as a `.part` file and only
 moves it into place after the SHA-256 matches. It checks the Artix GPG
-signature when `/usr/share/pacman/keyrings/artix.gpg` is installed: a bad
-signature is fatal, a missing keyring is a warning. `iso/build-iso.sh`
-re-verifies the base image hash before building. A custom `KAWORI_BASE_ISO`
+signature when the Artix release key is in your GPG keyring: a bad signature is
+fatal, a missing key is a warning because the pinned SHA-256 still matched.
+`iso/build-iso.sh` re-verifies the base image hash before building. A custom `KAWORI_BASE_ISO`
 is not pinned by `versions.env`, so it needs `KAWORI_ALLOW_UNVERIFIED_ISO=1`
 when its hash differs from the pinned one.
 

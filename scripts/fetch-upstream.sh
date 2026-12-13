@@ -9,7 +9,6 @@ ROOT="$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)"
 
 ISO_DIR="${KAWORI_ISO_CACHE:-$ROOT/build/iso}"
 ISO="$ISO_DIR/$ARTIX_ISO_NAME"
-KEYRING=/usr/share/pacman/keyrings/artix.gpg
 
 log() { printf '==> %s\n' "$*"; }
 die() { printf 'error: %s\n' "$*" >&2; exit 1; }
@@ -48,26 +47,34 @@ if ! printf '%s  %s\n' "$ARTIX_ISO_SHA256" "$ISO" | sha256sum -c -; then
 	die "checksum mismatch on $ISO; delete it and run this script again"
 fi
 
-# Verify the release signature when the Artix keyring is available. A bad
-# signature is fatal; an unavailable keyring is only a warning.
-if command -v gpg >/dev/null 2>&1 && [ -f "$KEYRING" ]; then
+# Verify the release signature against the user's GPG keyring. Artix signs the
+# ISOs with a release key that is not part of the pacman keyring. A missing key
+# is a warning because the SHA-256 pin still protects the download; a bad
+# signature is fatal.
+if command -v gpg >/dev/null 2>&1; then
 	if [ ! -f "$ISO.sig" ]; then
 		curl -fL --retry 3 -o "$ISO.sig" "$ARTIX_ISO_SIG_URL" ||
 			rm -f "$ISO.sig"
 	fi
 	if [ -f "$ISO.sig" ]; then
 		log "checking the Artix release signature"
-		if ! gpg --no-default-keyring --keyring "$KEYRING" \
-			--verify "$ISO.sig" "$ISO" >/dev/null 2>&1; then
-			rm -f "$ISO.sig"
+		status="$(mktemp)"
+		if gpg --batch --status-fd 1 --verify "$ISO.sig" "$ISO" \
+			>"$status" 2>/dev/null; then
+			log "signature OK"
+		elif grep -q '^\[GNUPG:\] NO_PUBKEY' "$status"; then
+			keyid="$(awk '/^\[GNUPG:\] NO_PUBKEY/ { print $3; exit }' "$status")"
+			printf 'warning: Artix release key %s is not in your GPG keyring; signature not checked (the pinned SHA-256 still matched)\n' "$keyid" >&2
+		else
+			rm -f "$status" "$ISO.sig"
 			die "bad Artix ISO signature; removed $ISO.sig, re-run to fetch it again"
 		fi
-		log "signature OK"
+		rm -f "$status"
 	else
 		printf 'warning: no Artix ISO signature available for %s\n' "$ISO" >&2
 	fi
 else
-	printf 'warning: gpg or the Artix keyring is unavailable; not checking the ISO signature\n' >&2
+	printf 'warning: gpg is unavailable; not checking the ISO signature\n' >&2
 fi
 
 log "base image ready: $ISO"
