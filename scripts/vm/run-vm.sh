@@ -118,6 +118,20 @@ if [ ! -f "$DISK" ]; then
 	KAWORI_VM_DISK="$DISK" "$ROOT/scripts/vm/create-vm.sh"
 fi
 
+# A freshly created qcow2 is tiny and has no partition table. Booting it with
+# --disk-only just makes UEFI try stale boot entries and fall back to PXE.
+if [ "$(stat -c %s "$DISK")" -lt 1048576 ]; then
+	if [ "$DISK_ONLY" -eq 1 ]; then
+		die "$DISK looks empty; boot an ISO and install first (do not use --disk-only)"
+	fi
+	# Installing into a blank disk: old UEFI boot entries point nowhere and
+	# can make OVMF skip the ISO. Start from the template again.
+	if [ -f "$VM_DIR/OVMF_VARS.fd" ]; then
+		echo "==> removing stale UEFI variables for the blank disk"
+		rm -f "$VM_DIR/OVMF_VARS.fd"
+	fi
+fi
+
 mkdir -p "$VM_DIR"
 mkdir -p "$SHARE_DIR"
 ACCEL=(-accel tcg -cpu max)

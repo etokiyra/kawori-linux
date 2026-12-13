@@ -31,11 +31,14 @@ fi
 if [ -e "$DISK" ]; then
 	echo "==> removing $DISK"
 	rm -f "$DISK"
-	# Keep the UEFI variables: recreating them would lose the boot entries.
-	# run-vm.sh copies the template only when OVMF_VARS.fd is missing.
-	if [ -f "$VM_DIR/OVMF_VARS.fd" ]; then
-		echo "warning: keeping $VM_DIR/OVMF_VARS.fd; its UEFI boot entries may point at the old disk" >&2
-	fi
+fi
+
+# UEFI variables from an older disk contain boot entries for a disk that no
+# longer exists. Remove them so the firmware does not try a stale "Kawori"
+# entry and fall through to PXE instead of booting the installer.
+if [ -f "$VM_DIR/OVMF_VARS.fd" ]; then
+	echo "==> removing stale UEFI variables $VM_DIR/OVMF_VARS.fd"
+	rm -f "$VM_DIR/OVMF_VARS.fd"
 fi
 
 echo "==> creating $DISK ($SIZE)"
