@@ -591,12 +591,8 @@ Still open in the current tree:
 
 | Where | Problem | Action |
 | --- | --- | --- |
-| `installer/kawori-install` | Hyprland validation appears twice. | Keep one block. |
-| `.github/workflows/lint.yml` | Lints shell files only; no package, ISO or install tests. | Add package, ISO and matrix jobs. |
-| `scripts/vm/smoke-test.sh` | Human output only, manual invocation. | Add machine-readable output and a `make test` entry. |
-| `kawori-desktop-common` | Pulls Xorg for every desktop, including Wayland-only ones. | Split common X11 and Wayland dependency sets. |
+| `.github/workflows/lint.yml` | Lints shell files and voice only; no package, ISO or install tests. | Add package, ISO and matrix jobs. |
 | Website repository | Download page has hardcoded filenames, sizes and checksums; the wiki roadmap duplicates this file. | Generate both from release artifacts. |
-| `installer` network check | Online install depends on `kaworilinux.org:443`. | Add a mirror/fallback and a clear error. |
 
 ## Open decisions
 
