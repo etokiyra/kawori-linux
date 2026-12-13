@@ -76,7 +76,8 @@ manual_select() {
 
 	ROOT_PART="${ROOT_PART_ARG:-$(prompt 'Root partition (e.g. /dev/vda2)')}"
 	validate_partition "$ROOT_PART" "root"
-	GRUB_DISK="$(parent_disk "$ROOT_PART")"
+	# GRUB_DISK is always a whole disk here; resolve by-id/by-path symlinks.
+	GRUB_DISK="$(readlink -f "$(parent_disk "$ROOT_PART")")"
 
 	if is_uefi; then
 		if [ "${ASSUME_YES:-0}" -eq 1 ] && [ -z "${ESP_PART_ARG:-}" ]; then
@@ -115,6 +116,9 @@ manual_select() {
 			FORMAT_ESP=0
 		fi
 	else
+		if [ "${FORMAT_ESP_SET:-0}" -eq 1 ]; then
+			warn "--format-esp has no effect on a BIOS install; there is no ESP"
+		fi
 		FORMAT_ESP=0
 	fi
 
@@ -256,6 +260,9 @@ disk_partition() {
 	else
 		sgdisk -n 1:0:+1M -t 1:ef02 -c 1:KAWORI_BIOS "$TARGET_DISK" >/dev/null
 		ESP_PART=""
+		if [ "${FORMAT_ESP_SET:-0}" -eq 1 ]; then
+			warn "--format-esp ignored on a BIOS install; there is no ESP"
+		fi
 		FORMAT_ESP=0
 		if [ "${USE_LUKS:-0}" -eq 1 ]; then
 			sgdisk -n 2:0:+1G -t 2:8300 -c 2:KAWORI_BOOT "$TARGET_DISK" >/dev/null

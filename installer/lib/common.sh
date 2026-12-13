@@ -23,6 +23,7 @@ if [ -z "${NO_COLOR:-}" ]; then
 fi
 
 log()  { printf '%s==>%s %s\n' "$C_CYAN" "$C_RESET" "$*"; }
+ok()   { printf '%s==>%s %s\n' "$C_GREEN" "$C_RESET" "$*"; }
 warn() { printf '%swarning:%s %s\n' "$C_YELLOW" "$C_RESET" "$*" >&2; }
 die()  { printf '%serror:%s %s\n' "$C_RED" "$C_RESET" "$*" >&2; exit 1; }
 
@@ -193,9 +194,9 @@ prompt_secret() {
 	text="$1"
 	printf '%s: ' "$text" >&2
 	if [ -t 0 ]; then
-		stty -echo
-		read -r answer
-		stty echo
+		# read -s restores the terminal itself, so Ctrl-C cannot leave
+		# echo disabled the way an explicit stty -echo could.
+		read -rs answer
 		printf '\n' >&2
 	else
 		read -r answer
@@ -241,27 +242,24 @@ is_uefi() {
 }
 
 list_disks() {
-	lsblk -dpno NAME,SIZE,MODEL,TYPE |
-		awk '$NF == "disk" && $1 !~ /^\/dev\/(zram|loop|ram)/ && $2 != "0B"'
+	# Raw output keeps every field single-space separated so the menu can
+	# split NAME/SIZE/MODEL reliably; MODEL itself may contain spaces.
+	lsblk -drpno NAME,SIZE,MODEL,TYPE |
+		awk '$NF == "disk" && $1 !~ /^\/dev\/(zram|loop|ram)/ && $2 != "0B" {
+			NF--; print
+		}'
 }
 
 disk_menu() {
-	local current="${1:-}" default=1 i=1 choice line name size model rest
+	local current="${1:-}" default=1 i=1 choice line name size model
 	local -a names=() sizes=() models=()
 
 	while IFS= read -r line; do
-		line="${line% disk}"
-		name="${line%% *}"
-		rest="${line#* }"
-		size="${rest%% *}"
-		if [ "$rest" = "$size" ]; then
-			model=""
-		else
-			model="${rest#* }"
-		fi
+		read -r name size model <<< "$line"
 		names+=("$name")
 		sizes+=("$size")
-		models+=("$model")
+		# lsblk -r escapes spaces in the model string.
+		models+=("${model//\\x20/ }")
 	done < <(list_disks)
 
 	[ "${#names[@]}" -gt 0 ] || die "no disks found"
@@ -300,11 +298,26 @@ is_mounted() {
 
 is_root_disk() {
 	local dev="$1" root_src root_disk
+	[ -n "$dev" ] || return 1
+	dev="$(readlink -f "$dev" 2>/dev/null || printf '%s' "$dev")"
 	root_src="$(findmnt -n -o SOURCE / 2>/dev/null || true)"
 	[ -n "$root_src" ] || return 1
-	root_disk="$(lsblk -no PKNAME "$root_src" 2>/dev/null || true)"
-	[ -n "$root_disk" ] || return 1
-	[ "/dev/${root_disk}" = "$dev" ]
+	# Btrfs subvolumes show up as /dev/sda2[/@]; strip the suffix so the
+	# parent disk can still be resolved.
+	root_src="${root_src%%[*}"
+	# Walk the whole device stack (LUKS, LVM, partitions) up to the physical
+	# disks. PKNAME alone stops at the LUKS mapping on an encrypted root, and
+	# a RAID/multi-device root has more than one disk.
+	local disk found=0
+	while IFS= read -r disk; do
+		disk="$(readlink -f "/dev/${disk}" 2>/dev/null || printf '/dev/%s' "$disk")"
+		if [ "$disk" = "$dev" ]; then
+			found=1
+			break
+		fi
+	done < <(lsblk -lsno NAME,TYPE "$root_src" 2>/dev/null |
+		awk '$2 == "disk" { print $1 }')
+	[ "$found" -eq 1 ]
 }
 
 available_profiles() {

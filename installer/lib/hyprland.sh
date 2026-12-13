@@ -43,23 +43,34 @@ hypr_remove_fallback_config() {
 }
 
 hypr_sudo_askpass_setup() {
-	local askpass="$KAWORI_TARGET/tmp/kawori-sudo-askpass" encoded
+	local askpass_dir="$KAWORI_TARGET/tmp/kawori-askpass.$$" encoded
+	# SUDO_ASKPASS must be a path inside the chroot where the helper runs.
+	KAWORI_ASKPASS_DIR="$askpass_dir"
+	KAWORI_ASKPASS_PATH="/tmp/kawori-askpass.$$/askpass"
 	mkdir -p "$KAWORI_TARGET/tmp" "$KAWORI_TARGET/usr/local/bin"
+	rm -rf "$askpass_dir"
+	mkdir -m 700 "$askpass_dir"
 	encoded="$(printf '%s' "${USER_PASSWORD:-}" | base64 -w0)"
-	cat > "$askpass" <<EOF
+	cat > "$askpass_dir/askpass" <<EOF
 #!/bin/sh
 printf '%s' '$encoded' | base64 -d
 printf '\n'
 EOF
-	# sudo runs the askpass helper as the invoking user, so it must be
-	# executable by that user. The files are removed after the shell step.
-	chmod 755 "$askpass"
+	# sudo runs the askpass helper as the invoking user, so the private
+	# directory and helper are owned by that user; 0700 keeps the encoded
+	# password unreadable by anyone else.
+	chmod 700 "$askpass_dir/askpass"
+	target_chroot chown "$USERNAME:$USERNAME" "/tmp/kawori-askpass.$$" \
+		"/tmp/kawori-askpass.$$/askpass" 2>/dev/null ||
+		die "could not hand the sudo askpass helper to $USERNAME"
 
 	# Some sudo builds ignore SUDO_ASKPASS unless -A is explicit. Shadow
 	# sudo for the duration of the shell install and force askpass mode.
 	cat > "$KAWORI_TARGET/usr/local/bin/sudo" <<'EOF'
 #!/usr/bin/env bash
-SUDO_ASKPASS=/tmp/kawori-sudo-askpass
+if [ -z "${SUDO_ASKPASS:-}" ]; then
+	SUDO_ASKPASS=__KAWORI_ASKPASS__
+fi
 export SUDO_ASKPASS
 args=()
 seen_a=0
@@ -77,15 +88,19 @@ else
 fi
 exec /usr/bin/sudo "$@"
 EOF
+	sed -i "s|__KAWORI_ASKPASS__|$KAWORI_ASKPASS_PATH|" \
+		"$KAWORI_TARGET/usr/local/bin/sudo"
 	chmod 755 "$KAWORI_TARGET/usr/local/bin/sudo"
-	export SUDO_ASKPASS=/tmp/kawori-sudo-askpass
+	export SUDO_ASKPASS="$KAWORI_ASKPASS_PATH"
 	export SUDO_ASKPASS_REQUIRE=force
 }
 
 hypr_sudo_askpass_cleanup() {
 	unset SUDO_ASKPASS SUDO_ASKPASS_REQUIRE
-	rm -f "${KAWORI_TARGET:-/mnt}/tmp/kawori-sudo-askpass" 2>/dev/null || true
+	rm -rf "${KAWORI_ASKPASS_DIR:-${KAWORI_TARGET:-/mnt}/tmp/kawori-askpass.$$}" \
+		2>/dev/null || true
 	rm -f "${KAWORI_TARGET:-/mnt}/usr/local/bin/sudo" 2>/dev/null || true
+	unset KAWORI_ASKPASS_DIR KAWORI_ASKPASS_PATH
 }
 
 hypr_write_fallback_config() {
@@ -162,8 +177,8 @@ hypr_install_end4() {
 	cat > "$script" <<'EOF'
 #!/usr/bin/env bash
 set -eu
-if [ -x /tmp/kawori-sudo-askpass ]; then
-	export SUDO_ASKPASS=/tmp/kawori-sudo-askpass
+if [ -n "${KAWORI_SUDO_ASKPASS:-}" ] && [ -x "$KAWORI_SUDO_ASKPASS" ]; then
+	export SUDO_ASKPASS="$KAWORI_SUDO_ASKPASS"
 	export SUDO_ASKPASS_REQUIRE=force
 fi
 rm -rf "$HOME/.cache/dots-hyprland"
@@ -189,6 +204,7 @@ EOF
 		HOME="$home" XDG_CONFIG_HOME="$home/.config" XDG_CACHE_HOME="$home/.cache" \
 		XDG_DATA_HOME="$home/.local/share" XDG_STATE_HOME="$home/.local/state" \
 		XDG_RUNTIME_DIR="/tmp" \
+		KAWORI_SUDO_ASKPASS="${KAWORI_ASKPASS_PATH:-}" \
 		PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin" \
 		bash /tmp/kawori-end4-setup.sh; then
 		hypr_finish_end4
@@ -228,10 +244,11 @@ hypr_install_caelestia() {
 		HOME="$home" XDG_CONFIG_HOME="$home/.config" XDG_CACHE_HOME="$home/.cache" \
 		XDG_DATA_HOME="$home/.local/share" XDG_STATE_HOME="$home/.local/state" \
 		XDG_RUNTIME_DIR="/tmp" \
+		KAWORI_SUDO_ASKPASS="${KAWORI_ASKPASS_PATH:-}" \
 		PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin" \
 		bash -c '
-			if [ -x /tmp/kawori-sudo-askpass ]; then
-				export SUDO_ASKPASS=/tmp/kawori-sudo-askpass
+			if [ -n "${KAWORI_SUDO_ASKPASS:-}" ] && [ -x "$KAWORI_SUDO_ASKPASS" ]; then
+				export SUDO_ASKPASS="$KAWORI_SUDO_ASKPASS"
 				export SUDO_ASKPASS_REQUIRE=force
 			fi
 			caelestia install --noconfirm --aur-helper yay

@@ -13,6 +13,8 @@ KAWORI_KEYID_FILE="${KAWORI_KEYID_FILE:-/usr/share/kawori/kawori-keyid}"
 KAWORI_ISO_VARIANT="${KAWORI_ISO_VARIANT:-$(cat /usr/share/kawori/iso-variant 2>/dev/null || echo online)}"
 KAWORI_PACKAGE_REPO="${KAWORI_PACKAGE_REPO:-$KAWORI_LIVE_REPO}"
 KAWORI_TARGET_PACMAN_CONF="${KAWORI_TARGET_PACMAN_CONF:-}"
+# Sync the package databases once per installer run, not on every transaction.
+KAWORI_PACMAN_SYNCED="${KAWORI_PACMAN_SYNCED:-0}"
 
 offline_available() {
 	[ "${KAWORI_ISO_VARIANT:-online}" = offline ] &&
@@ -116,6 +118,8 @@ finalize_target_repos() {
 	if [ "${INSTALL_MODE:-online}" = offline ]; then
 		write_target_pacman_conf
 		rm -f "$KAWORI_TARGET/etc/pacman-offline.conf"
+		# The pacman config changed; the next transaction must re-sync.
+		KAWORI_PACMAN_SYNCED=0
 	fi
 }
 
@@ -186,15 +190,21 @@ remote_repo_online() {
 
 install_pkgs() {
 	local -a pkgs=("$@")
+	local sync=-S first_sync=0
 	[ "${#pkgs[@]}" -gt 0 ] || return 0
 	mount_pseudo "$KAWORI_TARGET"
+	if [ "${KAWORI_PACMAN_SYNCED:-0}" -eq 0 ]; then
+		sync=-Sy
+		first_sync=1
+	fi
 	log "Installing: ${pkgs[*]}"
 	pacman --root "$KAWORI_TARGET" \
 		--dbpath "$KAWORI_TARGET/var/lib/pacman" \
 		--cachedir "$KAWORI_TARGET/var/cache/pacman/pkg" \
 		--config "$KAWORI_TARGET_PACMAN_CONF" \
-		--disable-sandbox --noconfirm --needed -Sy "${pkgs[@]}" ||
+		--disable-sandbox --noconfirm --needed "$sync" "${pkgs[@]}" ||
 		die "pacman failed to install: ${pkgs[*]}"
+	[ "$first_sync" -eq 0 ] || KAWORI_PACMAN_SYNCED=1
 }
 
 install_base() {

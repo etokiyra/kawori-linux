@@ -147,32 +147,41 @@ offline_install_defaults() {
 cleanup() {
 	set +e
 	hypr_cleanup
-	rm -f "$KAWORI_TARGET/etc/sudoers.d/99-kawori-rias" 2>/dev/null || true
-	umount_pseudo "$KAWORI_TARGET"
+	rm -f "${KAWORI_TARGET:-/mnt}/etc/sudoers.d/99-kawori-rias" 2>/dev/null || true
+	rm -f "${KAWORI_TARGET:-/mnt}/etc/sudoers.d/99-kawori-hyprland" 2>/dev/null || true
+	resolv_conf_cleanup
+	umount_pseudo "${KAWORI_TARGET:-/mnt}"
 	disk_umount
+}
+
+need_value() {
+	# $1 is the option, $2 is the value that must follow it. A value that
+	# looks like another option means the argument was forgotten.
+	[ "$#" -ge 2 ] && [ -n "$2" ] && [ "${2#-}" = "$2" ] ||
+		die "option $1 requires an argument (see --help)"
 }
 
 while [ "$#" -gt 0 ]; do
 	case "$1" in
-		--profile) PROFILE="${2:-}"; PROFILE_SET=1; shift 2 ;;
-		--hypr-shell) HYPR_SHELL="${2:-}"; HYPR_SHELL_SET=1; shift 2 ;;
+		--profile) need_value "$@"; PROFILE="$2"; PROFILE_SET=1; shift 2 ;;
+		--hypr-shell) need_value "$@"; HYPR_SHELL="$2"; HYPR_SHELL_SET=1; shift 2 ;;
 		--online) INSTALL_MODE=online; INSTALL_MODE_SET=1; shift ;;
 		--offline) INSTALL_MODE=offline; INSTALL_MODE_SET=1; shift ;;
-		--disk) TARGET_DISK="${2:-}"; shift 2 ;;
-		--hostname) HOSTNAME="${2:-}"; HOSTNAME_SET=1; shift 2 ;;
-		--user) USERNAME="${2:-}"; USERNAME_SET=1; shift 2 ;;
-		--timezone) TIMEZONE="${2:-}"; TIMEZONE_SET=1; shift 2 ;;
-		--locale) LOCALE="${2:-}"; LOCALE_SET=1; shift 2 ;;
-		--keymap) KEYMAP="${2:-}"; KEYMAP_SET=1; shift 2 ;;
-		--kernel) KERNEL="${2:-}"; KERNEL_SET=1; shift 2 ;;
-		--swap-size) KAWORI_SWAP_SIZE="${2:-}"; shift 2 ;;
-		--fs) FILESYSTEM="${2:-}"; FILESYSTEM_SET=1; shift 2 ;;
-		--layout) LAYOUT="${2:-}"; LAYOUT_SET=1; shift 2 ;;
+		--disk) need_value "$@"; TARGET_DISK="$2"; shift 2 ;;
+		--hostname) need_value "$@"; HOSTNAME="$2"; HOSTNAME_SET=1; shift 2 ;;
+		--user) need_value "$@"; USERNAME="$2"; USERNAME_SET=1; shift 2 ;;
+		--timezone) need_value "$@"; TIMEZONE="$2"; TIMEZONE_SET=1; shift 2 ;;
+		--locale) need_value "$@"; LOCALE="$2"; LOCALE_SET=1; shift 2 ;;
+		--keymap) need_value "$@"; KEYMAP="$2"; KEYMAP_SET=1; shift 2 ;;
+		--kernel) need_value "$@"; KERNEL="$2"; KERNEL_SET=1; shift 2 ;;
+		--swap-size) need_value "$@"; KAWORI_SWAP_SIZE="$2"; shift 2 ;;
+		--fs) need_value "$@"; FILESYSTEM="$2"; FILESYSTEM_SET=1; shift 2 ;;
+		--layout) need_value "$@"; LAYOUT="$2"; LAYOUT_SET=1; shift 2 ;;
 		--luks) USE_LUKS=1; LUKS_SET=1; shift ;;
 		--no-luks) USE_LUKS=0; LUKS_SET=1; shift ;;
-		--root-part) ROOT_PART_ARG="${2:-}"; shift 2 ;;
-		--esp-part) ESP_PART_ARG="${2:-}"; shift 2 ;;
-		--boot-part) BOOT_PART_ARG="${2:-}"; shift 2 ;;
+		--root-part) need_value "$@"; ROOT_PART_ARG="$2"; shift 2 ;;
+		--esp-part) need_value "$@"; ESP_PART_ARG="$2"; shift 2 ;;
+		--boot-part) need_value "$@"; BOOT_PART_ARG="$2"; shift 2 ;;
 		--format-esp) FORMAT_ESP=1; FORMAT_ESP_SET=1; shift ;;
 		--multilib) ENABLE_MULTILIB=1; MULTILIB_SET=1; shift ;;
 		--no-multilib) ENABLE_MULTILIB=0; MULTILIB_SET=1; shift ;;
@@ -304,7 +313,17 @@ elif [ "$HYPR_SHELL_SET" -eq 1 ]; then
 fi
 if [ "$EXECUTE" -eq 1 ]; then
 	# Log the whole install for post-mortem, without disturbing prompts.
-	exec > >(tee -a /tmp/kawori-install.log) 2>&1
+	# The path is predictable and this script runs as root, so refuse a
+	# symlink or a file another user planted before opening it for append.
+	KAWORI_LOG=/tmp/kawori-install.log
+	if [ -L "$KAWORI_LOG" ]; then
+		rm -f "$KAWORI_LOG"
+	elif [ -e "$KAWORI_LOG" ] && [ "$(stat -c %u "$KAWORI_LOG")" -ne 0 ]; then
+		rm -f "$KAWORI_LOG"
+	fi
+	(umask 077; : >> "$KAWORI_LOG")
+	chmod 600 "$KAWORI_LOG"
+	exec > >(tee -a "$KAWORI_LOG") 2>&1
 	trap cleanup EXIT
 	trap 'exit 130' INT TERM
 
@@ -399,6 +418,14 @@ fi
 
 [ -n "$HOSTNAME" ] || die "hostname must not be empty"
 [[ "$HOSTNAME" =~ ^[A-Za-z0-9][A-Za-z0-9.-]*$ ]] || die "invalid hostname: $HOSTNAME"
+# Reject separators, pipes and multi-line values before they reach paths or
+# generated config files. Slashes are only allowed as timezone separators.
+[[ "$TIMEZONE" =~ ^[A-Za-z0-9_+-]+(/[A-Za-z0-9_+-]+)*$ ]] ||
+	die "invalid timezone: $TIMEZONE (try UTC, CET, Europe/Berlin)"
+[[ "$LOCALE" =~ ^([A-Za-z][A-Za-z0-9_]*\.(UTF-8|utf8)(@[A-Za-z0-9_-]+)?|C(\.(UTF-8|utf8))?|POSIX)$ ]] ||
+	die "invalid locale: $LOCALE (try en_US.UTF-8, sr_RS.UTF-8@latin or C.UTF-8)"
+[[ "$KEYMAP" =~ ^[A-Za-z0-9_-]+$ ]] ||
+	die "invalid keymap: $KEYMAP (try us or de-latin1)"
 if [ ! -e "/usr/share/zoneinfo/$TIMEZONE" ]; then
 	# Common abbreviations are case-insensitive in practice; CET/cet, UTC/utc.
 	TIMEZONE_UPPER="$(printf '%s' "$TIMEZONE" | tr '[:lower:]' '[:upper:]')"
@@ -497,6 +524,9 @@ else
 
 	[ -n "$TARGET_DISK" ] || die "no target disk selected"
 	[ -b "$TARGET_DISK" ] || die "not a block device: $TARGET_DISK"
+	# Resolve /dev/disk/by-id/... style symlinks before building partition
+	# paths or comparing against the running root disk.
+	TARGET_DISK="$(readlink -f "$TARGET_DISK")"
 	is_mounted "$TARGET_DISK" && die "$TARGET_DISK or one of its partitions is mounted"
 	is_root_disk "$TARGET_DISK" && die "$TARGET_DISK contains the running root filesystem"
 	GRUB_DISK="$TARGET_DISK"
@@ -545,6 +575,7 @@ install_rias
 install_bootloader
 
 sync
+resolv_conf_cleanup
 umount_pseudo "$KAWORI_TARGET"
 disk_umount
 trap - EXIT INT TERM

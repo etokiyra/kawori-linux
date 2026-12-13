@@ -31,6 +31,84 @@ wifi_devices() {
 		awk -F: '$2 == "wifi" { print $1 }'
 }
 
+wifi_valid_ssid() {
+	local ssid="$1"
+	# A bash pattern sees embedded newlines; a line-oriented grep does not.
+	if [[ "$ssid" == *[[:cntrl:]]* ]]; then
+		warn "Wi-Fi SSID contains control characters; refusing to connect"
+		return 1
+	fi
+	case "$ssid" in
+		-*)
+			warn "Wi-Fi SSID starting with '-' is not supported"
+			return 1
+			;;
+	esac
+	return 0
+}
+
+# Values that the NetworkManager keyfile parser cannot represent safely:
+# backslashes are escapes, newlines are control data, and leading/trailing
+# spaces are trimmed.
+wifi_keyfile_unsafe() {
+	local value="$1"
+	case "$value" in
+		*\\*|*$'\n'*|*$'\r'*) return 0 ;;
+	esac
+	[ "${value# }" = "$value" ] || return 0
+	[ "${value% }" = "$value" ] || return 0
+	return 1
+}
+
+# Connect with a WPA PSK without putting the password on the nmcli command
+# line. The keyfile lives in a private temporary directory that is removed in
+# every path; the loaded connection itself stays in NetworkManager.
+wifi_connect_psk() {
+	local ssid="$1" password="$2" tmpdir="" keyfile conn_id
+	if wifi_keyfile_unsafe "$ssid" || wifi_keyfile_unsafe "$password"; then
+		tmpdir=""
+	else
+		tmpdir="$(mktemp -d "${TMPDIR:-/tmp}/kawori-wifi.XXXXXX")" || tmpdir=""
+	fi
+	if [ -n "$tmpdir" ]; then
+		conn_id="kawori-$(printf '%s' "$ssid" | tr -c 'A-Za-z0-9_.-' '_')"
+		keyfile="$tmpdir/$conn_id.nmconnection"
+		(
+			umask 077
+			cat > "$keyfile" <<EOF
+[connection]
+id=$conn_id
+type=wifi
+autoconnect=false
+
+[wifi]
+mode=infrastructure
+ssid=$ssid
+
+[wifi-security]
+key-mgmt=wpa-psk
+psk=$password
+
+[ipv4]
+method=auto
+
+[ipv6]
+method=auto
+EOF
+		)
+		chmod 600 "$keyfile"
+		if nmcli connection load "$keyfile" >/dev/null 2>&1 &&
+			nmcli connection up id "$conn_id" >/dev/null; then
+			rm -rf "$tmpdir"
+			return 0
+		fi
+		rm -rf "$tmpdir"
+		nmcli connection delete "$conn_id" >/dev/null 2>&1 || true
+		warn "could not connect with a keyfile; falling back to nmcli device wifi connect"
+	fi
+	nmcli device wifi connect "$ssid" password "$password"
+}
+
 wifi_connect() {
 	local ssid choice password security i
 	local -a ssids=() securities=()
@@ -80,13 +158,14 @@ wifi_connect() {
 		security=""
 	fi
 
+	wifi_valid_ssid "$ssid" || return 1
 	log "Connecting to $ssid"
 	network_online && return 0
 	if [ "$security" = "--" ] || [ -z "$security" ] || [ "$security" = "open" ]; then
 		nmcli device wifi connect "$ssid" || return 1
 	else
 		password="$(prompt_secret "Wi-Fi password for $ssid")"
-		nmcli device wifi connect "$ssid" password "$password" || return 1
+		wifi_connect_psk "$ssid" "$password" || return 1
 	fi
 
 	for i in $(seq 1 15); do

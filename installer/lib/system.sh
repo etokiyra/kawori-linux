@@ -5,6 +5,13 @@ if [ -n "${KAWORI_SYSTEM_SH:-}" ]; then
 fi
 KAWORI_SYSTEM_SH=1
 
+# Remember whether configure_system copied the live resolver into the target
+# so the original file (if any) can be restored at the end.
+KAWORI_RESOLV_CONF_COPIED=0
+KAWORI_RESOLV_CONF_SUM=""
+KAWORI_RESOLV_BACKUP=""
+KAWORI_RESOLV_LINK=""
+
 target_chroot() {
 	chroot "$KAWORI_TARGET" "$@"
 }
@@ -142,7 +149,19 @@ EOF
 	fi
 
 	if [ -f /etc/resolv.conf ]; then
-		cp -L /etc/resolv.conf "$KAWORI_TARGET/etc/resolv.conf"
+		resolv="$KAWORI_TARGET/etc/resolv.conf"
+		if [ -L "$resolv" ]; then
+			KAWORI_RESOLV_LINK="$(readlink "$resolv")"
+		elif [ -f "$resolv" ]; then
+			KAWORI_RESOLV_BACKUP="$(mktemp)"
+			cp -a "$resolv" "$KAWORI_RESOLV_BACKUP"
+		fi
+		# Replace rather than write through a symlink: the link target may
+		# not exist inside the chroot.
+		rm -f "$resolv"
+		cp -L /etc/resolv.conf "$resolv"
+		KAWORI_RESOLV_CONF_COPIED=1
+		KAWORI_RESOLV_CONF_SUM="$(md5sum "$resolv" | awk '{print $1}')"
 	fi
 
 	target_chroot dbus-uuidgen --ensure=/etc/machine-id >/dev/null 2>&1 || true
@@ -270,6 +289,9 @@ command = "tuigreet --time --remember --remember-user-session --asterisks --cmd 
 user = "greeter"
 EOF
 			;;
+		none)
+			# No desktop profile: there is no graphical login manager.
+			;;
 		*)
 			enable_service lightdm default
 			mkdir -p "$KAWORI_TARGET/etc/lightdm/lightdm.conf.d"
@@ -292,6 +314,29 @@ EOF
 	if [ -f /tmp/kawori-install.log ]; then
 		cp -f /tmp/kawori-install.log "$KAWORI_TARGET/var/log/kawori-install.log" 2>/dev/null || true
 	fi
+}
+
+# Put back whatever resolver the target had before the install-time copy.
+# With no original, remove the copied file only if it is unchanged.
+resolv_conf_cleanup() {
+	local file sum
+	[ "${KAWORI_RESOLV_CONF_COPIED:-0}" -eq 1 ] || return 0
+	file="${KAWORI_TARGET:-/mnt}/etc/resolv.conf"
+	if [ -n "${KAWORI_RESOLV_LINK:-}" ]; then
+		ln -sfn "$KAWORI_RESOLV_LINK" "$file"
+	elif [ -n "${KAWORI_RESOLV_BACKUP:-}" ] && [ -f "$KAWORI_RESOLV_BACKUP" ]; then
+		cp -a "$KAWORI_RESOLV_BACKUP" "$file"
+		rm -f "$KAWORI_RESOLV_BACKUP"
+	elif [ -f "$file" ]; then
+		sum="$(md5sum "$file" | awk '{print $1}')"
+		if [ "$sum" = "${KAWORI_RESOLV_CONF_SUM:-}" ]; then
+			rm -f "$file"
+		fi
+	fi
+	KAWORI_RESOLV_CONF_COPIED=0
+	KAWORI_RESOLV_CONF_SUM=""
+	KAWORI_RESOLV_BACKUP=""
+	KAWORI_RESOLV_LINK=""
 }
 
 set_grub_var() {
