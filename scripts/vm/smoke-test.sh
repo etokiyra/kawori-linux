@@ -168,23 +168,33 @@ section "Packages"
 run_shell "pacman database is consistent" "pacman -Dk"
 qk_status=0
 if [ "$IS_ROOT" -eq 1 ] || [ -n "$SUDO" ]; then
-	qk_output="$(root_run timeout 120 pacman -Qk 2>&1)" || qk_status=$?
+	root_run timeout 120 pacman -Qk >/dev/null 2>&1 || qk_status=$?
 else
-	qk_output="$(timeout 120 pacman -Qk 2>&1)" || qk_status=$?
+	timeout 120 pacman -Qk >/dev/null 2>&1 || qk_status=$?
 fi
-missing_files="$(printf '%s\n' "$qk_output" | grep '^warning:' || true)"
-if grep -q hypervisor /proc/cpuinfo 2>/dev/null; then
-	missing_files="$(printf '%s\n' "$missing_files" |
-		grep -v '/etc/runlevels/boot/hwclock' || true)"
-fi
+# pacman -Qk prints only per-package counts, so its tail is almost always
+# healthy. When it fails, ask pacman -Qkk for the actual paths.
+qk_problems=""
 if [ "$qk_status" -ne 0 ]; then
-	warn "pacman -Qk reported problems (status $qk_status)"
-	printf '%s\n' "$qk_output" | tail -10 | sed 's/^/        /'
-elif [ -z "$missing_files" ]; then
-	ok "installed files are present"
+	if [ "$IS_ROOT" -eq 1 ] || [ -n "$SUDO" ]; then
+		qk_detail="$(root_run timeout 600 pacman -Qkk 2>&1)" || true
+	else
+		qk_detail="$(timeout 600 pacman -Qkk 2>&1)" || true
+	fi
+	qk_problems="$(printf '%s\n' "$qk_detail" |
+		grep -E 'No such file or directory|^warning: .*missing' || true)"
+	if grep -q hypervisor /proc/cpuinfo 2>/dev/null; then
+		qk_problems="$(printf '%s\n' "$qk_problems" |
+			grep -v '/etc/runlevels/boot/hwclock' || true)"
+	fi
+fi
+if [ -n "$qk_problems" ]; then
+	warn "pacman -Qk reported missing files (status $qk_status)"
+	printf '%s\n' "$qk_problems" | head -20 | sed 's/^/        /'
+elif [ "$qk_status" -ne 0 ]; then
+	note "pacman -Qk exited $qk_status with no missing files"
 else
-	warn "some installed files are missing"
-	printf '%s\n' "$missing_files" | head -20 | sed 's/^/        /'
+	ok "installed files are present"
 fi
 run_shell "kawori-base installed" "pacman -Q kawori-base"
 run_shell "rei installed" "pacman -Q rei"
@@ -287,7 +297,7 @@ if [ -z "$dbus_addr" ]; then
 fi
 if [ -n "$dbus_addr" ]; then
 	ok "graphical session bus address found"
-	if DBUS_SESSION_BUS_ADDRESS="$dbus_addr" dbus-send --session --print-reply \
+	if user_run env DBUS_SESSION_BUS_ADDRESS="$dbus_addr" dbus-send --session --print-reply \
 		--dest=org.freedesktop.DBus / org.freedesktop.DBus.ListNames \
 		>/dev/null 2>&1; then
 		ok "session bus reachable"
