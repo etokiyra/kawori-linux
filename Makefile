@@ -6,7 +6,12 @@ KAWORI_VM_SSH_PORT ?= 2222
 KAWORI_VM_USER ?= test
 KAWORI_TEST_JSON ?= build/test/smoke.json
 
-.PHONY: help check fetch packages offline-repo verify-repo pkgs iso iso-online iso-offline vm test publish clean distclean
+# A build/iso-serial marker builds a serial-console test image into
+# out/kawori-test-*.iso instead of replacing the release-named image.
+KAWORI_ISO_SERIAL ?= $(if $(wildcard build/iso-serial),1,0)
+KAWORI_ISO_TEST_OUT ?= $(if $(filter 1,$(KAWORI_ISO_SERIAL)),out/kawori-test-offline-x86_64-$(shell date -u +%Y%m%d).iso,)
+
+.PHONY: help check fetch packages offline-repo verify-repo pkgs iso iso-online iso-offline vm test test-fresh publish clean distclean
 
 help:
 	@printf '%s\n' \
@@ -22,6 +27,7 @@ help:
 	  '  make iso-offline - build the offline (main) ISO (run with sudo)' \
 	  '  make vm          - boot the latest ISO in QEMU/KVM' \
 	  '  make test        - run the smoke test in the running VM over SSH' \
+	  '  make test-fresh  - install the serial test ISO on a blank disk and smoke-test it' \
 	  '  make publish     - copy the signed repo into the website tree' \
 	  '  make clean       - remove build outputs (keeps build/iso, build/keys, build/vm)' \
 	  '  make distclean   - remove build/ and out/ entirely' \
@@ -54,7 +60,8 @@ iso-online:
 	KAWORI_ISO_VARIANT=online ./iso/build-iso.sh
 
 iso-offline:
-	KAWORI_ISO_VARIANT=offline ./iso/build-iso.sh
+	KAWORI_SERIAL=$(KAWORI_ISO_SERIAL) KAWORI_OUT=$(KAWORI_ISO_TEST_OUT) \
+		KAWORI_ISO_VARIANT=offline ./iso/build-iso.sh
 
 vm:
 	./scripts/vm/run-vm.sh
@@ -71,6 +78,9 @@ test:
 		$(KAWORI_VM_USER)@$(KAWORI_VM_HOST):/tmp/kawori-smoke.json \
 		$(KAWORI_TEST_JSON) || exit $$status; \
 	exit $$status
+
+test-fresh:
+	./scripts/vm/e2e-install.py
 
 publish:
 	./scripts/publish-repo.sh

@@ -162,6 +162,23 @@ Serial is written to `build/vm/serial.log`. `--serial` attaches it to stdio,
 but only produces kernel/OpenRC output when the ISO was built with
 `KAWORI_SERIAL=1`.
 
+To build an unattended install image without replacing the release ISO, create
+a `build/iso-serial` marker first:
+
+```sh
+touch build/iso-serial
+sudo make iso-offline   # out/kawori-test-offline-x86_64-YYYYMMDD.iso
+```
+
+The marker sets `KAWORI_SERIAL=1`, adds `console=ttyS0` to the kernel command
+line and writes the image as `kawori-test-*`. Remove the marker before building
+a release image.
+
+`make test-fresh` (`scripts/vm/e2e-install.py`) uses that image: it installs
+XFCE on a blank disk over the serial console, boots the installed disk, and
+runs `scripts/vm/smoke-test.sh --json` through the QEMU guest agent. It writes
+`build/test/fresh-smoke.json`, the guest output and the serial log.
+
 ## 6. Publish the package repo
 
 ```sh

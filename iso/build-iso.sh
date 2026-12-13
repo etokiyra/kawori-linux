@@ -267,18 +267,23 @@ insmod serial
 serial --unit=0 --speed=115200
 terminal_output gfxterm serial
 EOF
+		SERIAL_CONSOLE=" console=tty0 console=ttyS0,115200"
+	else
+		SERIAL_CONSOLE=""
 	fi
-	cat <<'EOF'
+	cat <<EOF
 
 menuentry "Kawori Linux (live)" --class=kawori {
-	linux /boot/vmlinuz-x86_64 x86_64 label=KAWORI lang=en_US keytable=us tz=UTC quiet
+	linux /boot/vmlinuz-x86_64 x86_64 label=KAWORI lang=en_US keytable=us tz=UTC quiet$SERIAL_CONSOLE
 	initrd /boot/intel-ucode.img /boot/amd-ucode.img /boot/initramfs-x86_64.img
 }
 
 menuentry "Kawori Linux (live, verbose)" --class=kawori {
-	linux /boot/vmlinuz-x86_64 x86_64 label=KAWORI lang=en_US keytable=us tz=UTC
+	linux /boot/vmlinuz-x86_64 x86_64 label=KAWORI lang=en_US keytable=us tz=UTC$SERIAL_CONSOLE
 	initrd /boot/intel-ucode.img /boot/amd-ucode.img /boot/initramfs-x86_64.img
 }
+EOF
+	cat <<'EOF'
 
 menuentry "Reboot" --class=reboot {
 	reboot

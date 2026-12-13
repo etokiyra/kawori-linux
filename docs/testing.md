@@ -118,6 +118,16 @@ not counted as a pass.
 Results are recorded under `docs/testing/results/YYYYMMDD/` with the
 commands, logs and checksums used.
 
+## Fresh-install smoke test
+
+`make test-fresh` runs the same smoke test after an unattended XFCE install.
+It needs a serial test ISO (`build/iso-serial`, see `docs/build.md`), boots it
+on a blank disk, installs over the serial console, then boots the installed
+disk and drives the smoke test through the QEMU guest agent because the
+installed system does not enable SSH by default. The result lands in
+`build/test/fresh-smoke.json`; the serial log and guest output stay in
+`build/test/` for failed runs.
+
 The test user in the scripts and these docs is `test`. `run-vm.sh` validates
 `--disk`, `--share`, `--ssh-port`, `--memory` and `--cpus`, and gives each disk
 its own QEMU guest-agent socket. `create-vm.sh --force` recreates the disk but

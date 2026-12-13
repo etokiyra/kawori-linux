@@ -1,0 +1,584 @@
+#!/usr/bin/env python3
+"""Install a Kawori serial test ISO and smoke-test the installed system.
+
+This is a test harness, not part of the installed system.
+
+It boots a serial-enabled ISO (``KAWORI_SERIAL=1``, built into
+``out/kawori-test-*.iso``) with a blank disk, logs in on ttyS0, downloads an
+installer script from a tiny host HTTP server, waits for the guest to power
+off, then boots the installed disk with a QEMU guest-agent channel and runs
+``scripts/vm/smoke-test.sh --json`` inside the guest.
+
+The live image has no guest agent, so the install phase uses the serial
+console. The installed system does have one when the installer detects a
+hypervisor, which is how the smoke phase is driven without SSH.
+"""
+
+import argparse
+import base64
+import http.server
+import json
+import re
+import socket
+import subprocess
+import sys
+import threading
+import time
+from pathlib import Path
+
+ANSI = re.compile(rb"\x1b\[[0-9;?]*[A-Za-z]|\x1b\][^\x07]*\x07")
+
+
+def newest_iso(repo):
+    candidates = sorted(
+        (repo / "out").glob("kawori-test-offline-*.iso"),
+        key=lambda p: p.stat().st_mtime,
+    )
+    if not candidates:
+        raise SystemExit(
+            "no out/kawori-test-offline-*.iso; run "
+            "'touch build/iso-serial && sudo -n /usr/local/libexec/kawori-build-iso offline'"
+        )
+    return candidates[-1]
+
+
+DIAG = b"""#!/bin/sh
+set -x
+command -v mount
+readlink -f "$(command -v mount)"
+mount --version 2>&1 | head -1
+ls -l /bin/mount /usr/bin/mount 2>/dev/null
+sgdisk --zap-all /dev/vda
+sgdisk -n 1:0:+512M -t 1:ef00 -c 1:KAWORI_ESP /dev/vda
+sgdisk -n 2:0:0 -t 2:8300 -c 2:KAWORI_ROOT /dev/vda
+partprobe /dev/vda
+udevadm settle
+lsblk -f
+mkfs.fat -F32 -n KAWORI_ESP /dev/vda1
+blkid /dev/vda1
+od -An -tx1 -N 32 /dev/vda1
+mkdir -p /mnt/x
+mount /dev/vda1 /mnt/x
+echo mount_rc=$?
+findmnt /mnt/x
+mount | grep /mnt/x
+umount /mnt/x
+poweroff -f
+"""
+
+
+def serve(repo, profile, trace=False, diag=False, hypr_shell=None):
+    runner = "bash -x kawori-install" if trace else "kawori-install"
+    extra = f" --hypr-shell {hypr_shell}" if hypr_shell else ""
+    if diag:
+        install = DIAG
+    else:
+        install = f"""#!/bin/sh
+set -eu
+if printf 'test\\ntest\\n\\n' | {runner} \\
+  --yes --online --disk /dev/vda --profile {profile} --user test \\
+  --hostname kawori --timezone UTC --locale en_US.UTF-8 --keymap us \\
+  --fs ext4 --layout full --kernel linux-lts --no-recommended{extra}; then
+  echo KAWORI-INSTALL-OK
+else
+  echo KAWORI-INSTALL-FAIL
+fi
+sync
+poweroff -f
+""".encode()
+    smoke = (repo / "scripts/vm/smoke-test.sh").read_bytes()
+
+    class Handler(http.server.BaseHTTPRequestHandler):
+        def do_GET(self):
+            body = {
+                "/run-install.sh": install,
+                "/smoke-test.sh": smoke,
+            }.get(self.path)
+            if body is None:
+                self.send_error(404)
+                return
+            self.send_response(200)
+            self.send_header("Content-Type", "text/plain")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def log_message(self, *_args):
+            pass
+
+    server = http.server.ThreadingHTTPServer(("0.0.0.0", 0), Handler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    return server
+
+
+class Serial:
+    def __init__(self, path, log):
+        self.sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        self.sock.settimeout(2)
+        self.sock.connect(str(path))
+        self.buf = bytearray()
+        self.log = log.open("wb")
+
+    def close(self):
+        self.log.close()
+        self.sock.close()
+
+    def read_for(self, seconds):
+        end = time.monotonic() + seconds
+        while time.monotonic() < end:
+            try:
+                chunk = self.sock.recv(4096)
+            except socket.timeout:
+                continue
+            if not chunk:
+                break
+            self.buf += chunk
+            self.log.write(chunk)
+            self.log.flush()
+
+    def wait_for(self, needle, timeout, boot_grub=False):
+        end = time.monotonic() + timeout
+        pressed = False
+        while time.monotonic() < end:
+            plain = ANSI.sub(b"", bytes(self.buf))
+            if needle in plain:
+                return True
+            if boot_grub and not pressed and b"GNU GRUB" in plain:
+                self.sock.sendall(b"\n")
+                pressed = True
+            self.read_for(0.5)
+        return False
+
+    def send(self, text):
+        self.sock.sendall(text.encode())
+        self.read_for(0.3)
+
+    def clear(self):
+        self.buf.clear()
+
+
+class QGA:
+    def __init__(self, path):
+        self.path = Path(path)
+        self.sock = None
+        self.file = None
+        self.next_id = 1
+        self.connect()
+
+    def connect(self):
+        self.close()
+        self.sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        self.sock.settimeout(10)
+        self.sock.connect(str(self.path))
+        self.file = self.sock.makefile("rb")
+
+    def close(self):
+        if self.file:
+            self.file.close()
+            self.file = None
+        if self.sock:
+            self.sock.close()
+            self.sock = None
+
+    def command(self, name, **arguments):
+        msg = (
+            {"execute": name, "arguments": arguments}
+            if arguments
+            else {"execute": name}
+        )
+        self.sock.sendall((json.dumps(msg) + "\n").encode())
+        while True:
+            line = self.file.readline()
+            if not line:
+                raise RuntimeError("guest agent closed the connection")
+            reply = json.loads(line)
+            if "return" in reply or "error" in reply:
+                return reply
+
+    def wait(self, timeout=300):
+        end = time.monotonic() + timeout
+        while time.monotonic() < end:
+            try:
+                if "return" in self.command("guest-ping"):
+                    return True
+            except (OSError, RuntimeError, ValueError):
+                # A ping sent before qemu-guest-agent opens the port is lost.
+                # Reconnect so each attempt starts with a clean reader.
+                try:
+                    self.connect()
+                except OSError:
+                    pass
+            time.sleep(2)
+        return False
+
+    def run(self, command, timeout=900):
+        reply = self.command(
+            "guest-exec",
+            **{
+                "path": "/bin/sh",
+                "arg": ["-c", command],
+                "capture-output": True,
+            },
+        )
+        pid = reply["return"]["pid"]
+        end = time.monotonic() + timeout
+        while time.monotonic() < end:
+            status = self.command("guest-exec-status", pid=pid)["return"]
+            if status.get("exited"):
+                return (
+                    status.get("exitcode", -1),
+                    base64.b64decode(status.get("out-data", "")),
+                    base64.b64decode(status.get("err-data", "")),
+                )
+            time.sleep(1)
+        raise RuntimeError("guest command timed out: " + command)
+
+
+def boot_qemu(
+    disk, iso, serial_sock, qga_sock, qemu_log, boot, uefi, serial_file=None
+):
+    args = [
+        "qemu-system-x86_64",
+        "-machine",
+        "q35",
+        "-enable-kvm",
+        "-cpu",
+        "host",
+        "-m",
+        "4096",
+        "-smp",
+        "4",
+        "-name",
+        "Kawori-e2e",
+        "-rtc",
+        "base=utc",
+        "-drive",
+        f"file={disk},if=virtio,format=qcow2",
+        "-boot",
+        boot,
+        "-no-reboot",
+        "-display",
+        "none",
+        "-vga",
+        "none",
+        "-serial",
+        f"file:{serial_file}"
+        if serial_file
+        else f"unix:{serial_sock},server=on,wait=off",
+        "-nic",
+        "user,model=virtio-net-pci",
+        "-device",
+        "virtio-serial-pci",
+        "-chardev",
+        f"socket,path={qga_sock},server=on,wait=off,id=qga0",
+        "-device",
+        "virtserialport,chardev=qga0,name=org.qemu.guest_agent.0",
+    ]
+    code, variables = uefi
+    args += [
+        "-drive",
+        f"if=pflash,format=raw,readonly=on,file={code}",
+        "-drive",
+        f"if=pflash,format=raw,file={variables}",
+    ]
+    if iso:
+        args += ["-cdrom", str(iso)]
+    return subprocess.Popen(args, stdout=qemu_log.open("wb"), stderr=subprocess.STDOUT)
+
+
+def find_ovmf():
+    code_paths = [
+        "/usr/share/edk2/x64/OVMF_CODE.4m.fd",
+        "/usr/share/edk2/x64/OVMF_CODE.fd",
+        "/usr/share/OVMF/OVMF_CODE.4m.fd",
+        "/usr/share/OVMF/OVMF_CODE.fd",
+        "/usr/share/edk2-ovmf/x64/OVMF_CODE.fd",
+    ]
+    vars_paths = [
+        "/usr/share/edk2/x64/OVMF_VARS.4m.fd",
+        "/usr/share/edk2/x64/OVMF_VARS.fd",
+        "/usr/share/OVMF/OVMF_VARS.4m.fd",
+        "/usr/share/OVMF/OVMF_VARS.fd",
+        "/usr/share/edk2-ovmf/x64/OVMF_VARS.fd",
+    ]
+    code = next((p for p in code_paths if Path(p).is_file()), None)
+    variables = next((p for p in vars_paths if Path(p).is_file()), None)
+    if not code or not variables:
+        raise SystemExit("OVMF firmware not found; install edk2-ovmf")
+    return code, variables
+
+
+def fresh_disk(disk):
+    try:
+        disk.unlink()
+    except FileNotFoundError:
+        pass
+    subprocess.run(
+        ["qemu-img", "create", "-f", "qcow2", str(disk), "24G"],
+        check=True,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+    )
+
+
+def install_phase(
+    repo,
+    iso,
+    disk,
+    serial_sock,
+    qga_sock,
+    log_dir,
+    timeout,
+    uefi,
+    trace=False,
+    diag=False,
+    profile="xfce",
+    hypr_shell=None,
+):
+    server = serve(repo, profile, trace, diag, hypr_shell)
+    port = server.server_address[1]
+    qemu = boot_qemu(
+        disk,
+        iso,
+        serial_sock,
+        qga_sock,
+        log_dir / "e2e-install-qemu.log",
+        "order=d,menu=on",
+        uefi,
+    )
+    serial = None
+    try:
+        end = time.monotonic() + 120
+        while time.monotonic() < end and not serial_sock.exists():
+            time.sleep(0.5)
+        serial = Serial(serial_sock, log_dir / "e2e-install-serial.log")
+        if not serial.wait_for(b"login:", 420, boot_grub=True):
+            print("install: no serial login prompt", file=sys.stderr)
+            return 1
+        serial.clear()
+        serial.send("root\n")
+        if not serial.wait_for(b"Password:", 20):
+            print("install: no password prompt", file=sys.stderr)
+            return 1
+        serial.clear()
+        serial.send("kawori\n")
+        if not serial.wait_for(b"#", 20):
+            print("install: no root shell", file=sys.stderr)
+            return 1
+        serial.clear()
+        url = f"http://10.0.2.2:{port}/run-install.sh"
+        serial.send(f"curl -fsSL {url} | sh\n")
+        print("install: started", flush=True)
+
+        end = time.monotonic() + timeout
+        ok_token = b"KAWORI-INSTALL-OK"
+        fail_token = b"KAWORI-INSTALL-FAIL"
+        failed = False
+        while time.monotonic() < end:
+            serial.read_for(2)
+            plain = ANSI.sub(b"", bytes(serial.buf))
+            if ok_token in plain or b"Installation finished" in plain:
+                print("install: finished", flush=True)
+                break
+            if fail_token in plain:
+                print(
+                    "install: failed; see build/test/e2e-install-serial.log",
+                    file=sys.stderr,
+                )
+                failed = True
+                break
+            if qemu.poll() is not None:
+                break
+        else:
+            print("install: timed out", file=sys.stderr)
+            return 1
+        try:
+            qemu.wait(timeout=180)
+        except subprocess.TimeoutExpired:
+            print("install: guest did not power off after install", file=sys.stderr)
+            return 1
+        return 1 if failed else 0
+    finally:
+        server.shutdown()
+        server.server_close()
+        if serial:
+            serial.close()
+        if qemu.poll() is None:
+            qemu.terminate()
+            qemu.wait(timeout=10)
+        for path in (serial_sock,):
+            try:
+                path.unlink()
+            except FileNotFoundError:
+                pass
+
+
+def smoke_phase(repo, disk, serial_sock, qga_sock, log_dir, uefi):
+    for path in (serial_sock, qga_sock):
+        try:
+            path.unlink()
+        except FileNotFoundError:
+            pass
+    server = serve(repo, "xfce")
+    port = server.server_address[1]
+    qemu = boot_qemu(
+        disk,
+        None,
+        serial_sock,
+        qga_sock,
+        log_dir / "e2e-smoke-qemu.log",
+        "order=c",
+        uefi,
+        log_dir / "e2e-smoke-serial.log",
+    )
+    try:
+        end = time.monotonic() + 120
+        while time.monotonic() < end and not qga_sock.exists():
+            time.sleep(0.5)
+        agent = QGA(qga_sock)
+        try:
+            if not agent.wait(300):
+                print("smoke: guest agent did not answer", file=sys.stderr)
+                return 1
+            url = f"http://10.0.2.2:{port}/smoke-test.sh"
+            command = (
+                f"curl -fsSL {url} -o /tmp/kawori-smoke.sh && "
+                "SUDO_USER=test bash /tmp/kawori-smoke.sh --json /tmp/kawori-smoke.json; "
+                "rc=$?; echo; echo BEGIN-JSON; cat /tmp/kawori-smoke.json; "
+                "echo; echo END-JSON; exit $rc"
+            )
+            code, out, err = agent.run(command, timeout=900)
+            text = out.decode(errors="replace")
+            (log_dir / "e2e-smoke-output.txt").write_text(text)
+            if err:
+                (log_dir / "e2e-smoke-stderr.txt").write_text(
+                    err.decode(errors="replace")
+                )
+            if "BEGIN-JSON" in text and "END-JSON" in text:
+                payload = text.split("BEGIN-JSON", 1)[1].split("END-JSON", 1)[0].strip()
+                try:
+                    doc = json.loads(payload)
+                except json.JSONDecodeError as exc:
+                    print(f"smoke: bad JSON: {exc}", file=sys.stderr)
+                    print(payload[:500], file=sys.stderr)
+                else:
+                    target = repo / "build/test/fresh-smoke.json"
+                    target.write_text(json.dumps(doc, indent=2) + "\n")
+                    counts = doc.get("counts", {})
+                    print(
+                        "smoke: %s pass=%s warn=%s fail=%s -> %s"
+                        % (
+                            doc.get("status"),
+                            counts.get("pass"),
+                            counts.get("warn"),
+                            counts.get("fail"),
+                            target,
+                        ),
+                        flush=True,
+                    )
+                    (log_dir / "e2e-smoke-human.txt").write_text(
+                        text.split("BEGIN-JSON")[0]
+                    )
+            return 0 if code == 0 else 1
+        finally:
+            agent.close()
+    finally:
+        server.shutdown()
+        server.server_close()
+        if qemu.poll() is None:
+            qemu.terminate()
+            qemu.wait(timeout=10)
+        try:
+            qga_sock.unlink()
+        except FileNotFoundError:
+            pass
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--iso")
+    ap.add_argument("--disk", default="/tmp/opencode/kawori-e2e.qcow2")
+    ap.add_argument("--profile", default="xfce")
+    ap.add_argument("--hypr-shell", choices=("caelestia", "end4"))
+    ap.add_argument("--install-timeout", type=int, default=3600)
+    ap.add_argument(
+        "--keep", action="store_true", help="keep a failed disk for inspection"
+    )
+    ap.add_argument(
+        "--diag",
+        action="store_true",
+        help="partition, format and mount a scratch disk instead of installing",
+    )
+    ap.add_argument(
+        "--trace",
+        action="store_true",
+        help="run the installer under bash -x and keep the trace on the serial log",
+    )
+    ap.add_argument(
+        "--smoke-only",
+        action="store_true",
+        help="reuse build/test/e2e-OVMF_VARS.fd and the existing disk",
+    )
+    ns = ap.parse_args()
+
+    repo = Path(__file__).resolve().parents[2]
+    iso = Path(ns.iso) if ns.iso else newest_iso(repo)
+    disk = Path(ns.disk)
+    log_dir = repo / "build/test"
+    log_dir.mkdir(parents=True, exist_ok=True)
+    stale = subprocess.run(
+        ["pgrep", "-f", "qemu-system.*Kawori-e2e"], capture_output=True, text=True
+    )
+    if stale.returncode == 0:
+        raise SystemExit(
+            "a Kawori-e2e QEMU is still running; stop it before starting another run"
+        )
+    serial_sock = Path("/tmp/opencode/e2e-serial.sock")
+    qga_sock = Path("/tmp/opencode/e2e-qga.sock")
+    for path in (serial_sock, qga_sock):
+        try:
+            path.unlink()
+        except FileNotFoundError:
+            pass
+    uefi_code, uefi_template = find_ovmf()
+    # The installer writes its EFI boot entry into this file, so both phases
+    # must use the same copy.
+    uefi_vars = log_dir / "e2e-OVMF_VARS.fd"
+    if not ns.smoke_only:
+        uefi_vars.write_bytes(Path(uefi_template).read_bytes())
+    uefi = (uefi_code, uefi_vars)
+
+    print(f"iso:  {iso}", flush=True)
+    print(f"disk: {disk}", flush=True)
+    if ns.smoke_only:
+        return smoke_phase(repo, disk, serial_sock, qga_sock, log_dir, uefi)
+    fresh_disk(disk)
+    try:
+        rc = install_phase(
+            repo,
+            iso,
+            disk,
+            serial_sock,
+            qga_sock,
+            log_dir,
+            ns.install_timeout,
+            uefi,
+            ns.trace,
+            ns.diag,
+            ns.profile,
+            ns.hypr_shell,
+        )
+        if rc != 0 or ns.diag:
+            return rc
+        return smoke_phase(repo, disk, serial_sock, qga_sock, log_dir, uefi)
+    finally:
+        if not ns.keep:
+            for path in (serial_sock, qga_sock):
+                try:
+                    path.unlink()
+                except FileNotFoundError:
+                    pass
+
+
+if __name__ == "__main__":
+    sys.exit(main())
