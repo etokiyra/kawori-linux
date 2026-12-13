@@ -146,6 +146,9 @@ format may change before the first release.
 
 ### Fixed
 
+- XFCE rice defaults moved from `/etc/xdg/xfce4/xfconf` to `/etc/skel/.config`.
+  `kawori-rice` and `xfce4-settings` both shipped `xsettings.xml`, so a fresh
+  XFCE install aborted with a file conflict.
 - The installer used an undefined `ok` helper, so a successful Hyprland or
   `rias` install aborted before the bootloader. `ok` is now defined in
   `installer/lib/common.sh`.
