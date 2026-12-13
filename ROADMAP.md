@@ -613,6 +613,16 @@ Still open in the current tree:
 - **Voice:** how radical the FAQ should be before it stops being useful.
 - **Hardware:** who owns the physical test machines and the GPU coverage.
 
+## Deferred ideas
+
+Not scheduled. Recorded so they are not lost.
+
+- **`kawori-report`:** after an installer or service failure, collect a redacted
+  diagnostic bundle under `/var/log/kawori/` and print a short report ID. A QR
+  code can carry only the summary and ID (version 40 tops out near 3 KB in
+  binary mode), not the full log. Kernel panics need `pstore`/`ramoops` plus a
+  next-boot service; do not try to draw a QR from the panic context.
+
 ## Definition of done for 1.0
 
 - The smoke matrix passes with evidence.
