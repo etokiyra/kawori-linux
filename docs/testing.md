@@ -115,6 +115,9 @@ connection or output path. A failing `pacman -Qk`
 is reported as a warning with its exit status and the offending output; it is
 not counted as a pass.
 
+Results are recorded under `docs/testing/results/YYYYMMDD/` with the
+commands, logs and checksums used.
+
 The test user in the scripts and these docs is `test`. `run-vm.sh` validates
 `--disk`, `--share`, `--ssh-port`, `--memory` and `--cpus`, and gives each disk
 its own QEMU guest-agent socket. `create-vm.sh --force` recreates the disk but
