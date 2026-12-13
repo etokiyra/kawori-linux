@@ -550,12 +550,14 @@ if [ "$USE_LUKS" -eq 1 ]; then
 fi
 disk_mount
 
+# Copy the signed snapshot into the target before pacman runs: the target's
+# [kawori] stanza serves file:///var/db/kawori/repo first.
+install_repo_copy
 install_base
 install_kernel
 install_profile
 install_recommended
 install_vm_guest
-install_repo_copy
 finalize_target_repos
 
 configure_system

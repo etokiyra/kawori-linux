@@ -146,6 +146,13 @@ format may change before the first release.
 
 ### Fixed
 
+- UEFI installs mount the ESP as `vfat` explicitly. Auto-probing could fall
+  through to `squashfs` when the live image had not loaded the `vfat` module,
+  aborting with "Can't find a SQUASHFS superblock on vda1".
+- Online installs read the ISO's signed Kawori snapshot before the remote
+  repository, matching the documented order. The snapshot is copied into the
+  target before the first pacman transaction, so the install uses the packages
+  shipped on the image instead of whatever the website has at that moment.
 - XFCE rice defaults moved from `/etc/xdg/xfce4/xfconf` to `/etc/skel/.config`.
   `kawori-rice` and `xfce4-settings` both shipped `xsettings.xml`, so a fresh
   XFCE install aborted with a file conflict.

@@ -407,7 +407,12 @@ disk_mount() {
 	fi
 	if is_uefi; then
 		mkdir -p "$KAWORI_TARGET/boot/efi"
-		mount "$ESP_PART" "$KAWORI_TARGET/boot/efi"
+		# Without an explicit type, mount probes with libblkid and asks the
+		# kernel to try registered filesystems. vfat is a module on the live
+		# image, so that probe can end on squashfs and report a misleading
+		# "Can't find a SQUASHFS superblock" error.
+		modprobe vfat 2>/dev/null || true
+		mount -t vfat "$ESP_PART" "$KAWORI_TARGET/boot/efi"
 	fi
 
 	mkdir -p "$KAWORI_TARGET"/{dev,proc,sys,run,tmp} \
