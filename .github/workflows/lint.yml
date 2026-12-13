@@ -41,5 +41,5 @@ jobs:
             printf '%s -n %s\n' "$interp" "$f"
             "$interp" -n "$f"
             printf 'shellcheck %s\n' "$f"
-            shellcheck -S error "$f"
+            shellcheck -S error -s "$interp" "$f"
           done
