@@ -1,8 +1,8 @@
 # rei
 
 `rei` is Kawori's libalpm-backed package manager. It lives at `/usr/bin/rei`
-and ships in the Kawori repository. The live image installs it alongside
-pacman; on an installed system, install it with `pacman -S rei`.
+and ships in the Kawori repository. The live image and the installer's common
+profile install it alongside pacman.
 
 It is **not** a wrapper around the `pacman` binary. `rei` talks to `libalpm`
 directly, reads `/etc/pacman.conf` and mirrorlists itself, and shares pacman's
