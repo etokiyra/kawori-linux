@@ -197,3 +197,15 @@ Same serial test image and UEFI/autologin path, LXQt profile:
 
 `pcmanfm-qt --set-wallpaper` aborts when run without the session bus, so the
 harness relies on the written `settings.conf`; the check confirms that value.
+
+## Fresh install on Plasma
+
+Same serial test image and UEFI path, Plasma profile with SDDM autologin:
+
+- SDDM logged `test` into `startplasma-wayland`; the session bus is reachable.
+- Smoke: **42 pass, 2 warn, 0 fail** (`sshd` stopped, no Spice channel).
+- `kawori-theme --check` read `kdeglobals` and reported the Plasma icon theme
+  and colour scheme (`KaworiHanami`) as `ok`.
+
+The `--force` path in the harness still probes for a MATE session, which fails
+harmlessly on Plasma; the installed autostart had already applied the rice.
