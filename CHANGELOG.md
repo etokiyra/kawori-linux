@@ -7,6 +7,9 @@ format may change before the first release.
 
 ### Added
 
+- `kawori-greeter`: a neutral Hanami greeter theme for SDDM (QML) and a
+  matching LightDM GTK greeter configuration. The installer selects it for
+  Plasma and the LightDM profiles.
 - COSMIC gets the Hanami wallpaper and light/dark mode through its config
   files (`CosmicBackground/v1/all`, `CosmicTheme.Mode/v1/is_dark`), and
   `kawori-theme --check` reads them back.

@@ -19,7 +19,9 @@ of the way.
 | `none` | No desktop | — | — |
 
 The installer writes `/etc/lightdm/lightdm.conf.d/10-kawori.conf` with the
-matching `user-session` for the LightDM profiles. Plasma is selected in SDDM.
+matching `user-session` for the LightDM profiles, and a Hanami
+`lightdm-gtk-greeter.conf` (Hanami wallpaper, Arc-Dark, Papirus-Dark, Inter,
+Bibata). Plasma's SDDM uses the `kawori` QML theme from `kawori-greeter`.
 Hyprland uses greetd with tuigreet, which starts
 `/usr/bin/kawori-hyprland-session`; that wrapper starts a D-Bus session and
 launches Hyprland through `start-hyprland`. COSMIC uses greetd with

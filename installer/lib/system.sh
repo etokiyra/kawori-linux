@@ -248,6 +248,9 @@ SessionCommand=/usr/bin/kawori-sddm-x11-session
 
 [Wayland]
 SessionCommand=/usr/bin/kawori-sddm-wayland-session
+
+[Theme]
+Current=kawori
 EOF
 			;;
 		cosmic)
@@ -324,6 +327,19 @@ EOF
 [Seat:*]
 user-session=$session
 session-wrapper=/usr/bin/kawori-lightdm-session
+EOF
+			cat > "$KAWORI_TARGET/etc/lightdm/lightdm-gtk-greeter.conf" <<'EOF'
+[greeter]
+background=/usr/share/backgrounds/kawori/kawori-dark-3840x2160.png
+theme-name=Arc-Dark
+icon-theme-name=Papirus-Dark
+cursor-theme-name=Bibata-Modern-Ice
+font-name=Inter 10
+xft-antialias=1
+xft-hintstyle=hintslight
+xft-rgba=rgb
+indicators=~host;~spacer;~clock;~spacer;~session;~power
+clock-format=%H:%M
 EOF
 			;;
 	esac

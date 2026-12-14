@@ -7,7 +7,7 @@ arch=('any')
 url="https://kaworilinux.org"
 license=('Public Domain')
 depends=(
-  kawori-base kawori-session kawori-rice kawori-cursors
+  kawori-base kawori-session kawori-rice kawori-cursors kawori-greeter
   gnome-session gnome-shell mutter gnome-settings-daemon gnome-control-center
   nautilus gnome-terminal gnome-text-editor gnome-system-monitor
   gnome-backgrounds gnome-themes-extra gnome-keyring
