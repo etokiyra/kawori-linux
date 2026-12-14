@@ -222,7 +222,7 @@ EOF
 		PATH="/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin" \
 		bash /tmp/kawori-end4-setup.sh; then
 		hypr_finish_end4
-		if [ -x "$KAWORI_TARGET/usr/bin/qs" ] &&
+		if target_chroot test -x /usr/bin/qs &&
 			[ -d "$KAWORI_TARGET/home/$USERNAME/.config/quickshell/ii" ]; then
 			hypr_remove_fallback_config
 			ok "end-4 / illogical-impulse installed"

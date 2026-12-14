@@ -151,6 +151,9 @@ format may change before the first release.
 
 ### Fixed
 
+- The end-4 completion check tested `/usr/bin/qs` from outside the target
+  chroot. `qs` is a symlink to `/usr/bin/quickshell`, so it resolved against
+  the live system and looked missing even when the shell was installed.
 - A failed pacman transaction is retried up to three times. Artix mirrors
   sometimes drop below the default 1 B/s watchdog during a large desktop
   transaction, which aborted the install with "failed to commit transaction
