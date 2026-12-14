@@ -51,7 +51,8 @@ sharp edges. The rice is the part that photographs well, not the whole thing.
 - Session wrappers that guarantee a user D-Bus bus for every desktop. Hyprland
   uses greetd/tuigreet and `start-hyprland`.
 - `rei`, a libalpm-backed package manager with an opt-in AUR workflow.
-- XFCE, KDE Plasma 6, Cinnamon, MATE, LXQt, Hyprland (Caelestia or end-4) and a
+- XFCE, KDE Plasma 6, Cinnamon, MATE, LXQt, Hyprland (Caelestia or end-4),
+  COSMIC (experimental) and a
   no-desktop profile.
 - A signed local Kawori repository on the live image, so the installer can
   install Kawori packages without a remote Kawori server.
@@ -115,6 +116,8 @@ The installer offers:
 - **Hyprland** — Wayland compositor with Caelestia or end-4; online only.
   The installer asks which shell to deploy and applies the Hanami theme to
   both.
+- **COSMIC** — experimental Wayland desktop (greetd + cosmic-greeter); online
+  only.
 - **None** — configured base system only; no desktop, window manager or
   display manager.
 

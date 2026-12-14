@@ -1,0 +1,15 @@
+#!/bin/sh
+# Session wrapper for COSMIC. Used by cosmic-greeter or any other launcher:
+# set the Wayland session variables, then let kawori-session start D-Bus and
+# PipeWire before launching cosmic-session.
+set -eu
+
+export XDG_SESSION_TYPE="${XDG_SESSION_TYPE:-wayland}"
+export XDG_SESSION_DESKTOP="${XDG_SESSION_DESKTOP:-cosmic}"
+export XDG_CURRENT_DESKTOP="${XDG_CURRENT_DESKTOP:-COSMIC}"
+
+if [ -z "${XDG_RUNTIME_DIR:-}" ] && [ -d "/run/user/$(id -u)" ]; then
+	export XDG_RUNTIME_DIR="/run/user/$(id -u)"
+fi
+
+exec /usr/bin/kawori-session /usr/bin/cosmic-session "$@"

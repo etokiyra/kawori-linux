@@ -1,0 +1,6 @@
+[Desktop Entry]
+Name=Kawori COSMIC
+Comment=COSMIC with a D-Bus session
+Exec=/usr/bin/kawori-cosmic-session
+Type=Application
+DesktopNames=COSMIC

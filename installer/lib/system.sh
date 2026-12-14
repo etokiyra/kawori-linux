@@ -250,6 +250,29 @@ SessionCommand=/usr/bin/kawori-sddm-x11-session
 SessionCommand=/usr/bin/kawori-sddm-wayland-session
 EOF
 			;;
+		cosmic)
+			enable_service greetd default
+			ensure_target_group greeter
+			if ! target_chroot id greeter >/dev/null 2>&1; then
+				target_chroot useradd -r -g greeter -d /var/lib/greetd \
+					-s /bin/bash -c "greetd greeter" greeter ||
+					warn "could not create the greetd greeter user"
+			fi
+			target_chroot usermod -aG video,render greeter >/dev/null 2>&1 || true
+			mkdir -p "$KAWORI_TARGET/var/lib/greetd" \
+				"$KAWORI_TARGET/etc/greetd"
+			target_chroot chown greeter:greeter /var/lib/greetd \
+				2>/dev/null || true
+			cat > "$KAWORI_TARGET/etc/greetd/config.toml" <<'EOF'
+[terminal]
+# tty1-tty6 belong to OpenRC's agetty; greetd owns tty7.
+vt = 7
+
+[default_session]
+command = "cosmic-greeter"
+user = "greeter"
+EOF
+			;;
 		hyprland)
 			enable_service greetd default
 			enable_service ydotoold default

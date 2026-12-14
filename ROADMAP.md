@@ -353,13 +353,13 @@ COSMIC Epoch is packaged in Arch `extra` and has had non-systemd support since
 1.1. Upstream still treats systemd as the happy path. Treat this as
 experimental until it survives two Kawori release cycles.
 
-- [ ] Add `kawori-desktop-cosmic` metapackage.
-- [ ] Install `cosmic-session`, `cosmic-greeter`, `xdg-desktop-portal-cosmic`,
+- [~] Add `kawori-desktop-cosmic` metapackage.
+- [~] Install `cosmic-session`, `cosmic-greeter`, `xdg-desktop-portal-cosmic`,
       `cosmic-wallpapers` and the COSMIC apps from Arch `extra`.
-- [ ] Use greetd with `cosmic-greeter`, or LightDM as a fallback. Do not assume
+- [~] Use greetd with `cosmic-greeter`, or LightDM as a fallback. Do not assume
       GDM.
-- [ ] Provide `openrc-settingsd` for locale/keyboard D-Bus interfaces.
-- [ ] Add a Kawori session wrapper with `dbus-run-session` and
+- [~] Provide `openrc-settingsd` for locale/keyboard D-Bus interfaces.
+- [~] Add a Kawori session wrapper with `dbus-run-session` and
       `XDG_CURRENT_DESKTOP=COSMIC`.
 - [ ] Apply the Hanami palette through COSMIC theme bundles and `cosmic-bg`;
       extend `kawori-theme` with a COSMIC branch.

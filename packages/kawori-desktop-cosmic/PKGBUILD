@@ -1,0 +1,29 @@
+# Maintainer: Kawori Linux <etokiyra@users.noreply.github.com>
+pkgname=kawori-desktop-cosmic
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="Kawori COSMIC profile (experimental, greetd + cosmic-greeter)"
+arch=('any')
+url="https://kaworilinux.org"
+license=('Public Domain')
+depends=(
+  kawori-base kawori-session kawori-rice kawori-cursors
+  cosmic-session cosmic-greeter cosmic-wallpapers cosmic-store
+  cosmic-terminal cosmic-text-editor cosmic-monitor
+  xdg-desktop-portal-gtk
+  openrc-settingsd
+  greetd greetd-openrc
+  pipewire pipewire-pulse pipewire-alsa wireplumber
+  network-manager-applet blueman pavucontrol
+  polkit-gnome gnome-keyring
+  xdg-utils xdg-user-dirs
+  firefox
+)
+source=()
+
+package() {
+  install -Dm755 "$startdir/files/kawori-cosmic-session" \
+    "$pkgdir/usr/bin/kawori-cosmic-session"
+  install -Dm644 "$startdir/files/kawori-cosmic.desktop" \
+    "$pkgdir/usr/share/wayland-sessions/kawori-cosmic.desktop"
+}

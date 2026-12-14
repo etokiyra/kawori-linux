@@ -76,7 +76,8 @@ usage() {
 	cat <<'EOF'
 Usage: kawori-install [options]
 
-  --profile NAME     xfce (default), plasma, cinnamon, mate, lxqt, hyprland or none
+  --profile NAME     xfce (default), plasma, cinnamon, mate, lxqt, hyprland,
+                     cosmic or none
   --hypr-shell NAME  caelestia (default) or end4; only with --profile hyprland
   --online           install from the network; all profiles (default)
   --offline          install the no-desktop profile from the ISO
@@ -499,6 +500,9 @@ if [ "$PROFILE" = hyprland ]; then
 	fi
 elif [ "$HYPR_SHELL_SET" -eq 1 ]; then
 	die "--hypr-shell only applies to --profile hyprland"
+fi
+if [ "$PROFILE" = cosmic ] && [ "$ENABLE_ARCH_REPOS" -eq 0 ]; then
+	die "the COSMIC profile needs the Arch extra repository (cosmic-terminal, cosmic-text-editor, cosmic-monitor)"
 fi
 
 if [ "$LAYOUT" = "manual" ]; then

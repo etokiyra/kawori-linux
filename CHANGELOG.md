@@ -7,6 +7,11 @@ format may change before the first release.
 
 ### Added
 
+- An experimental COSMIC profile (`kawori-desktop-cosmic`): `cosmic-session`,
+  `cosmic-greeter` under greetd, the COSMIC apps, `openrc-settingsd`, and
+  `/usr/bin/kawori-cosmic-session`, which starts a D-Bus/PipeWire session.
+  It is online-only because the terminal, editor and monitor packages come
+  from Arch `extra`.
 - `kawori-theme --check` verifies the Hanami wallpaper, themes, cursor, font
   and GTK settings, plus the desktop's own XFCE, Cinnamon, MATE, LXQt or Plasma
   settings where the session is detectable. It fails on a missing asset or a

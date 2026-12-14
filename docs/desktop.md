@@ -14,14 +14,20 @@ of the way.
 | `mate` | MATE | X11 | LightDM |
 | `lxqt` | LXQt + Openbox | X11 | LightDM |
 | `hyprland` | Hyprland + Caelestia or end-4 | Wayland | greetd + tuigreet |
+| `cosmic` | COSMIC (experimental) | Wayland | greetd + cosmic-greeter |
 | `none` | No desktop | — | — |
 
 The installer writes `/etc/lightdm/lightdm.conf.d/10-kawori.conf` with the
 matching `user-session` for the LightDM profiles. Plasma is selected in SDDM.
 Hyprland uses greetd with tuigreet, which starts
 `/usr/bin/kawori-hyprland-session`; that wrapper starts a D-Bus session and
-launches Hyprland through `start-hyprland`. `none` installs the configured
-base system only: no desktop, no window manager and no display manager.
+launches Hyprland through `start-hyprland`. COSMIC uses greetd with
+`cosmic-greeter` and starts `/usr/bin/kawori-cosmic-session`. `none` installs
+the configured base system only: no desktop, no window manager and no display
+manager.
+
+COSMIC is experimental until it survives two Kawori release cycles. It relies
+on Artix's `galaxy` packages and `openrc-settingsd`, not GDM or systemd.
 
 `hyprland` is an online-only profile. It asks for a shell:
 
