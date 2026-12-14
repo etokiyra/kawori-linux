@@ -287,3 +287,19 @@ not know `cosmic-session`; adding that process fixed it.
 
 COSMIC theming is not applied yet. The profile installs and logs in, but the
 Hanami palette needs COSMIC's config/wallpaper tooling; that remains open.
+
+## Greeter themes
+
+`kawori-greeter` was installed on the Plasma and XFCE disks and rendered with
+the session autologin disabled.
+
+- **SDDM:** the theme loads and the greeter connects. The screen shows the
+  Hanami wallpaper, `Kawori Linux`, `Hanami`, the user, clock, date and the
+  power actions. Artix's `/usr/bin/sddm-greeter` is a Qt5 binary; the Plasma
+  profile now depends on `qt5-declarative` and `qt5-quickcontrols2`. Without
+  them SDDM exits 127 before showing the greeter.
+- **LightDM:** `lightdm-gtk-greeter` starts with the installer's
+  `lightdm-gtk-greeter.conf`, showing the Hanami wallpaper and the login
+  panel with Arc-Dark, Papirus-Dark and Inter.
+
+Both screens were captured with QEMU `screendump` and checked with OCR.
