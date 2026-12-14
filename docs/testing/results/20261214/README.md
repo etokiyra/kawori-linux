@@ -155,3 +155,15 @@ Same serial test image and UEFI/autologin path, with a Btrfs root:
 - Smoke: **42 pass, 2 warn, 0 fail** (`sshd` stopped, no Spice channel).
 
 This covers the Btrfs cell for the XFCE/UEFI path.
+
+## Fresh install on Cinnamon
+
+Same serial test image and UEFI/autologin path, Cinnamon profile:
+
+- Session: Cinnamon reached the desktop as `test`.
+- Hanami rice assets present.
+- Smoke: **42 pass, 2 warn, 0 fail** (`sshd` stopped, no Spice channel).
+
+The first Cinnamon run warned that it could not find the session bus because
+the smoke looked for `cinnamon-session`; Cinnamon's process is `cinnamon`. With
+that name added, the bus and session checks pass.
