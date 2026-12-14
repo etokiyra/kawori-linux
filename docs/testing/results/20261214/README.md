@@ -120,3 +120,16 @@ installer) and the missing Spice channel.
 This is the first run where the same image installs, boots, logs in, applies
 the rice and reports a reachable user bus without hand-editing the disk
 afterwards.
+
+## Fresh install on BIOS
+
+The same serial test image, installed under SeaBIOS on a blank 24 GiB disk
+with XFCE and autologin:
+
+- Installer wrote the GPT BIOS boot partition and GRUB `i386-pc`.
+- The installed disk booted and started a real XFCE session.
+- Smoke: **41 pass, 3 warn, 0 fail**.
+
+The warnings are `booted via BIOS/legacy` (expected on this firmware),
+`sshd` stopped, and the missing Spice channel. This is the first recorded BIOS
+install.
