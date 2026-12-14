@@ -129,6 +129,10 @@ installed system does not enable SSH by default. The result lands in
 `build/test/fresh-smoke.json`; the serial log and guest output stay in
 `build/test/` for failed runs.
 
+Set `KAWORI_TEST_PROFILE` (default `xfce`), `KAWORI_TEST_HYPR_SHELL`
+(`caelestia` or `end4`), `KAWORI_TEST_DISK` and `KAWORI_TEST_ISO` to test
+another profile or a specific image.
+
 The test user in the scripts and these docs is `test`. `run-vm.sh` validates
 `--disk`, `--share`, `--ssh-port`, `--memory` and `--cpus`, and gives each disk
 its own QEMU guest-agent socket. `create-vm.sh --force` recreates the disk but

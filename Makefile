@@ -11,6 +11,11 @@ KAWORI_TEST_JSON ?= build/test/smoke.json
 KAWORI_ISO_SERIAL ?= $(if $(wildcard build/iso-serial),1,0)
 KAWORI_ISO_TEST_OUT ?= $(if $(filter 1,$(KAWORI_ISO_SERIAL)),out/kawori-test-offline-x86_64-$(shell date -u +%Y%m%d).iso,)
 
+KAWORI_TEST_PROFILE ?= xfce
+KAWORI_TEST_HYPR_SHELL ?=
+KAWORI_TEST_DISK ?= /tmp/opencode/kawori-e2e.qcow2
+KAWORI_TEST_ISO ?=
+
 .PHONY: help check fetch packages offline-repo verify-repo pkgs iso iso-online iso-offline vm test test-fresh publish clean distclean
 
 help:
@@ -80,7 +85,12 @@ test:
 	exit $$status
 
 test-fresh:
-	./scripts/vm/e2e-install.py
+	@args="--profile $(KAWORI_TEST_PROFILE) --disk $(KAWORI_TEST_DISK)"; \
+	if [ -n "$(KAWORI_TEST_ISO)" ]; then args="$$args --iso $(KAWORI_TEST_ISO)"; fi; \
+	if [ -n "$(KAWORI_TEST_HYPR_SHELL)" ]; then \
+		args="$$args --hypr-shell $(KAWORI_TEST_HYPR_SHELL)"; \
+	fi; \
+	exec ./scripts/vm/e2e-install.py $$args
 
 publish:
 	./scripts/publish-repo.sh
