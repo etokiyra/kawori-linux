@@ -146,6 +146,23 @@ EOF
 					grep '/backdrop/.*/image-style$' || true); do
 					xfconf-query -c xfce4-desktop -p "$prop" -s 5 >/dev/null 2>&1 || true
 				done
+				# XFCE keys wallpapers by output name (Virtual-1, HDMI-1, ...).
+				# monitor0 from the skel file is ignored on real displays.
+				if command -v xrandr >/dev/null 2>&1; then
+					for out in $(xrandr --query 2>/dev/null |
+						awk '/ connected/{print $1}'); do
+						prop="/backdrop/screen0/monitor${out}/workspace0/last-image"
+						xfconf-query -c xfce4-desktop -p "$prop" -s "$wall" \
+							>/dev/null 2>&1 ||
+							xfconf-query -c xfce4-desktop -p "$prop" \
+							-n -t string -s "$wall" >/dev/null 2>&1 || true
+						style="/backdrop/screen0/monitor${out}/workspace0/image-style"
+						xfconf-query -c xfce4-desktop -p "$style" -s 5 \
+							>/dev/null 2>&1 ||
+							xfconf-query -c xfce4-desktop -p "$style" \
+							-n -t int -s 5 >/dev/null 2>&1 || true
+					done
+				fi
 			fi
 			;;
 		*COSMIC*|*cosmic*)
@@ -478,7 +495,21 @@ check_desktop() {
 					"$(xml_value "$xf/xsettings.xml" CursorThemeName)" "$cursor"
 				check_value "XFCE window theme" \
 					"$(xml_value "$xf/xfwm4.xml" theme)" "$theme"
-				if grep -q "name=\"last-image\"[^>]*value=\"$wall\"" \
+				local outputs="" out prop actual
+				if command -v xrandr >/dev/null 2>&1 &&
+					[ -n "${DISPLAY:-}" ]; then
+					outputs="$(xrandr --query 2>/dev/null |
+						awk '/ connected/{print $1}')"
+				fi
+				if [ -n "$outputs" ] &&
+					command -v xfconf-query >/dev/null 2>&1; then
+					for out in $outputs; do
+						prop="/backdrop/screen0/monitor${out}/workspace0/last-image"
+						actual="$(xfconf-query -c xfce4-desktop -p "$prop" \
+							2>/dev/null || true)"
+						check_value "XFCE wallpaper ($out)" "$actual" "$wall"
+					done
+				elif grep -q "name=\"last-image\"[^>]*value=\"$wall\"" \
 					"$xf/xfce4-desktop.xml" 2>/dev/null; then
 					printf 'ok       XFCE wallpaper\n'
 				else

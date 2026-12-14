@@ -162,6 +162,11 @@ format may change before the first release.
 
 ### Fixed
 
+- XFCE wallpapers are set on the real connected output (`monitorVirtual-1`,
+  `monitorHDMI-1`, ...) from `xrandr`, not only `monitor0`. XFCE ignored the
+  skel `monitor0` entry and showed its default blue wallpaper.
+  `kawori-theme --check` verifies the connected output. The X11 profile now
+  depends on `xorg-xrandr` so the output can be queried.
 - Artix's SDDM ships `/usr/bin/sddm-greeter` as a Qt5 binary, so the Plasma
   profile now depends on `qt5-declarative` and `qt5-quickcontrols2`. Without
   them SDDM exits 127 and never shows the greeter.
