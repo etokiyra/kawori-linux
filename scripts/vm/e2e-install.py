@@ -430,18 +430,27 @@ LIGHTDM_PROFILES = {"xfce", "cinnamon", "mate", "lxqt"}
 
 
 def enable_autologin(agent, profile):
-    if profile not in LIGHTDM_PROFILES:
+    if profile in LIGHTDM_PROFILES:
+        conf = "/etc/lightdm/lightdm.conf.d/99-kawori-test-autologin.conf"
+        agent.run(
+            "getent group autologin >/dev/null || groupadd -r autologin; "
+            "usermod -aG autologin test; "
+            "mkdir -p /etc/lightdm/lightdm.conf.d && "
+            f"printf '[Seat:*]\\nautologin-user=test\\nautologin-user-timeout=0\\n"
+            f"autologin-session={profile}\\n' > {conf} && "
+            "rc-service lightdm restart",
+            timeout=180,
+        )
+    elif profile == "plasma":
+        agent.run(
+            "mkdir -p /etc/sddm.conf.d && "
+            "printf '[Autologin]\\nUser=test\\nSession=plasma\\n' "
+            "> /etc/sddm.conf.d/99-kawori-test-autologin.conf && "
+            "rc-service sddm restart",
+            timeout=180,
+        )
+    else:
         return
-    conf = "/etc/lightdm/lightdm.conf.d/99-kawori-test-autologin.conf"
-    agent.run(
-        "getent group autologin >/dev/null || groupadd -r autologin; "
-        "usermod -aG autologin test; "
-        "mkdir -p /etc/lightdm/lightdm.conf.d && "
-        f"printf '[Seat:*]\\nautologin-user=test\\nautologin-user-timeout=0\\n"
-        f"autologin-session={profile}\\n' > {conf} && "
-        "rc-service lightdm restart",
-        timeout=180,
-    )
     for _ in range(30):
         code, _, _ = agent.run("test -S /run/user/1000/bus")
         if code == 0:
