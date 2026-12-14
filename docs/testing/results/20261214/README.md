@@ -222,3 +222,19 @@ runtime directory and audio checks, plus stopped `sshd` and the absent Spice
 channel. The first run failed because the smoke required `kawori-rice`; that
 package is intentionally absent here. The check now skips rice when the
 package is not installed.
+
+## Not tested in this record
+
+- **LUKS2 root:** the installed system has no serial console, and the harness
+  cannot enter the boot passphrase.
+- **Manual partitioning:** the harness only performs full-disk installs.
+- **Fresh Hyprland/end-4:** earlier runs were stopped by the install timeout
+  while the Artix mirrors were still delivering the desktop set. The package
+  fixes were validated on the existing end-4 disk; a longer fresh run is in
+  progress and will be recorded separately.
+- **Real hardware**, and combinations not listed above such as BIOS with XFS
+  or Btrfs.
+- **Installing from the release-named images:** the matrix used the serial test
+  image, which carries the same package set.
+
+These are open cells, not failures.
