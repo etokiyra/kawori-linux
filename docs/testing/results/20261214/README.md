@@ -133,3 +133,14 @@ with XFCE and autologin:
 The warnings are `booted via BIOS/legacy` (expected on this firmware),
 `sshd` stopped, and the missing Spice channel. This is the first recorded BIOS
 install.
+
+## Fresh install on XFS
+
+Same serial test image and UEFI/autologin path, with an XFS root:
+
+- Root: `/dev/vda2` on XFS, 23.4 GiB.
+- The 4 GiB swapfile was created and active.
+- The installed disk booted and started an XFCE session.
+- Smoke: **42 pass, 2 warn, 0 fail** (`sshd` stopped, no Spice channel).
+
+This covers the XFS cell for the XFCE/UEFI path.
