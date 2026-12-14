@@ -317,6 +317,7 @@ EOF
 				cinnamon) session=cinnamon ;;
 				mate) session=mate ;;
 				lxqt) session=lxqt ;;
+				gnome) session=kawori-gnome ;;
 				*) session="$PROFILE" ;;
 			esac
 			cat > "$KAWORI_TARGET/etc/lightdm/lightdm.conf.d/10-kawori.conf" <<EOF

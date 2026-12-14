@@ -1,0 +1,30 @@
+# Maintainer: Kawori Linux <etokiyra@users.noreply.github.com>
+pkgname=kawori-desktop-gnome
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="Kawori GNOME profile (experimental, LightDM, Artix libelogind stack)"
+arch=('any')
+url="https://kaworilinux.org"
+license=('Public Domain')
+depends=(
+  kawori-base kawori-session kawori-rice kawori-cursors
+  gnome-session gnome-shell mutter gnome-settings-daemon gnome-control-center
+  nautilus gnome-terminal gnome-text-editor gnome-system-monitor
+  gnome-backgrounds gnome-themes-extra gnome-keyring
+  xdg-desktop-portal-gnome xdg-desktop-portal-gtk
+  lightdm lightdm-openrc lightdm-gtk-greeter
+  pipewire pipewire-pulse pipewire-alsa wireplumber
+  network-manager-applet blueman pavucontrol polkit-gnome
+  xdg-utils xdg-user-dirs
+  firefox
+)
+source=()
+
+package() {
+  install -Dm755 "$startdir/files/kawori-gnome-session" \
+    "$pkgdir/usr/bin/kawori-gnome-session"
+  install -Dm644 "$startdir/files/kawori-gnome.desktop" \
+    "$pkgdir/usr/share/wayland-sessions/kawori-gnome.desktop"
+  install -Dm644 "$startdir/files/kawori-gnome.desktop" \
+    "$pkgdir/usr/share/xsessions/kawori-gnome.desktop"
+}

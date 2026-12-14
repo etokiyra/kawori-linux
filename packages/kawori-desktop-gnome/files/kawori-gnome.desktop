@@ -1,0 +1,6 @@
+[Desktop Entry]
+Name=Kawori GNOME
+Comment=GNOME with a D-Bus session
+Exec=/usr/bin/kawori-gnome-session
+Type=Application
+DesktopNames=GNOME

@@ -1,0 +1,14 @@
+#!/bin/sh
+# Session wrapper for GNOME. LightDM starts this through the Kawori session
+# wrapper, which guarantees a user D-Bus bus and PipeWire before gnome-session.
+set -eu
+
+export XDG_SESSION_TYPE="${XDG_SESSION_TYPE:-wayland}"
+export XDG_SESSION_DESKTOP="${XDG_SESSION_DESKTOP:-gnome}"
+export XDG_CURRENT_DESKTOP="${XDG_CURRENT_DESKTOP:-GNOME}"
+
+if [ -z "${XDG_RUNTIME_DIR:-}" ] && [ -d "/run/user/$(id -u)" ]; then
+	export XDG_RUNTIME_DIR="/run/user/$(id -u)"
+fi
+
+exec /usr/bin/kawori-session /usr/bin/gnome-session "$@"

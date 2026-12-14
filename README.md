@@ -52,8 +52,7 @@ sharp edges. The rice is the part that photographs well, not the whole thing.
   uses greetd/tuigreet and `start-hyprland`.
 - `rei`, a libalpm-backed package manager with an opt-in AUR workflow.
 - XFCE, KDE Plasma 6, Cinnamon, MATE, LXQt, Hyprland (Caelestia or end-4),
-  COSMIC (experimental) and a
-  no-desktop profile.
+  COSMIC and GNOME (both experimental) and a no-desktop profile.
 - A signed local Kawori repository on the live image, so the installer can
   install Kawori packages without a remote Kawori server.
 
@@ -118,6 +117,8 @@ The installer offers:
   both.
 - **COSMIC** — experimental Wayland desktop (greetd + cosmic-greeter); online
   only.
+- **GNOME** — experimental GNOME 51 on Artix's libelogind stack (LightDM);
+  online only.
 - **None** — configured base system only; no desktop, window manager or
   display manager.
 

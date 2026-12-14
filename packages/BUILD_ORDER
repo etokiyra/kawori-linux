@@ -20,7 +20,8 @@ from the old XBPS overlay.
 13. `yay-bin`
 14. `kawori-desktop-hyprland`
 15. `kawori-desktop-cosmic`
-16. `kawori-desktop-none`
-17. `kawori-installer`
-18. `rei`
-19. `rias`
+16. `kawori-desktop-gnome`
+17. `kawori-desktop-none`
+18. `kawori-installer`
+19. `rei`
+20. `rias`
