@@ -297,7 +297,7 @@ if [ -z "$dbus_addr" ] && [ -S "$XDG_RUNTIME_DIR/bus" ]; then
 	dbus_addr="unix:path=$XDG_RUNTIME_DIR/bus"
 fi
 if [ -z "$dbus_addr" ]; then
-	for proc in Hyprland xfce4-session plasmashell cinnamon cinnamon-session gnome-session-binary \
+	for proc in Hyprland xfce4-session plasmashell cosmic-session cosmic-comp cinnamon cinnamon-session gnome-session-binary \
 		mate-session lxqt-session; do
 		sess_pid="$(pgrep -u "$UID_NUM" -x "$proc" 2>/dev/null | head -1)"
 		[ -n "$sess_pid" ] && [ -r "/proc/$sess_pid/environ" ] || continue
