@@ -145,7 +145,7 @@ BIOS, Cinnamon, MATE, LXQt and Plasma sessions, and the none profile.
 
 - [x] CI lints every tracked file with a shell shebang, plus `*.initd`, not
       just `*.sh`.
-- [ ] Add `make test-lint`: bash syntax, ShellCheck, shfmt, `namcap` on
+- [x] Add `make test-lint`: bash syntax, ShellCheck, shfmt, `namcap` on
       PKGBUILDs.
 - [ ] Add `make test-packages`: build the overlay, verify signatures, install
       into a throwaway root, check file lists and metadata.

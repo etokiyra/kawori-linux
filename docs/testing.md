@@ -119,6 +119,13 @@ not counted as a pass.
 Results are recorded under `docs/testing/results/YYYYMMDD/` with the
 commands, logs and checksums used.
 
+## Local lint
+
+`make test-lint` runs the checks that do not need a VM: the voice pass, `bash
+-n`/`sh -n` on every tracked shell script, ShellCheck at error level when it is
+installed, and `shfmt -d`/`namcap` when those tools exist. Missing optional
+tools are reported as warnings, not failures.
+
 ## Fresh-install smoke test
 
 `make test-fresh` runs the same smoke test after an unattended XFCE install.

@@ -19,7 +19,7 @@ KAWORI_TEST_BIOS ?=
 KAWORI_TEST_AUTOLOGIN ?=
 KAWORI_TEST_FS ?= ext4
 
-.PHONY: help check fetch packages offline-repo verify-repo pkgs iso iso-online iso-offline vm test test-fresh publish clean distclean
+.PHONY: help check fetch packages offline-repo verify-repo pkgs iso iso-online iso-offline vm test test-lint test-fresh publish clean distclean
 
 help:
 	@printf '%s\n' \
@@ -35,6 +35,7 @@ help:
 	  '  make iso-offline - build the offline (main) ISO (run with sudo)' \
 	  '  make vm          - boot the latest ISO in QEMU/KVM' \
 	  '  make test        - run the smoke test in the running VM over SSH' \
+	  '  make test-lint   - shell syntax, voice, and ShellCheck/shfmt/namcap when present' \
 	  '  make test-fresh  - install the serial test ISO on a blank disk and smoke-test it' \
 	  '  make publish     - copy the signed repo into the website tree' \
 	  '  make clean       - remove build outputs (keeps build/iso, build/keys, build/vm)' \
