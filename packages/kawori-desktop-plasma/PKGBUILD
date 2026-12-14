@@ -1,7 +1,7 @@
 # Maintainer: Kawori Linux <etokiyra@users.noreply.github.com>
 pkgname=kawori-desktop-plasma
 pkgver=0.1.0
-pkgrel=2
+pkgrel=3
 pkgdesc="Kawori KDE Plasma 6 desktop profile (Wayland/X11, SDDM)"
 arch=('any')
 url="https://kaworilinux.org"
@@ -12,7 +12,8 @@ depends=(
   plasma-nm plasma-pa bluedevil polkit-kde-agent
   xdg-desktop-portal-kde
   dolphin konsole
-  sddm sddm-openrc
+  # Artix's sddm ships a Qt5 greeter as /usr/bin/sddm-greeter.
+  sddm sddm-openrc qt5-declarative qt5-quickcontrols2
   firefox
 )
 source=()

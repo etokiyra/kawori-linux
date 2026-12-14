@@ -162,6 +162,9 @@ format may change before the first release.
 
 ### Fixed
 
+- Artix's SDDM ships `/usr/bin/sddm-greeter` as a Qt5 binary, so the Plasma
+  profile now depends on `qt5-declarative` and `qt5-quickcontrols2`. Without
+  them SDDM exits 127 and never shows the greeter.
 - The end-4 completion check tested `/usr/bin/qs` from outside the target
   chroot. `qs` is a symlink to `/usr/bin/quickshell`, so it resolved against
   the live system and looked missing even when the shell was installed.

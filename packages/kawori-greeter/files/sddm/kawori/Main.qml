@@ -1,7 +1,5 @@
 import QtQuick 2.15
-import QtQuick.Controls 2.15
-import QtQuick.Layouts 1.15
-import SddmComponents 2.0
+import QtQuick.Window 2.15
 
 Rectangle {
     id: root
@@ -21,177 +19,169 @@ Rectangle {
         color: "#64000000"
     }
 
-    Column {
-        anchors.left: parent.left
-        anchors.bottom: parent.bottom
-        anchors.leftMargin: 72
-        anchors.bottomMargin: 64
-        spacing: 2
+    Text {
+        x: 72
+        y: parent.height - 172
+        text: Qt.formatTime(new Date(), "HH:mm")
+        color: "#f3ece7"
+        font.family: "Inter"
+        font.pixelSize: 64
+    }
 
-        Text {
-            text: Qt.formatTime(new Date(), "HH:mm")
-            color: "#f3ece7"
-            font.family: "Inter"
-            font.pixelSize: 64
-            font.weight: Font.Light
-        }
-        Text {
-            text: Qt.formatDate(new Date(), "dddd, d MMMM")
-            color: "#cbbfb8"
-            font.family: "Inter"
-            font.pixelSize: 17
-        }
+    Text {
+        x: 74
+        y: parent.height - 96
+        text: Qt.formatDate(new Date(), "dddd, d MMMM")
+        color: "#cbbfb8"
+        font.family: "Inter"
+        font.pixelSize: 17
     }
 
     Rectangle {
         id: card
-        anchors.centerIn: parent
         width: 390
-        height: form.implicitHeight + 72
+        height: 360
+        x: (parent.width - width) / 2
+        y: (parent.height - height) / 2
         radius: 24
-        color: "#d9101010"
+        color: "#e0101010"
         border.color: "#2effffff"
         border.width: 1
 
-        ColumnLayout {
-            id: form
-            anchors.fill: parent
-            anchors.margins: 36
-            spacing: 16
+        Text {
+            x: 36
+            y: 30
+            text: "Kawori Linux"
+            color: "#f4ede8"
+            font.family: "Inter"
+            font.pixelSize: 26
+        }
 
-            Text {
-                text: "Kawori Linux"
-                color: "#f4ede8"
-                font.family: "Inter"
-                font.pixelSize: 26
-                font.weight: Font.DemiBold
-                Layout.fillWidth: true
-            }
-            Text {
-                text: "Hanami"
-                color: "#b9a79f"
-                font.family: "Inter"
-                font.pixelSize: 13
-                font.letterSpacing: 2
-                Layout.fillWidth: true
-                Layout.topMargin: -10
-            }
+        Text {
+            x: 36
+            y: 66
+            text: "Hanami"
+            color: "#b9a79f"
+            font.family: "Inter"
+            font.pixelSize: 12
+            font.letterSpacing: 2
+        }
 
-            TextField {
+        Rectangle {
+            x: 36
+            y: 100
+            width: parent.width - 72
+            height: 42
+            radius: 10
+            color: "#22ffffff"
+            border.color: user.activeFocus ? "#d8a7a0" : "#26ffffff"
+
+            TextInput {
                 id: user
+                anchors.fill: parent
+                anchors.leftMargin: 12
+                anchors.rightMargin: 12
+                verticalAlignment: TextInput.AlignVCenter
                 text: userModel.lastUser
-                placeholderText: "Username"
+                color: "#f4ede8"
                 font.family: "Inter"
                 font.pixelSize: 15
-                color: "#f4ede8"
-                placeholderTextColor: "#8f827b"
                 selectByMouse: true
-                Layout.fillWidth: true
-                Layout.topMargin: 8
-                background: Rectangle {
-                    radius: 10
-                    color: "#22ffffff"
-                    border.color: user.activeFocus ? "#d8a7a0" : "#26ffffff"
-                }
             }
+        }
 
-            TextField {
+        Rectangle {
+            x: 36
+            y: 152
+            width: parent.width - 72
+            height: 42
+            radius: 10
+            color: "#22ffffff"
+            border.color: password.activeFocus ? "#d8a7a0" : "#26ffffff"
+
+            TextInput {
                 id: password
+                anchors.fill: parent
+                anchors.leftMargin: 12
+                anchors.rightMargin: 12
+                verticalAlignment: TextInput.AlignVCenter
                 echoMode: TextInput.Password
-                placeholderText: "Password"
-                font.family: "Inter"
-                font.pixelSize: 15
                 color: "#f4ede8"
-                placeholderTextColor: "#8f827b"
-                selectByMouse: true
-                Layout.fillWidth: true
-                onAccepted: sddm.login(user.text, password.text, session.currentIndex)
-                background: Rectangle {
-                    radius: 10
-                    color: "#22ffffff"
-                    border.color: password.activeFocus ? "#d8a7a0" : "#26ffffff"
-                }
-            }
-
-            ComboBox {
-                id: session
-                model: sessionModel
-                textRole: "name"
-                currentIndex: sessionModel.lastIndex
-                font.family: "Inter"
-                Layout.fillWidth: true
-                background: Rectangle {
-                    radius: 10
-                    color: "#22ffffff"
-                    border.color: "#26ffffff"
-                }
-            }
-
-            Button {
-                text: "Log in"
                 font.family: "Inter"
                 font.pixelSize: 15
-                Layout.fillWidth: true
-                Layout.topMargin: 4
-                contentItem: Text {
-                    text: parent.text
-                    color: "#171313"
-                    font: parent.font
-                    horizontalAlignment: Text.AlignHCenter
-                    verticalAlignment: Text.AlignVCenter
-                }
-                background: Rectangle {
-                    radius: 10
-                    color: parent.down ? "#c4958e" : "#d8a7a0"
-                }
-                onClicked: sddm.login(user.text, password.text, session.currentIndex)
+                selectByMouse: true
+                onAccepted: sddm.login(user.text, password.text, sessionModel.lastIndex)
             }
+        }
+
+        Rectangle {
+            id: loginButton
+            x: 36
+            y: 232
+            width: parent.width - 72
+            height: 42
+            radius: 10
+            color: loginArea.pressed ? "#c4958e" : "#d8a7a0"
 
             Text {
-                id: message
-                text: ""
-                color: "#e9a6a0"
+                anchors.centerIn: parent
+                text: "Log in"
+                color: "#171313"
                 font.family: "Inter"
-                font.pixelSize: 12
-                visible: text !== ""
-                Layout.fillWidth: true
-                wrapMode: Text.WordWrap
+                font.pixelSize: 15
             }
+
+            MouseArea {
+                id: loginArea
+                anchors.fill: parent
+                cursorShape: Qt.PointingHandCursor
+                onClicked: sddm.login(user.text, password.text, sessionModel.lastIndex)
+            }
+        }
+
+        Text {
+            id: message
+            x: 36
+            y: 286
+            width: parent.width - 72
+            text: ""
+            color: "#e9a6a0"
+            font.family: "Inter"
+            font.pixelSize: 12
+            wrapMode: Text.WordWrap
+            visible: text !== ""
         }
     }
 
-    Row {
-        anchors.right: parent.right
-        anchors.top: parent.top
-        anchors.margins: 40
-        spacing: 10
+    Text {
+        id: powerOff
+        x: parent.width - 250
+        y: 40
+        text: "Shut down"
+        color: "#e8dfd9"
+        font.family: "Inter"
+        font.pixelSize: 12
+        visible: sddm.canPowerOff
+        MouseArea {
+            anchors.fill: parent
+            cursorShape: Qt.PointingHandCursor
+            onClicked: sddm.powerOff()
+        }
+    }
 
-        Repeater {
-            model: [
-                { label: "Shut down", action: "powerOff", enabled: sddm.canPowerOff },
-                { label: "Restart", action: "reboot", enabled: sddm.canReboot },
-                { label: "Sleep", action: "suspend", enabled: sddm.canSuspend }
-            ]
-            delegate: Button {
-                text: modelData.label
-                enabled: modelData.enabled
-                flat: true
-                font.family: "Inter"
-                font.pixelSize: 12
-                contentItem: Text {
-                    text: parent.text
-                    color: parent.enabled ? "#e8dfd9" : "#8a7f79"
-                    font: parent.font
-                }
-                onClicked: {
-                    if (modelData.action === "powerOff")
-                        sddm.powerOff()
-                    else if (modelData.action === "reboot")
-                        sddm.reboot()
-                    else
-                        sddm.suspend()
-                }
-            }
+    Text {
+        id: reboot
+        x: parent.width - 160
+        y: 40
+        text: "Restart"
+        color: "#e8dfd9"
+        font.family: "Inter"
+        font.pixelSize: 12
+        visible: sddm.canReboot
+        MouseArea {
+            anchors.fill: parent
+            cursorShape: Qt.PointingHandCursor
+            onClicked: sddm.reboot()
         }
     }
 
