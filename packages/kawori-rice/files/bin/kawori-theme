@@ -148,6 +148,21 @@ EOF
 				done
 			fi
 			;;
+		*GNOME*|*gnome*|*Unity*)
+			if command -v gsettings >/dev/null 2>&1; then
+				gsettings set org.gnome.desktop.interface gtk-theme "$theme" >/dev/null 2>&1 || true
+				gsettings set org.gnome.desktop.interface icon-theme "$icons" >/dev/null 2>&1 || true
+				gsettings set org.gnome.desktop.interface cursor-theme "$cursor" >/dev/null 2>&1 || true
+				gsettings set org.gnome.desktop.interface font-name "$font" >/dev/null 2>&1 || true
+				gsettings set org.gnome.desktop.interface monospace-font-name "$mono" >/dev/null 2>&1 || true
+				gsettings set org.gnome.desktop.interface color-scheme \
+					"$([ "$dark" -eq 1 ] && echo prefer-dark || echo prefer-light)" \
+					>/dev/null 2>&1 || true
+				gsettings set org.gnome.desktop.background picture-uri "file://$wall" >/dev/null 2>&1 || true
+				gsettings set org.gnome.desktop.background picture-uri-dark "file://$wall" >/dev/null 2>&1 || true
+				gsettings set org.gnome.desktop.screensaver picture-uri "file://$wall" >/dev/null 2>&1 || true
+			fi
+			;;
 		*X-Cinnamon*|*Cinnamon*|*cinnamon*)
 			if command -v gsettings >/dev/null 2>&1; then
 				gsettings set org.cinnamon.desktop.background picture-uri "file://$wall" >/dev/null 2>&1 || true
@@ -351,7 +366,7 @@ session_desktop() {
 	local d="${XDG_CURRENT_DESKTOP:-${DESKTOP_SESSION:-}}"
 	[ -n "$d" ] && { printf '%s' "$d"; return; }
 	if command -v pgrep >/dev/null 2>&1; then
-		for pair in "cinnamon:Cinnamon" "mate-session:MATE" \
+		for pair in "gnome-shell:GNOME" "cinnamon:Cinnamon" "mate-session:MATE" \
 			"xfce4-session:XFCE" "lxqt-session:LXQt" \
 			"plasmashell:Plasma" "Hyprland:Hyprland"; do
 			proc="${pair%%:*}"
@@ -374,6 +389,20 @@ check_desktop() {
 	local d
 	d="$(session_desktop)"
 	case "$d" in
+		*GNOME*)
+			command -v gsettings >/dev/null 2>&1 || {
+				printf 'note     no gsettings; desktop settings not checked\n'
+				return
+			}
+			check_value "GNOME GTK theme" \
+				"$(gsettings get org.gnome.desktop.interface gtk-theme 2>/dev/null | tr -d "'")" "$theme"
+			check_value "GNOME icon theme" \
+				"$(gsettings get org.gnome.desktop.interface icon-theme 2>/dev/null | tr -d "'")" "$icons"
+			check_value "GNOME cursor theme" \
+				"$(gsettings get org.gnome.desktop.interface cursor-theme 2>/dev/null | tr -d "'")" "$cursor"
+			check_value "GNOME wallpaper" \
+				"$(gsettings get org.gnome.desktop.background picture-uri 2>/dev/null | tr -d "'")" "file://$wall"
+			;;
 		*Cinnamon*)
 			command -v gsettings >/dev/null 2>&1 || {
 				printf 'note     no gsettings; desktop settings not checked\n'
