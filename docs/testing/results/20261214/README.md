@@ -238,3 +238,21 @@ package is not installed.
   image, which carries the same package set.
 
 These are open cells, not failures.
+
+## Fresh install on Hyprland with end-4
+
+The same serial test image, UEFI, `hyprland` profile with `--hypr-shell end4`:
+
+- `kawori-desktop-hyprland 0.1.0-16`, `kawori-rice 0.3.1-5`.
+- `ydotoold` is running and its socket is usable.
+- The installed disk contains `/usr/bin/quickshell`, `~/.config/quickshell/ii`,
+  `hyprland.lua`, the uv venv, and the `illogical-impulse-*` packages.
+- Smoke at tuigreet: **41 pass, 8 warn, 0 fail**. The warnings are the missing
+  login session/D-Bus/audio at the greeter, stopped `sshd`, no Spice channel,
+  11 AUR orphans, and `hyprctl` without a compositor.
+
+The installer printed an "incomplete" warning even though the shell was
+present. `/usr/bin/qs` is a symlink to `/usr/bin/quickshell`; the check tested
+it from outside the chroot, so it resolved against the live image. The check
+now runs inside the chroot. A session-level end-4 check still needs a greetd
+autologin path.
