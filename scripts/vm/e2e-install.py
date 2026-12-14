@@ -426,8 +426,11 @@ def install_phase(
                 pass
 
 
+LIGHTDM_PROFILES = {"xfce", "cinnamon", "mate", "lxqt"}
+
+
 def enable_autologin(agent, profile):
-    if profile != "xfce":
+    if profile not in LIGHTDM_PROFILES:
         return
     conf = "/etc/lightdm/lightdm.conf.d/99-kawori-test-autologin.conf"
     agent.run(
