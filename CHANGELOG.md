@@ -49,10 +49,10 @@ format may change before the first release.
   after `filesystem` or Artix branding upgrades, so Kawori can own
   `/usr/lib/os-release` without shipping a conflicting file.
 - `spice-vdagent` and `qemu-guest-agent` are installed together for VM guests.
-- `kawori-desktop-hyprland` depends on `ydotool` and ships
-  `/etc/modules-load.d` entries for `i2c-dev` and `uinput`. OpenRC's modules
-  service reads that directory, so the package no longer duplicates the
-  entries in `/etc/modules`.
+- `kawori-desktop-hyprland` depends on `ydotool` and `i2c-tools`, and ships
+  the `/etc/modules-load.d` entry for `uinput`. `i2c-tools` already provides
+  the `i2c-dev` file, so the package no longer duplicates it. OpenRC's modules
+  service reads that directory instead of `/etc/modules`.
 
 ### Changed
 
@@ -150,6 +150,10 @@ format may change before the first release.
 - `kawori-hyprland-session` exports `YDOTOOL_SOCKET`, so `ydotool` clients in
   the session use the system `ydotoold` socket instead of a missing per-user
   path.
+- `ydotoold` starts again: `checkpath` takes `-o user:group`, not `-o user -g
+  group`, so the service no longer aborts before creating `/run/ydotoold`. The
+  socket owner is passed as a numeric UID:GID, which is what `ydotoold`
+  accepts, so the input group can actually open it.
 - `i2c-dev` and `uinput` are loaded once from `/etc/modules-load.d`. The
   package hook and installer no longer add the same modules to `/etc/modules`,
   which made `modprobe --first-time` print "Module already in kernel".

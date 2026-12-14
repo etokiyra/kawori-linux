@@ -1,7 +1,7 @@
 # Maintainer: Kawori Linux <etokiyra@users.noreply.github.com>
 pkgname=kawori-desktop-hyprland
 pkgver=0.1.0
-pkgrel=13
+pkgrel=16
 pkgdesc="Kawori Hyprland profile base (Caelestia or end-4 shell installed by the installer)"
 arch=('any')
 url="https://kaworilinux.org"
@@ -12,7 +12,7 @@ depends=(
   hypridle hyprlock hyprpicker
   mesa xorg-xwayland qt6-wayland libappindicator-gtk3
   grim slurp wl-clipboard cliphist
-  ydotool
+  ydotool i2c-tools
   fuzzel kitty
   pipewire-jack
   xdg-utils xdg-user-dirs
@@ -34,8 +34,6 @@ package() {
     "$pkgdir/usr/bin/kawori-hyprland-session"
   install -Dm644 "$startdir/files/kawori-hyprland.desktop" \
     "$pkgdir/usr/share/wayland-sessions/kawori-hyprland.desktop"
-  install -Dm644 "$startdir/files/i2c-dev.conf" \
-    "$pkgdir/etc/modules-load.d/i2c-dev.conf"
   install -Dm644 "$startdir/files/uinput.conf" \
     "$pkgdir/etc/modules-load.d/uinput.conf"
 }
