@@ -256,3 +256,18 @@ present. `/usr/bin/qs` is a symlink to `/usr/bin/quickshell`; the check tested
 it from outside the chroot, so it resolved against the live image. The check
 now runs inside the chroot. A session-level end-4 check still needs a greetd
 autologin path.
+
+## End-4 session check
+
+The installed end-4 disk was booted through greetd's `[initial_session]` with
+`/usr/bin/kawori-hyprland-session`, then the smoke test ran with the session
+live:
+
+- **48 pass, 3 warn, 0 fail**
+- `ydotoold` running, `Hyprland compositor responding`, login session for
+  `test`, graphical session bus reachable.
+- The only warnings are 11 AUR build orphans, `sshd` stopped and the missing
+  Spice channel.
+
+This is the session-level end-4 result that the earlier greeter-only run could
+not provide.
