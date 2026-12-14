@@ -234,9 +234,7 @@ class QGA:
         raise RuntimeError("guest command timed out: " + command)
 
 
-def boot_qemu(
-    disk, iso, serial_sock, qga_sock, qemu_log, boot, uefi, serial_file=None
-):
+def boot_qemu(disk, iso, serial_sock, qga_sock, qemu_log, boot, uefi, serial_file=None):
     args = [
         "qemu-system-x86_64",
         "-machine",
@@ -418,8 +416,11 @@ def enable_autologin(agent, profile):
         return
     conf = "/etc/lightdm/lightdm.conf.d/99-kawori-test-autologin.conf"
     agent.run(
+        "getent group autologin >/dev/null || groupadd -r autologin; "
+        "usermod -aG autologin test; "
         "mkdir -p /etc/lightdm/lightdm.conf.d && "
-        f"printf '[Seat:*]\\nautologin-user=test\\nautologin-user-timeout=0\\n' > {conf} && "
+        f"printf '[Seat:*]\\nautologin-user=test\\nautologin-user-timeout=0\\n"
+        f"autologin-session={profile}\\n' > {conf} && "
         "rc-service lightdm restart",
         timeout=180,
     )
@@ -430,8 +431,9 @@ def enable_autologin(agent, profile):
         time.sleep(2)
 
 
-def smoke_phase(repo, disk, serial_sock, qga_sock, log_dir, uefi, profile="xfce",
-                autologin=False):
+def smoke_phase(
+    repo, disk, serial_sock, qga_sock, log_dir, uefi, profile="xfce", autologin=False
+):
     for path in (serial_sock, qga_sock):
         try:
             path.unlink()
@@ -577,7 +579,13 @@ def main():
     print(f"disk: {disk}", flush=True)
     if ns.smoke_only:
         return smoke_phase(
-            repo, disk, serial_sock, qga_sock, log_dir, uefi, ns.profile,
+            repo,
+            disk,
+            serial_sock,
+            qga_sock,
+            log_dir,
+            uefi,
+            ns.profile,
             ns.autologin,
         )
     fresh_disk(disk)
@@ -599,7 +607,13 @@ def main():
         if rc != 0 or ns.diag:
             return rc
         return smoke_phase(
-            repo, disk, serial_sock, qga_sock, log_dir, uefi, ns.profile,
+            repo,
+            disk,
+            serial_sock,
+            qga_sock,
+            log_dir,
+            uefi,
+            ns.profile,
             ns.autologin,
         )
     finally:
