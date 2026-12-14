@@ -67,7 +67,7 @@ poweroff -f
 """
 
 
-def serve(repo, profile, trace=False, diag=False, hypr_shell=None):
+def serve(repo, profile, trace=False, diag=False, hypr_shell=None, fs="ext4"):
     runner = "bash -x kawori-install" if trace else "kawori-install"
     extra = f" --hypr-shell {hypr_shell}" if hypr_shell else ""
     if diag:
@@ -78,7 +78,7 @@ set -eu
 if printf 'test\\ntest\\n\\n' | {runner} \\
   --yes --online --disk /dev/vda --profile {profile} --user test \\
   --hostname kawori --timezone UTC --locale en_US.UTF-8 --keymap us \\
-  --fs ext4 --layout full --kernel linux-lts --no-recommended{extra}; then
+  --fs {fs} --layout full --kernel linux-lts --no-recommended{extra}; then
   echo KAWORI-INSTALL-OK
 else
   echo KAWORI-INSTALL-FAIL
@@ -345,8 +345,9 @@ def install_phase(
     diag=False,
     profile="xfce",
     hypr_shell=None,
+    fs="ext4",
 ):
-    server = serve(repo, profile, trace, diag, hypr_shell)
+    server = serve(repo, profile, trace, diag, hypr_shell, fs)
     port = server.server_address[1]
     qemu = boot_qemu(
         disk,
@@ -536,6 +537,7 @@ def main():
     ap.add_argument("--iso")
     ap.add_argument("--disk", default="/tmp/opencode/kawori-e2e.qcow2")
     ap.add_argument("--profile", default="xfce")
+    ap.add_argument("--fs", choices=("ext4", "xfs", "btrfs"), default="ext4")
     ap.add_argument("--hypr-shell", choices=("caelestia", "end4"))
     ap.add_argument("--install-timeout", type=int, default=3600)
     ap.add_argument(
@@ -626,6 +628,7 @@ def main():
             ns.diag,
             ns.profile,
             ns.hypr_shell,
+            ns.fs,
         )
         if rc != 0 or ns.diag:
             return rc
