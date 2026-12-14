@@ -89,15 +89,15 @@ reported it reachable.
 
 ## Release images
 
-Built from the same tree after the package fixes, without the serial test
-marker:
+Built from the same tree after `kawori-rice 0.3.1-5`, without the serial
+test marker:
 
 ```text
 out/kawori-offline-x86_64-20261214.iso
-77f9212ff3e55d78c59071f514a487a7ed512da4f5800f1b620e49ccc59bf555
+80238b27e7a53f45468b585c03d784e02e293768b5a4c92ffcfb92508a92ba1f
 
 out/kawori-online-x86_64-20261214.iso
-1f043843cffe2e8b91e84dd38168d3512331e5cf0bb524d70e869c7536d954d6
+52bb8b1f842a93f67e12b36e400482defc88b8bfb06ee0edccac5f58d2e6dfde
 ```
 
 ## Fresh install with a desktop session
