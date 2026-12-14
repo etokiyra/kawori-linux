@@ -97,6 +97,7 @@ EOF
 apply_desktop() {
 	local mode="$1" wall="$2" theme="$3" icons="$4" cursor="$5" font="$6" mono="$7"
 	local dark="$8" desktop="${XDG_CURRENT_DESKTOP:-${DESKTOP_SESSION:-}}"
+	[ -n "$desktop" ] || desktop="$(session_desktop)"
 
 	# GTK applications in every desktop.
 	write_gtk_settings "$HOME/.config/gtk-3.0" "$theme" "$icons" "$dark"
@@ -165,7 +166,8 @@ EOF
 				gsettings set org.mate.background picture-filename "$wall" >/dev/null 2>&1 || true
 				gsettings set org.mate.interface gtk-theme "$theme" >/dev/null 2>&1 || true
 				gsettings set org.mate.interface icon-theme "$icons" >/dev/null 2>&1 || true
-				gsettings set org.mate.interface cursor-theme "$cursor" >/dev/null 2>&1 || true
+				gsettings set org.mate.peripherals-mouse cursor-theme "$cursor" >/dev/null 2>&1 || true
+				gsettings set org.mate.peripherals-mouse cursor-size 24 >/dev/null 2>&1 || true
 				gsettings set org.mate.interface font-name "$font" >/dev/null 2>&1 || true
 				gsettings set org.mate.interface monospace-font-name "$mono" >/dev/null 2>&1 || true
 				gsettings set org.mate.Marco.general theme "$theme" >/dev/null 2>&1 || true
@@ -332,7 +334,136 @@ check_rice() {
 	else
 		printf 'note     no GTK settings yet (%s)\n' "$settings"
 	fi
+	check_desktop
 	exit "$missing"
+}
+
+check_value() {
+	if [ "$2" = "$3" ]; then
+		printf 'ok       %s\n' "$1"
+	else
+		printf 'stale    %s (%s, expected %s)\n' "$1" "${2:-unset}" "$3"
+		missing=1
+	fi
+}
+
+session_desktop() {
+	local d="${XDG_CURRENT_DESKTOP:-${DESKTOP_SESSION:-}}"
+	[ -n "$d" ] && { printf '%s' "$d"; return; }
+	if command -v pgrep >/dev/null 2>&1; then
+		for pair in "cinnamon:Cinnamon" "mate-session:MATE" \
+			"xfce4-session:XFCE" "lxqt-session:LXQt" \
+			"plasmashell:Plasma" "Hyprland:Hyprland"; do
+			proc="${pair%%:*}"
+			name="${pair#*:}"
+			if pgrep -u "$(id -u)" -x "$proc" >/dev/null 2>&1; then
+				printf '%s' "$name"
+				return
+			fi
+		done
+	fi
+	printf '%s' ""
+}
+
+xml_value() {
+	[ -f "$1" ] || return 1
+	sed -n "s/.*name=\"$2\"[^>]*value=\"\([^\"]*\)\".*/\1/p" "$1" | head -1
+}
+
+check_desktop() {
+	local d
+	d="$(session_desktop)"
+	case "$d" in
+		*Cinnamon*)
+			command -v gsettings >/dev/null 2>&1 || {
+				printf 'note     no gsettings; desktop settings not checked\n'
+				return
+			}
+			check_value "Cinnamon GTK theme" \
+				"$(gsettings get org.cinnamon.desktop.interface gtk-theme 2>/dev/null | tr -d "'")" "$theme"
+			check_value "Cinnamon icon theme" \
+				"$(gsettings get org.cinnamon.desktop.interface icon-theme 2>/dev/null | tr -d "'")" "$icons"
+			check_value "Cinnamon cursor theme" \
+				"$(gsettings get org.cinnamon.desktop.interface cursor-theme 2>/dev/null | tr -d "'")" "$cursor"
+			check_value "Cinnamon wallpaper" \
+				"$(gsettings get org.cinnamon.desktop.background picture-uri 2>/dev/null | tr -d "'")" "file://$wall"
+			;;
+		*MATE*)
+			command -v gsettings >/dev/null 2>&1 || {
+				printf 'note     no gsettings; desktop settings not checked\n'
+				return
+			}
+			check_value "MATE GTK theme" \
+				"$(gsettings get org.mate.interface gtk-theme 2>/dev/null | tr -d "'")" "$theme"
+			check_value "MATE icon theme" \
+				"$(gsettings get org.mate.interface icon-theme 2>/dev/null | tr -d "'")" "$icons"
+			check_value "MATE cursor theme" \
+				"$(gsettings get org.mate.peripherals-mouse cursor-theme 2>/dev/null | tr -d "'")" "$cursor"
+			check_value "MATE font" \
+				"$(gsettings get org.mate.interface font-name 2>/dev/null | tr -d "'")" "$theme_font"
+			check_value "MATE window theme" \
+				"$(gsettings get org.mate.Marco.general theme 2>/dev/null | tr -d "'")" "$theme"
+			check_value "MATE wallpaper" \
+				"$(gsettings get org.mate.background picture-filename 2>/dev/null | tr -d "'")" "$wall"
+			;;
+		*XFCE*)
+			local xf="$HOME/.config/xfce4/xfconf/xfce-perchannel-xml"
+			if [ -d "$xf" ]; then
+				check_value "XFCE GTK theme" \
+					"$(xml_value "$xf/xsettings.xml" ThemeName)" "$theme"
+				check_value "XFCE icon theme" \
+					"$(xml_value "$xf/xsettings.xml" IconThemeName)" "$icons"
+				check_value "XFCE cursor theme" \
+					"$(xml_value "$xf/xsettings.xml" CursorThemeName)" "$cursor"
+				check_value "XFCE window theme" \
+					"$(xml_value "$xf/xfwm4.xml" theme)" "$theme"
+				if grep -q "name=\"last-image\"[^>]*value=\"$wall\"" \
+					"$xf/xfce4-desktop.xml" 2>/dev/null; then
+					printf 'ok       XFCE wallpaper\n'
+				else
+					printf 'stale    XFCE wallpaper is not %s\n' "$wall"
+					missing=1
+				fi
+			else
+				printf 'note     no XFCE channel config yet (%s)\n' "$xf"
+			fi
+			;;
+		*LXQt*)
+			local conf="$HOME/.config/lxqt/lxqt.conf"
+			local desk="$HOME/.config/pcmanfm-qt/lxqt/settings.conf"
+			if [ -f "$conf" ]; then
+				check_value "LXQt icon theme" \
+					"$(sed -n 's/^icon_theme=//p' "$conf" | head -1)" "$icons"
+				check_value "LXQt cursor theme" \
+					"$(sed -n 's/^cursor_theme=//p' "$conf" | head -1)" "$cursor"
+			else
+				printf 'note     no LXQt config yet (%s)\n' "$conf"
+			fi
+			if [ -f "$desk" ]; then
+				check_value "LXQt wallpaper" \
+					"$(sed -n 's/^Wallpaper=//p' "$desk" | head -1)" "$wall"
+			fi
+			;;
+		*Plasma*|*KDE*)
+			local kg="$HOME/.config/kdeglobals"
+			if [ -f "$kg" ]; then
+				check_value "Plasma icon theme" \
+					"$(sed -n '/^\[Icons\]/,/^\[/ s/^Theme=//p' "$kg" | head -1)" "$icons"
+				local scheme=KaworiHanami
+				[ "$mode" = light ] && scheme=KaworiHanamiLight
+				check_value "Plasma colour scheme" \
+					"$(sed -n '/^\[General\]/,/^\[/ s/^ColorScheme=//p' "$kg" | head -1)" "$scheme"
+			else
+				printf 'note     no Plasma config yet (%s)\n' "$kg"
+			fi
+			;;
+		"")
+			printf 'note     no desktop session; desktop settings not checked\n'
+			;;
+		*)
+			printf 'note     desktop %s has no specific check\n' "$d"
+			;;
+	esac
 }
 
 case "${1:-}" in

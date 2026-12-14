@@ -8,7 +8,9 @@ format may change before the first release.
 ### Added
 
 - `kawori-theme --check` verifies the Hanami wallpaper, themes, cursor, font
-  and GTK settings, and fails when an asset is missing.
+  and GTK settings, plus the desktop's own XFCE, Cinnamon, MATE, LXQt or Plasma
+  settings where the session is detectable. It fails on a missing asset or a
+  stale setting.
 - `rias` 0.1.0, an imperative nixpkgs package manager, packaged from the
   upstream static musl release and published in the signed repository.
 - A complete Hanami rice for every desktop profile: Kawori light/dark Plasma
@@ -149,6 +151,11 @@ format may change before the first release.
 
 ### Fixed
 
+- MATE applied the cursor theme to `org.mate.interface`, which MATE does not
+  use. Set and check `org.mate.peripherals-mouse cursor-theme` instead.
+- `kawori-theme` detects the running desktop from the session processes when
+  `XDG_CURRENT_DESKTOP` is empty, so `--force` works from a tty or test
+  harness as well as from autostart.
 - `kawori-hyprland-session` exports `YDOTOOL_SOCKET`, so `ydotool` clients in
   the session use the system `ydotoold` socket instead of a missing per-user
   path.
