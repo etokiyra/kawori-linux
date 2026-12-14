@@ -449,6 +449,18 @@ def enable_autologin(agent, profile):
             "rc-service sddm restart",
             timeout=180,
         )
+    elif profile in ("hyprland", "cosmic"):
+        session = {
+            "hyprland": "/usr/bin/kawori-hyprland-session",
+            "cosmic": "/usr/bin/kawori-cosmic-session",
+        }[profile]
+        agent.run(
+            "grep -q '^\\[initial_session\\]' /etc/greetd/config.toml || "
+            "printf '\\n[initial_session]\\ncommand = \"%s\"\\nuser = \"test\"\\n' "
+            f"{session} >> /etc/greetd/config.toml; "
+            "rc-service greetd restart",
+            timeout=180,
+        )
     else:
         return
     for _ in range(30):
