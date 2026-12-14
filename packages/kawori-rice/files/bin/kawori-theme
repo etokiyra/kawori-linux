@@ -148,6 +148,25 @@ EOF
 				done
 			fi
 			;;
+		*COSMIC*|*cosmic*)
+			cos="$HOME/.config/cosmic"
+			mkdir -p "$cos/com.system76.CosmicTheme.Mode/v1" \
+				"$cos/com.system76.CosmicBackground/v1"
+			printf '%s\n' "$([ "$dark" -eq 1 ] && echo true || echo false)" \
+				> "$cos/com.system76.CosmicTheme.Mode/v1/is_dark"
+			cat > "$cos/com.system76.CosmicBackground/v1/all" <<EOF
+(
+    output: "all",
+    source: Path("$wall"),
+    filter_by_theme: false,
+    rotation_frequency: 3600,
+    transition_duration: 500,
+    filter_method: Lanczos,
+    scaling_mode: Zoom,
+    sampling_method: Alphanumeric,
+)
+EOF
+			;;
 		*GNOME*|*gnome*|*Unity*)
 			if command -v gsettings >/dev/null 2>&1; then
 				gsettings set org.gnome.desktop.interface gtk-theme "$theme" >/dev/null 2>&1 || true
@@ -366,7 +385,7 @@ session_desktop() {
 	local d="${XDG_CURRENT_DESKTOP:-${DESKTOP_SESSION:-}}"
 	[ -n "$d" ] && { printf '%s' "$d"; return; }
 	if command -v pgrep >/dev/null 2>&1; then
-		for pair in "gnome-shell:GNOME" "cinnamon:Cinnamon" "mate-session:MATE" \
+		for pair in "cosmic-session:COSMIC" "gnome-shell:GNOME" "cinnamon:Cinnamon" "mate-session:MATE" \
 			"xfce4-session:XFCE" "lxqt-session:LXQt" \
 			"plasmashell:Plasma" "Hyprland:Hyprland"; do
 			proc="${pair%%:*}"
@@ -389,6 +408,19 @@ check_desktop() {
 	local d
 	d="$(session_desktop)"
 	case "$d" in
+		*COSMIC*)
+			local cos="$HOME/.config/cosmic"
+			check_value "COSMIC mode" \
+				"$(cat "$cos/com.system76.CosmicTheme.Mode/v1/is_dark" 2>/dev/null)" \
+				"$([ "$dark" -eq 1 ] && echo true || echo false)"
+			if grep -q "source: Path(\"$wall\")" \
+				"$cos/com.system76.CosmicBackground/v1/all" 2>/dev/null; then
+				printf 'ok       COSMIC wallpaper\n'
+			else
+				printf 'stale    COSMIC wallpaper is not %s\n' "$wall"
+				missing=1
+			fi
+			;;
 		*GNOME*)
 			command -v gsettings >/dev/null 2>&1 || {
 				printf 'note     no gsettings; desktop settings not checked\n'

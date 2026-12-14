@@ -1,7 +1,7 @@
 # Maintainer: Kawori Linux <etokiyra@users.noreply.github.com>
 pkgname=kawori-rice
 pkgver=0.3.1
-pkgrel=6
+pkgrel=7
 pkgdesc="Kawori Hanami desktop defaults: wallpapers, colours, fonts, cursors and first-login setup"
 arch=('any')
 url="https://kaworilinux.org"

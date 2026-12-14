@@ -7,6 +7,9 @@ format may change before the first release.
 
 ### Added
 
+- COSMIC gets the Hanami wallpaper and light/dark mode through its config
+  files (`CosmicBackground/v1/all`, `CosmicTheme.Mode/v1/is_dark`), and
+  `kawori-theme --check` reads them back.
 - An experimental GNOME profile (`kawori-desktop-gnome`): Artix `world`
   GNOME 51 on `libelogind`, LightDM, and `/usr/bin/kawori-gnome-session`.
   See ADR 0010. Not validated yet.
