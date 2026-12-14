@@ -353,18 +353,19 @@ COSMIC Epoch is packaged in Arch `extra` and has had non-systemd support since
 1.1. Upstream still treats systemd as the happy path. Treat this as
 experimental until it survives two Kawori release cycles.
 
-- [~] Add `kawori-desktop-cosmic` metapackage.
-- [~] Install `cosmic-session`, `cosmic-greeter`, `xdg-desktop-portal-cosmic`,
+- [x] Add `kawori-desktop-cosmic` metapackage.
+- [x] Install `cosmic-session`, `cosmic-greeter`, `xdg-desktop-portal-cosmic`,
       `cosmic-wallpapers` and the COSMIC apps from Arch `extra`.
-- [~] Use greetd with `cosmic-greeter`, or LightDM as a fallback. Do not assume
+- [x] Use greetd with `cosmic-greeter`, or LightDM as a fallback. Do not assume
       GDM.
-- [~] Provide `openrc-settingsd` for locale/keyboard D-Bus interfaces.
-- [~] Add a Kawori session wrapper with `dbus-run-session` and
+- [x] Provide `openrc-settingsd` for locale/keyboard D-Bus interfaces.
+- [x] Add a Kawori session wrapper with `dbus-run-session` and
       `XDG_CURRENT_DESKTOP=COSMIC`.
 - [ ] Apply the Hanami palette through COSMIC theme bundles and `cosmic-bg`;
       extend `kawori-theme` with a COSMIC branch.
-- [ ] Test login, panel, launcher, settings, files, store, audio, Bluetooth,
-      network, suspend, lock, XWayland apps and screen sharing.
+- [~] Test login, panel, launcher, settings, files, store, audio, Bluetooth,
+      network, suspend, lock, XWayland apps and screen sharing. Login, audio,
+      D-Bus and the session are recorded; the app-level checks are open.
 - [ ] Document the systemd gaps (inhibit, scopes, lid handling) and what
       Kawori does instead.
 - [ ] Promote from experimental to supported only after two clean cycles.

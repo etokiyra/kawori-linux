@@ -271,3 +271,19 @@ live:
 
 This is the session-level end-4 result that the earlier greeter-only run could
 not provide.
+
+## Fresh install on COSMIC
+
+Same serial test image, UEFI, `cosmic` profile:
+
+- `kawori-desktop-cosmic 0.1.0-1` with `cosmic-session`, `cosmic-greeter`
+  under greetd and `openrc-settingsd`.
+- The session started as `test`: `cosmic-settings-daemon`, the portal and
+  BlueMan were running, and PipeWire/PulseAudio responded.
+- Smoke: **43 pass, 2 warn, 0 fail** (`sshd` stopped, no Spice channel).
+
+The first run warned that the session bus was not found because the smoke did
+not know `cosmic-session`; adding that process fixed it.
+
+COSMIC theming is not applied yet. The profile installs and logs in, but the
+Hanami palette needs COSMIC's config/wallpaper tooling; that remains open.
