@@ -167,3 +167,20 @@ Same serial test image and UEFI/autologin path, Cinnamon profile:
 The first Cinnamon run warned that it could not find the session bus because
 the smoke looked for `cinnamon-session`; Cinnamon's process is `cinnamon`. With
 that name added, the bus and session checks pass.
+
+## Rice verification
+
+`kawori-theme --check` was run as `test` inside the actual sessions, not just
+as root at the login screen:
+
+- XFCE: GTK theme, icon theme, cursor theme, window theme and wallpaper all
+  reported `ok` from the xfconf channel files.
+- Cinnamon: `gsettings` read back `Arc-Dark`, `Papirus-Dark`,
+  `Bibata-Modern-Ice`, `Inter 10` and the Hanami wallpaper URI.
+- MATE: the first check found the cursor theme unset. `kawori-theme` wrote it
+  to `org.mate.interface`, which MATE does not use. After changing the key to
+  `org.mate.peripherals-mouse cursor-theme` and rerunning with the session bus,
+  the value read back as `Bibata-Modern-Ice` and every MATE check passed.
+
+The MATE failure is why the check now reads the desktop's own settings instead
+of trusting the GTK file alone.
