@@ -73,3 +73,29 @@ The fresh end-4 install did not finish: two runs were ended by the install
 timeout while the Artix mirrors were still delivering the desktop package set.
 The package fixes above were validated on the existing disk instead. A fresh
 end-4 install remains open.
+
+## XFCE session check
+
+The installed XFCE disk was booted with `virtio-vga` and LightDM autologin.
+LightDM's PAM stack only skips the password prompt for users in the
+`autologin` group, so the test added `test` to that group first. The session
+started (`xfce4-session`, panel, power manager, notifyd) and
+`kawori-theme --check` passed inside it, including the GTK settings.
+
+Smoke test with the session running: **42 pass, 2 warn, 0 fail**. The two
+warnings are `sshd` (not enabled by the installer) and the missing Spice
+channel. The D-Bus check found the bus from the `xfce4-session` environment and
+reported it reachable.
+
+## Release images
+
+Built from the same tree after the package fixes, without the serial test
+marker:
+
+```text
+out/kawori-offline-x86_64-20261214.iso
+77f9212ff3e55d78c59071f514a487a7ed512da4f5800f1b620e49ccc59bf555
+
+out/kawori-online-x86_64-20261214.iso
+1f043843cffe2e8b91e84dd38168d3512331e5cf0bb524d70e869c7536d954d6
+```
