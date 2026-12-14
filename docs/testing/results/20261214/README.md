@@ -144,3 +144,14 @@ Same serial test image and UEFI/autologin path, with an XFS root:
 - Smoke: **42 pass, 2 warn, 0 fail** (`sshd` stopped, no Spice channel).
 
 This covers the XFS cell for the XFCE/UEFI path.
+
+## Fresh install on Btrfs
+
+Same serial test image and UEFI/autologin path, with a Btrfs root:
+
+- Root: `/dev/vda2` on Btrfs, 23.5 GiB.
+- The swapfile was created and active.
+- The installed disk booted and started an XFCE session.
+- Smoke: **42 pass, 2 warn, 0 fail** (`sshd` stopped, no Spice channel).
+
+This covers the Btrfs cell for the XFCE/UEFI path.
