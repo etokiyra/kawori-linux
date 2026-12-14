@@ -209,3 +209,16 @@ Same serial test image and UEFI path, Plasma profile with SDDM autologin:
 
 The `--force` path in the harness still probes for a MATE session, which fails
 harmlessly on Plasma; the installed autostart had already applied the rice.
+
+## Fresh install with the none profile
+
+Same serial test image and UEFI path, `none` profile (base system, no desktop):
+
+- The installer produced a bootable base system with no display manager.
+- Smoke: **35 pass, 6 warn, 0 fail**.
+
+The warnings are the expected missing login session, D-Bus address, user
+runtime directory and audio checks, plus stopped `sshd` and the absent Spice
+channel. The first run failed because the smoke required `kawori-rice`; that
+package is intentionally absent here. The check now skips rice when the
+package is not installed.
