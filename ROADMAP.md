@@ -22,7 +22,7 @@ a rice. Testing ISOs are public. There is no signed release.
 
 The evidence is still thin: a Caelestia install in QEMU/UEFI (2026-12-10), and
 fresh XFCE installs from the serial test image on UEFI and BIOS plus Cinnamon,
-MATE, LXQt, Plasma and none-profile installs (2026-12-14). Everything else in the matrix is work to
+MATE, LXQt, Plasma, none-profile and end-4 installs (2026-12-14). Everything else in the matrix is work to
 do. Code in the tree is not a result.
 
 The next release is not gated on new features. It is gated on running the
@@ -40,7 +40,7 @@ If you only read one section, read [Immediate queue](#immediate-queue).
 | Base | Artix rolling, pacman, glibc, OpenRC, Arch `extra`/`multilib` | One QEMU/UEFI install reached a working Caelestia session | Production repository, mirroring, upgrade policy |
 | ISO | Offline and online variants remastered from the pinned Artix image; the base image is re-verified at build time | The image behind the Caelestia install booted; no full boot matrix | Full boot matrix, signed images, release notes |
 | Installer | GPT, UEFI/BIOS, ext4/XFS/Btrfs, swapfile, LUKS2 root, manual layout, profiles; validation and cleanup fixes in the tree | Caelestia install; fresh XFCE installs on UEFI and BIOS | XFS, Btrfs, LUKS, manual layout, other profiles |
-| Desktops | XFCE, Plasma 6, Cinnamon, MATE, LXQt, Hyprland, none | Caelestia, XFCE, Cinnamon, MATE, LXQt, Plasma, none | Fresh Hyprland install |
+| Desktops | XFCE, Plasma 6, Cinnamon, MATE, LXQt, Hyprland, none | Caelestia, XFCE, Cinnamon, MATE, LXQt, Plasma, none, fresh end-4 | Hyprland session-level check at the greeter |
 | Hyprland | greetd/tuigreet, Caelestia, end-4, rice, ydotool, OpenRC bits | Caelestia in QEMU/UEFI | end-4, BIOS, hardware, light/dark, input |
 | `rei` / `rias` | Packaged; `rias` 0.1.0 in the repository | `rei` checks passed in the Caelestia smoke run | AUR edge cases, recovery, broader usage |
 | Website | Test ISOs, signed repo, wiki, FAQ, install guide | Published | Voice, stale claims, duplication with `docs/` |
@@ -139,7 +139,8 @@ or has a filed bug. This is the 1.0 gate that matters.
 
 `docs/testing.md` is a checklist, not a result table. The recorded results are
 under `docs/testing/results/`: Caelestia, fresh XFCE installs on UEFI and
-BIOS, Cinnamon, MATE, LXQt and Plasma sessions, and the none profile.
+BIOS, Cinnamon, MATE, LXQt and Plasma sessions, the none profile, and a fresh
+end-4 install.
 
 ### 1.1 Test harness
 
