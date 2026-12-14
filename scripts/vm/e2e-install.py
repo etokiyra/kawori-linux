@@ -413,7 +413,25 @@ def install_phase(
                 pass
 
 
-def smoke_phase(repo, disk, serial_sock, qga_sock, log_dir, uefi):
+def enable_autologin(agent, profile):
+    if profile != "xfce":
+        return
+    conf = "/etc/lightdm/lightdm.conf.d/99-kawori-test-autologin.conf"
+    agent.run(
+        "mkdir -p /etc/lightdm/lightdm.conf.d && "
+        f"printf '[Seat:*]\\nautologin-user=test\\nautologin-user-timeout=0\\n' > {conf} && "
+        "rc-service lightdm restart",
+        timeout=180,
+    )
+    for _ in range(30):
+        code, _, _ = agent.run("test -S /run/user/1000/bus")
+        if code == 0:
+            return
+        time.sleep(2)
+
+
+def smoke_phase(repo, disk, serial_sock, qga_sock, log_dir, uefi, profile="xfce",
+                autologin=False):
     for path in (serial_sock, qga_sock):
         try:
             path.unlink()
@@ -440,6 +458,8 @@ def smoke_phase(repo, disk, serial_sock, qga_sock, log_dir, uefi):
             if not agent.wait(300):
                 print("smoke: guest agent did not answer", file=sys.stderr)
                 return 1
+            if autologin:
+                enable_autologin(agent, profile)
             url = f"http://10.0.2.2:{port}/smoke-test.sh"
             command = (
                 f"curl -fsSL {url} -o /tmp/kawori-smoke.sh && "
@@ -505,6 +525,11 @@ def main():
         "--keep", action="store_true", help="keep a failed disk for inspection"
     )
     ap.add_argument(
+        "--autologin",
+        action="store_true",
+        help="log the test user in before the smoke run when supported",
+    )
+    ap.add_argument(
         "--diag",
         action="store_true",
         help="partition, format and mount a scratch disk instead of installing",
@@ -551,7 +576,10 @@ def main():
     print(f"iso:  {iso}", flush=True)
     print(f"disk: {disk}", flush=True)
     if ns.smoke_only:
-        return smoke_phase(repo, disk, serial_sock, qga_sock, log_dir, uefi)
+        return smoke_phase(
+            repo, disk, serial_sock, qga_sock, log_dir, uefi, ns.profile,
+            ns.autologin,
+        )
     fresh_disk(disk)
     try:
         rc = install_phase(
@@ -570,7 +598,10 @@ def main():
         )
         if rc != 0 or ns.diag:
             return rc
-        return smoke_phase(repo, disk, serial_sock, qga_sock, log_dir, uefi)
+        return smoke_phase(
+            repo, disk, serial_sock, qga_sock, log_dir, uefi, ns.profile,
+            ns.autologin,
+        )
     finally:
         if not ns.keep:
             for path in (serial_sock, qga_sock):
