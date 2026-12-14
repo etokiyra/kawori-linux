@@ -361,8 +361,9 @@ experimental until it survives two Kawori release cycles.
 - [x] Provide `openrc-settingsd` for locale/keyboard D-Bus interfaces.
 - [x] Add a Kawori session wrapper with `dbus-run-session` and
       `XDG_CURRENT_DESKTOP=COSMIC`.
-- [ ] Apply the Hanami palette through COSMIC theme bundles and `cosmic-bg`;
-      extend `kawori-theme` with a COSMIC branch.
+- [~] Apply the Hanami palette through COSMIC theme bundles and `cosmic-bg`;
+      extend `kawori-theme` with a COSMIC branch. The branch applies the mode
+      and Hanami wallpaper and checks both; palette/accent generation is open.
 - [~] Test login, panel, launcher, settings, files, store, audio, Bluetooth,
       network, suspend, lock, XWayland apps and screen sharing. Login, audio,
       D-Bus and the session are recorded; the app-level checks are open.

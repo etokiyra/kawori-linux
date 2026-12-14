@@ -303,3 +303,18 @@ the session autologin disabled.
   panel with Arc-Dark, Papirus-Dark and Inter.
 
 Both screens were captured with QEMU `screendump` and checked with OCR.
+
+## COSMIC theme check
+
+`kawori-theme --force` and `--check` were run as `test` in the installed
+COSMIC session with the current rice script:
+
+```text
+ok COSMIC mode
+ok COSMIC wallpaper
+```
+
+The mode file `CosmicTheme.Mode/v1/is_dark` and the background
+`CosmicBackground/v1/all` RON file both read back correctly. The Hanami
+palette/accent is not generated into COSMIC's theme bundle yet; mode and
+wallpaper are the applied part.
