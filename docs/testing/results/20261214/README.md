@@ -99,3 +99,24 @@ out/kawori-offline-x86_64-20261214.iso
 out/kawori-online-x86_64-20261214.iso
 1f043843cffe2e8b91e84dd38168d3512331e5cf0bb524d70e869c7536d954d6
 ```
+
+## Fresh install with a desktop session
+
+The final run uses the serial test image built from the same tree as the
+release images:
+
+- Image: `out/kawori-test-offline-x86_64-20261214.iso`
+  SHA-256 `816534cf52b2b16846dbe62a4e1eca1737950d0908fed72a0e13c9a0b3d9e4d0`
+- Install: XFCE, online mode, ext4, full disk, `linux-lts`
+- Installed from the ISO snapshot: `kawori-rice 0.3.1-3`,
+  `kawori-desktop-xfce 0.1.0-2`
+- Smoke with autologin: **42 pass, 2 warn, 0 fail**
+
+The session checks pass this time: `login session for test`, `Hanami rice
+assets present`, `graphical session bus address found` and `session bus
+reachable`. The two warnings are the stopped `sshd` (not enabled by the
+installer) and the missing Spice channel.
+
+This is the first run where the same image installs, boots, logs in, applies
+the rice and reports a reachable user bus without hand-editing the disk
+afterwards.
