@@ -91,6 +91,10 @@ kawori-theme auto
 `kawori-theme-watch` runs from the session and reapplies the Hanami palette and
 wallpaper when the desktop switches between light and dark mode.
 
+`kawori-theme --check` verifies the installed wallpaper, GTK/icon/cursor themes
+and font, and that the GTK settings match the active mode. It exits non-zero
+when an asset is missing, which makes it usable from the smoke test.
+
 The older wallpaper command is still available:
 
 ```sh

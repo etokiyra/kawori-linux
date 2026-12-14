@@ -285,6 +285,7 @@ ps -eo user,pid,comm,args 2>/dev/null |
 	grep -v grep | head -10 | sed 's/^/  /'
 [ -d /tmp/.X11-unix ] && ok "X11 socket directory present" ||
 	warn "no /tmp/.X11-unix"
+run_shell "Hanami rice assets present" "kawori-theme --check"
 
 section "D-Bus session"
 dbus_addr="${DBUS_SESSION_BUS_ADDRESS:-}"

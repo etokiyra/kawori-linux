@@ -7,6 +7,8 @@ format may change before the first release.
 
 ### Added
 
+- `kawori-theme --check` verifies the Hanami wallpaper, themes, cursor, font
+  and GTK settings, and fails when an asset is missing.
 - `rias` 0.1.0, an imperative nixpkgs package manager, packaged from the
   upstream static musl release and published in the signed repository.
 - A complete Hanami rice for every desktop profile: Kawori light/dark Plasma

@@ -9,13 +9,15 @@ mkdir -p "$cfg"
 
 usage() {
 	cat >&2 <<'EOF'
-usage: kawori-theme [light|dark|auto|--force|--print-mode]
+usage: kawori-theme [light|dark|auto|--force|--print-mode|--check]
 
   light        use the light Hanami palette
   dark         use the dark Hanami palette
   auto         follow the desktop/portal colour preference
   --force      re-apply the current preference
   --print-mode print light or dark and exit
+  --check      verify the installed Hanami assets and exit non-zero if any
+               are missing
 EOF
 }
 
@@ -265,8 +267,7 @@ EOF
 	esac
 }
 
-apply_mode() {
-	local mode theme icons cursor theme_font mono dark wall
+load_mode() {
 	mode="$(detect_mode)"
 	case "$mode" in
 		light)
@@ -287,15 +288,60 @@ apply_mode() {
 	theme_font="Inter 10"
 	mono="JetBrains Mono 10"
 	[ -f "$wall" ] || wall="$rice_root/backgrounds/kawori/kawori-$mode-1920x1080.png"
+}
+
+apply_mode() {
+	local mode theme icons cursor theme_font mono dark wall
+	load_mode
 	[ -f "$wall" ] || return 0
 	apply_desktop "$mode" "$wall" "$theme" "$icons" "$cursor" \
 		"$theme_font" "$mono" "$dark"
+}
+
+check_path() {
+	if [ -e "$2" ]; then
+		printf 'ok       %s\n' "$1"
+	else
+		printf 'missing  %s\n' "$1"
+		missing=1
+	fi
+}
+
+check_rice() {
+	local mode theme icons cursor theme_font mono dark wall missing=0
+	load_mode
+	printf 'mode: %s\n' "$mode"
+	check_path "wallpaper $wall" "$wall"
+	check_path "GTK theme $theme" "/usr/share/themes/$theme"
+	check_path "icon theme $icons" "/usr/share/icons/$icons"
+	check_path "cursor theme $cursor" "/usr/share/icons/$cursor"
+	if command -v fc-match >/dev/null 2>&1; then
+		case "$(fc-match -f '%{family}' Inter 2>/dev/null)" in
+			*Inter*) printf 'ok       font Inter\n' ;;
+			*) printf 'missing  font Inter\n'; missing=1 ;;
+		esac
+	fi
+	local settings="$HOME/.config/gtk-3.0/settings.ini"
+	if [ -f "$settings" ]; then
+		if grep -qx "gtk-theme-name=$theme" "$settings"; then
+			printf 'ok       GTK settings use %s\n' "$theme"
+		else
+			printf 'stale    GTK settings do not use %s\n' "$theme"
+			missing=1
+		fi
+	else
+		printf 'note     no GTK settings yet (%s)\n' "$settings"
+	fi
+	exit "$missing"
 }
 
 case "${1:-}" in
 	--print-mode)
 		detect_mode
 		exit 0
+		;;
+	--check)
+		check_rice
 		;;
 	light|dark|auto)
 		set_preference "$1"
