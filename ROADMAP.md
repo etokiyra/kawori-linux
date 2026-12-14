@@ -20,8 +20,9 @@ Kawori has an Artix OpenRC base, a pacman installer, two ISO variants, a signed
 development repository, six installer profiles plus a no-desktop profile, and
 a rice. Testing ISOs are public. There is no signed release.
 
-The evidence is thin: one Caelestia install in QEMU/UEFI, recorded 2026-12-10.
-Everything else in the matrix is work to do. Code in the tree is not a result.
+The evidence is still thin: a Caelestia install in QEMU/UEFI (2026-12-10) and
+a fresh XFCE install from the serial test image (2026-12-14). Everything else
+in the matrix is work to do. Code in the tree is not a result.
 
 The next release is not gated on new features. It is gated on running the
 existing tree through the matrix, fixing what breaks, and publishing a signed
@@ -135,12 +136,12 @@ punch at design decisions and institutions rather than people.
 **Goal:** every path that exists today is executed, recorded, and either passes
 or has a filed bug. This is the 1.0 gate that matters.
 
-`docs/testing.md` is a checklist, not a result table. The one recorded result
-is the Caelestia install.
+`docs/testing.md` is a checklist, not a result table. Two results are recorded
+under `docs/testing/results/`: Caelestia and a fresh XFCE install.
 
 ### 1.1 Test harness
 
-- [~] CI lints every tracked file with a shell shebang, plus `*.initd`, not
+- [x] CI lints every tracked file with a shell shebang, plus `*.initd`, not
       just `*.sh`.
 - [ ] Add `make test-lint`: bash syntax, ShellCheck, shfmt, `namcap` on
       PKGBUILDs.
@@ -148,14 +149,15 @@ is the Caelestia install.
       into a throwaway root, check file lists and metadata.
 - [ ] Add `make test-live`: boot the newest ISO headless in QEMU, wait for SSH
       or serial, run `scripts/vm/smoke-test.sh`, and fail on `fail > 0`.
-- [ ] Add `make test-install MATRIX=smoke`: non-interactive installer runs
-      using `--yes`, with a per-cell log directory.
-- [ ] Make the smoke test emit machine-readable output (JSON or TAP) as well
+- [~] Add `make test-install MATRIX=smoke`: non-interactive installer runs
+      using `--yes`, with a per-cell log directory. `make test-fresh` covers
+      one cell (XFCE, UEFI, ext4).
+- [x] Make the smoke test emit machine-readable output (JSON or TAP) as well
       as the human summary.
 - [ ] Add a matrix generator instead of brute-forcing every firmware ×
       filesystem × encryption × layout × kernel × desktop combination. Use a
       risk-based smoke set plus pairwise coverage.
-- [ ] Record results under `docs/testing/results/YYYYMMDD/`: ISO name,
+- [x] Record results under `docs/testing/results/YYYYMMDD/`: ISO name,
       SHA-256, QEMU command, installer log, smoke summary, screenshots.
 - [ ] Add unit tests for installer library functions with mocked commands
       (`bats-core` or plain shell fixtures).
