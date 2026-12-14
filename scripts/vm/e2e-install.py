@@ -426,18 +426,19 @@ def install_phase(
                 pass
 
 
-LIGHTDM_PROFILES = {"xfce", "cinnamon", "mate", "lxqt"}
+LIGHTDM_PROFILES = {"xfce", "cinnamon", "mate", "lxqt", "gnome"}
 
 
 def enable_autologin(agent, profile):
     if profile in LIGHTDM_PROFILES:
         conf = "/etc/lightdm/lightdm.conf.d/99-kawori-test-autologin.conf"
+        session = "kawori-gnome" if profile == "gnome" else profile
         agent.run(
             "getent group autologin >/dev/null || groupadd -r autologin; "
             "usermod -aG autologin test; "
             "mkdir -p /etc/lightdm/lightdm.conf.d && "
             f"printf '[Seat:*]\\nautologin-user=test\\nautologin-user-timeout=0\\n"
-            f"autologin-session={profile}\\n' > {conf} && "
+            f"autologin-session={session}\\n' > {conf} && "
             "rc-service lightdm restart",
             timeout=180,
         )

@@ -15,7 +15,6 @@ of the way.
 | `lxqt` | LXQt + Openbox | X11 | LightDM |
 | `hyprland` | Hyprland + Caelestia or end-4 | Wayland | greetd + tuigreet |
 | `cosmic` | COSMIC (experimental) | Wayland | greetd + cosmic-greeter |
-| `gnome` | GNOME 51 (experimental) | Wayland/X11 | LightDM |
 | `none` | No desktop | — | — |
 
 The installer writes `/etc/lightdm/lightdm.conf.d/10-kawori.conf` with the
@@ -32,8 +31,9 @@ manager.
 COSMIC is experimental until it survives two Kawori release cycles. It relies
 on Artix's `galaxy` packages and `openrc-settingsd`, not GDM or systemd.
 
-GNOME is experimental. It uses Artix `world` GNOME 51, which links
-`libelogind`, with LightDM instead of GDM. See
+GNOME is not shipped. Artix `world` has GNOME 51 linked against `libelogind`,
+but its `gnome-session` package omits `gnome-session-init-worker`, and the
+session still fails after a shim. See
 [`decisions/0010-gnome-openrc.md`](decisions/0010-gnome-openrc.md).
 
 `hyprland` is an online-only profile. It asks for a shell:

@@ -395,12 +395,16 @@ Recommended path: a two-week spike on option 2 with GNOME 49 or 50, then
 decide. Do not put it in the installer until it logs in, logs out, suspends,
 resumes, plays audio, pairs Bluetooth, uses portals and survives a reboot.
 
-- [~] Build `gnome-session-openrc` against the current Artix tree and document
-      the patch surface. The AUR name does not exist; Artix `world` now ships
-      GNOME 51 linked against `libelogind`, so the spike uses those packages
-      first (ADR 0010).
-- [~] Decide between pinning and patching; write ADR 0010.
-- [~] Use LightDM or greetd. GDM assumes systemd manages the greeter session.
+- [x] Build `gnome-session-openrc` against the current Artix tree and document
+      the patch surface. The AUR name does not exist; Artix `world` ships
+      GNOME 51 linked against `libelogind` but omits
+      `gnome-session-init-worker`, and the session still fails after a shim.
+      Result recorded in ADR 0010.
+- [x] Decide between pinning and patching; write ADR 0010. Do not ship until
+      one path logs in and survives the checklist.
+- [x] Use LightDM or greetd. GDM assumes systemd manages the greeter session.
+      LightDM gets as far as launching the session; the failure is inside
+      `gnome-session`.
 - [ ] Maintain patches in `packages/gnome-openrc/` with a rebase guide.
 - [ ] Test Wayland and X11, settings, keyring, portals, extensions and lock
       screen.

@@ -2,8 +2,8 @@
 
 ## Status
 
-Proposed. `kawori-desktop-gnome` exists as an experimental profile; it is not
-validated.
+Rejected for now. The spike ran; Artix's GNOME 51 packages cannot start a
+session, so the profile is not shipped.
 
 ## Context
 
@@ -22,8 +22,8 @@ Current Artix `world` packages tell a different story:
 
 ## Decision
 
-Spike a profile from Artix `world` GNOME 51 with LightDM and
-`lightdm-gtk-greeter`, no GDM:
+The spike used Artix `world` GNOME 51 with LightDM and
+`lightdm-gtk-greeter`, no GDM, to test whether the libelogind packages work:
 
 - `kawori-desktop-gnome` metapackage, online-only because the apps come from
   Arch `extra`;
@@ -33,13 +33,18 @@ Spike a profile from Artix `world` GNOME 51 with LightDM and
 - the Hanami rice applies the GTK theme, icons, cursor, font and wallpaper
   through `gsettings`.
 
-Do not claim support. If `gnome-session` still calls systemd at runtime, fall
-back to the roadmap's pin-or-wait options and record the exact failure.
+Result: the installed system reaches LightDM, but `gnome-session` fails with
+`Failed to exec gnome-session-init-worker: No such file or directory`. Arch's
+package ships that worker; Artix's `world` package does not. Providing an
+`exit 0` shim removes that error, but the session then fails with
+`A connection to the bus can't be made` and no `gnome-shell` starts.
+
+Do not ship the profile. The next honest options are the roadmap's pin to
+GNOME 48 or a maintained patch set; both are larger decisions and need owners.
 
 ## Consequences
 
-- The profile is labeled experimental in the installer docs.
-- It needs login, logout, suspend/resume, audio, Bluetooth, portals, XWayland,
-  lock screen and reboot tests before it can be promoted.
-- If the spike works, the maintenance surface is Artix's packages, not a
-  Kawori patch set. That is the cheapest honest path.
+- No GNOME profile is exposed in the installer.
+- The research package and session wrapper were removed rather than shipped
+  broken.
+- Revisit only with a pin to GNOME 48 or a patch set with a named owner.
