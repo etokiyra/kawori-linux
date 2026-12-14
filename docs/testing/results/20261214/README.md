@@ -89,15 +89,16 @@ reported it reachable.
 
 ## Release images
 
-Built from the same tree after `kawori-rice 0.3.1-5` and
-`kawori-installer 0.1.0-33`, without the serial test marker:
+Built from the same tree after `kawori-rice 0.3.1-7`,
+`kawori-greeter 0.1.0-2` and `kawori-installer 0.1.0-33`, without the serial
+test marker:
 
 ```text
 out/kawori-offline-x86_64-20261214.iso
-5b60f00be06f5875124b5b9e68a428f9e6623610a704043dec6fd1481efd1382
+595f195dd5738afc8bd5f03f8ba2516d73caf820ff207286f8bae199e69bf4c2
 
 out/kawori-online-x86_64-20261214.iso
-4b02223c3e16a6b4bc5499e0aef63926ffc9adbfa639dbff65be0438a0d731db
+20157509e93bcaf4f192ec5e44b73ca8a156b7ebd352fc0feecd40334bb9e754
 ```
 
 ## Fresh install with a desktop session
