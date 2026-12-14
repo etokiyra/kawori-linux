@@ -41,3 +41,35 @@ make test-fresh
 
 The JSON result is written to `build/test/fresh-smoke.json`; the serial log and
 guest output stay next to it.
+
+## End-4 service fixes on an existing disk
+
+This is not a fresh install. The existing end-4 disk (`build/vm/kawori.qcow2`,
+UEFI) was booted after restoring its removable-media EFI loader, and the two
+changed packages were upgraded from the signed local repository:
+
+- `kawori-desktop-hyprland` 0.1.0-12 → 0.1.0-16
+- `kawori-rice` 0.3.0-2 → 0.3.1-3
+
+Checks:
+
+- `/etc/modules` has no `i2c-dev` or `uinput` lines; only
+  `/etc/modules-load.d/uinput.conf` and the files from `i2c-tools` and
+  `ddcutil` request those modules.
+- `rc-service ydotoold restart` starts the service and creates
+  `/run/ydotoold/ydotoold.sock` with mode `660 root:input`.
+- `runuser -u test -- env YDOTOOL_SOCKET=/run/ydotoold/ydotoold.sock ydotool debug`
+  connects and exits 0.
+- `kawori-theme --check` reports every asset present.
+- Smoke test: **45 pass, 5 warn, 0 fail**.
+
+Warnings: 11 AUR build orphans, `sshd` stopped, no Spice channel, no logged-in
+Hyprland session (greetd waits at tuigreet), and `hyprctl` cannot reach a
+compositor. `i2c-tools` and `ddcutil` both request `i2c-dev`; the second load
+prints "Module already in kernel", which is upstream duplication and does not
+fail the modules service.
+
+The fresh end-4 install did not finish: two runs were ended by the install
+timeout while the Artix mirrors were still delivering the desktop package set.
+The package fixes above were validated on the existing disk instead. A fresh
+end-4 install remains open.
