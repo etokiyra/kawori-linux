@@ -234,7 +234,10 @@ class QGA:
         raise RuntimeError("guest command timed out: " + command)
 
 
-def boot_qemu(disk, iso, serial_sock, qga_sock, qemu_log, boot, uefi, serial_file=None):
+def boot_qemu(
+    disk, iso, serial_sock, qga_sock, qemu_log, boot, uefi,
+    serial_file=None, graphics=False,
+):
     args = [
         "qemu-system-x86_64",
         "-machine",
@@ -257,8 +260,6 @@ def boot_qemu(disk, iso, serial_sock, qga_sock, qemu_log, boot, uefi, serial_fil
         "-no-reboot",
         "-display",
         "none",
-        "-vga",
-        "none",
         "-serial",
         f"file:{serial_file}"
         if serial_file
@@ -272,6 +273,10 @@ def boot_qemu(disk, iso, serial_sock, qga_sock, qemu_log, boot, uefi, serial_fil
         "-device",
         "virtserialport,chardev=qga0,name=org.qemu.guest_agent.0",
     ]
+    if graphics:
+        args += ["-device", "virtio-vga", "-usb", "-device", "usb-tablet"]
+    else:
+        args += ["-vga", "none"]
     code, variables = uefi
     args += [
         "-drive",
@@ -450,6 +455,7 @@ def smoke_phase(
         "order=c",
         uefi,
         log_dir / "e2e-smoke-serial.log",
+        graphics=True,
     )
     try:
         end = time.monotonic() + 120
