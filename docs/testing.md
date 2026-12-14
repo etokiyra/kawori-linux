@@ -131,7 +131,9 @@ installed system does not enable SSH by default. The result lands in
 
 Set `KAWORI_TEST_PROFILE` (default `xfce`), `KAWORI_TEST_HYPR_SHELL`
 (`caelestia` or `end4`), `KAWORI_TEST_DISK` and `KAWORI_TEST_ISO` to test
-another profile or a specific image. Add `--autologin` when calling
+another profile or a specific image. `KAWORI_TEST_BIOS=1` uses SeaBIOS instead
+of OVMF, and `KAWORI_TEST_AUTOLOGIN=1` logs the test user in before the smoke
+run. Add `--autologin` when calling
 `scripts/vm/e2e-install.py` directly to log `test` in before the smoke run; it
 creates the `autologin` group that LightDM's PAM stack expects and starts a
 graphics seat, so the session, D-Bus and audio checks run.

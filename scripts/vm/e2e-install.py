@@ -235,8 +235,15 @@ class QGA:
 
 
 def boot_qemu(
-    disk, iso, serial_sock, qga_sock, qemu_log, boot, uefi,
-    serial_file=None, graphics=False,
+    disk,
+    iso,
+    serial_sock,
+    qga_sock,
+    qemu_log,
+    boot,
+    uefi,
+    serial_file=None,
+    graphics=False,
 ):
     args = [
         "qemu-system-x86_64",
@@ -277,13 +284,14 @@ def boot_qemu(
         args += ["-device", "virtio-vga", "-usb", "-device", "usb-tablet"]
     else:
         args += ["-vga", "none"]
-    code, variables = uefi
-    args += [
-        "-drive",
-        f"if=pflash,format=raw,readonly=on,file={code}",
-        "-drive",
-        f"if=pflash,format=raw,file={variables}",
-    ]
+    if uefi:
+        code, variables = uefi
+        args += [
+            "-drive",
+            f"if=pflash,format=raw,readonly=on,file={code}",
+            "-drive",
+            f"if=pflash,format=raw,file={variables}",
+        ]
     if iso:
         args += ["-cdrom", str(iso)]
     return subprocess.Popen(args, stdout=qemu_log.open("wb"), stderr=subprocess.STDOUT)
@@ -348,6 +356,7 @@ def install_phase(
         log_dir / "e2e-install-qemu.log",
         "order=d,menu=on",
         uefi,
+        graphics=uefi is None,
     )
     serial = None
     try:
@@ -533,6 +542,11 @@ def main():
         "--keep", action="store_true", help="keep a failed disk for inspection"
     )
     ap.add_argument(
+        "--bios",
+        action="store_true",
+        help="boot with SeaBIOS instead of UEFI/OVMF",
+    )
+    ap.add_argument(
         "--autologin",
         action="store_true",
         help="log the test user in before the smoke run when supported",
@@ -573,13 +587,16 @@ def main():
             path.unlink()
         except FileNotFoundError:
             pass
-    uefi_code, uefi_template = find_ovmf()
-    # The installer writes its EFI boot entry into this file, so both phases
-    # must use the same copy.
-    uefi_vars = log_dir / "e2e-OVMF_VARS.fd"
-    if not ns.smoke_only:
-        uefi_vars.write_bytes(Path(uefi_template).read_bytes())
-    uefi = (uefi_code, uefi_vars)
+    if ns.bios:
+        uefi = None
+    else:
+        uefi_code, uefi_template = find_ovmf()
+        # The installer writes its EFI boot entry into this file, so both
+        # phases must use the same copy.
+        uefi_vars = log_dir / "e2e-OVMF_VARS.fd"
+        if not ns.smoke_only:
+            uefi_vars.write_bytes(Path(uefi_template).read_bytes())
+        uefi = (uefi_code, uefi_vars)
 
     print(f"iso:  {iso}", flush=True)
     print(f"disk: {disk}", flush=True)

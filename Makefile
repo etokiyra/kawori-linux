@@ -15,6 +15,8 @@ KAWORI_TEST_PROFILE ?= xfce
 KAWORI_TEST_HYPR_SHELL ?=
 KAWORI_TEST_DISK ?= /tmp/opencode/kawori-e2e.qcow2
 KAWORI_TEST_ISO ?=
+KAWORI_TEST_BIOS ?=
+KAWORI_TEST_AUTOLOGIN ?=
 
 .PHONY: help check fetch packages offline-repo verify-repo pkgs iso iso-online iso-offline vm test test-fresh publish clean distclean
 
@@ -90,6 +92,8 @@ test-fresh:
 	if [ -n "$(KAWORI_TEST_HYPR_SHELL)" ]; then \
 		args="$$args --hypr-shell $(KAWORI_TEST_HYPR_SHELL)"; \
 	fi; \
+	if [ -n "$(KAWORI_TEST_BIOS)" ]; then args="$$args --bios"; fi; \
+	if [ -n "$(KAWORI_TEST_AUTOLOGIN)" ]; then args="$$args --autologin"; fi; \
 	exec ./scripts/vm/e2e-install.py $$args
 
 publish:
