@@ -198,13 +198,24 @@ install_pkgs() {
 		first_sync=1
 	fi
 	log "Installing: ${pkgs[*]}"
-	pacman --root "$KAWORI_TARGET" \
-		--dbpath "$KAWORI_TARGET/var/lib/pacman" \
-		--cachedir "$KAWORI_TARGET/var/cache/pacman/pkg" \
-		--config "$KAWORI_TARGET_PACMAN_CONF" \
-		--disable-sandbox --noconfirm --needed "$sync" "${pkgs[@]}" ||
-		die "pacman failed to install: ${pkgs[*]}"
-	[ "$first_sync" -eq 0 ] || KAWORI_PACMAN_SYNCED=1
+	local attempt
+	for attempt in 1 2 3; do
+		if pacman --root "$KAWORI_TARGET" \
+			--dbpath "$KAWORI_TARGET/var/lib/pacman" \
+			--cachedir "$KAWORI_TARGET/var/cache/pacman/pkg" \
+			--config "$KAWORI_TARGET_PACMAN_CONF" \
+			--disable-sandbox --noconfirm --needed \
+			"$sync" "${pkgs[@]}"; then
+			[ "$first_sync" -eq 0 ] || KAWORI_PACMAN_SYNCED=1
+			return 0
+		fi
+		if [ "$attempt" -lt 3 ]; then
+			warn "pacman transaction failed (attempt $attempt of 3); retrying"
+			sleep 5
+			sync=-Sy
+		fi
+	done
+	die "pacman failed to install after 3 attempts: ${pkgs[*]}"
 }
 
 install_base() {

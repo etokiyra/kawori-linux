@@ -151,6 +151,10 @@ format may change before the first release.
 
 ### Fixed
 
+- A failed pacman transaction is retried up to three times. Artix mirrors
+  sometimes drop below the default 1 B/s watchdog during a large desktop
+  transaction, which aborted the install with "failed to commit transaction
+  (unexpected error)" instead of giving another mirror a chance.
 - MATE applied the cursor theme to `org.mate.interface`, which MATE does not
   use. Set and check `org.mate.peripherals-mouse cursor-theme` instead.
 - `kawori-theme` detects the running desktop from the session processes when
