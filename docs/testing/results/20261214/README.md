@@ -319,3 +319,23 @@ The mode file `CosmicTheme.Mode/v1/is_dark` and the background
 `CosmicBackground/v1/all` RON file both read back correctly. The Hanami
 palette/accent is not generated into COSMIC's theme bundle yet; mode and
 wallpaper are the applied part.
+
+## Release-image XFCE wallpaper regression
+
+Installing XFCE from the release image showed the LightDM theme and the GTK
+settings but left XFCE's default blue wallpaper on screen.
+
+Cause: the skel file and `kawori-theme` wrote `monitor0`, while XFCE keys
+wallpapers by the connected output name. On QEMU that is `Virtual-1`, so the
+value landed on `/backdrop/screen0/monitor0/workspace0/last-image` and xfdesktop
+ignored it. `--check` only looked for the path somewhere in the XML, so it
+reported a false pass. The X11 profile also lacked `xorg-xrandr`.
+
+Fix: `kawori-theme` queries connected outputs with `xrandr`, sets
+`monitor<output>/workspace0/last-image` and `image-style`, and `--check`
+verifies the connected output. `xorg-xrandr` is now an X11 profile dependency.
+
+Verified on the installed release-image disk: `xrandr` reports `Virtual-1`,
+`monitorVirtual-1` contains the Hanami wallpaper, the screenshot is near-black
+Hanami colours instead of XFCE blue, and the check prints
+`ok XFCE wallpaper (Virtual-1)`.
