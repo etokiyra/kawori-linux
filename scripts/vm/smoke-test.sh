@@ -289,12 +289,18 @@ run_shell "Hanami rice assets present" "kawori-theme --check"
 
 section "D-Bus session"
 dbus_addr="${DBUS_SESSION_BUS_ADDRESS:-}"
+if [ -z "$dbus_addr" ] && [ -S "$XDG_RUNTIME_DIR/bus" ]; then
+	dbus_addr="unix:path=$XDG_RUNTIME_DIR/bus"
+fi
 if [ -z "$dbus_addr" ]; then
-	hypr_pid="$(pgrep -u "$UID_NUM" -x Hyprland 2>/dev/null | head -1)"
-	if [ -n "$hypr_pid" ] && [ -r "/proc/$hypr_pid/environ" ]; then
-		dbus_addr="$(tr '\0' '\n' < "/proc/$hypr_pid/environ" |
+	for proc in Hyprland xfce4-session plasmashell cinnamon-session \
+		mate-session lxqt-session; do
+		sess_pid="$(pgrep -u "$UID_NUM" -x "$proc" 2>/dev/null | head -1)"
+		[ -n "$sess_pid" ] && [ -r "/proc/$sess_pid/environ" ] || continue
+		dbus_addr="$(tr '\0' '\n' < "/proc/$sess_pid/environ" |
 			sed -n 's/^DBUS_SESSION_BUS_ADDRESS=//p' | head -1)"
-	fi
+		[ -n "$dbus_addr" ] && break
+	done
 fi
 if [ -n "$dbus_addr" ]; then
 	ok "graphical session bus address found"
