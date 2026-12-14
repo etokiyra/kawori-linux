@@ -184,3 +184,16 @@ as root at the login screen:
 
 The MATE failure is why the check now reads the desktop's own settings instead
 of trusting the GTK file alone.
+
+## Fresh install on LXQt
+
+Same serial test image and UEFI/autologin path, LXQt profile:
+
+- Installed `kawori-rice 0.3.1-5` from the ISO snapshot.
+- Session reached the desktop as `test`.
+- Smoke: **42 pass, 2 warn, 0 fail** (`sshd` stopped, no Spice channel).
+- `kawori-theme --check` read the LXQt config back: icon theme, cursor theme
+  and wallpaper all `ok`.
+
+`pcmanfm-qt --set-wallpaper` aborts when run without the session bus, so the
+harness relies on the written `settings.conf`; the check confirms that value.
