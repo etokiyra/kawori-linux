@@ -42,7 +42,7 @@ test image.
 - [ ] UEFI install creates `/boot/efi` and a GRUB EFI entry.
 - [ ] BIOS install writes the `i386-pc` GRUB core.
 - [ ] ext4, XFS and Btrfs roots boot.
-- [ ] LUKS root prompts for the passphrase at boot.
+- [x] LUKS root prompts for the passphrase at boot (harness answers on serial, 2026-12-16).
 - [ ] The user is in `wheel` and can `sudo`.
 - [ ] The target contains `/var/db/kawori/repo` and `[kawori]` in pacman.conf.
 - [ ] With Arch repos enabled, the target's pacman.conf has `[extra]` and
@@ -138,7 +138,9 @@ installed system does not enable SSH by default. The result lands in
 
 Set `KAWORI_TEST_PROFILE` (default `xfce`), `KAWORI_TEST_HYPR_SHELL`
 (`caelestia` or `end4`), `KAWORI_TEST_DISK` and `KAWORI_TEST_ISO` to test
-another profile or a specific image. `KAWORI_TEST_FS` picks `ext4` (default),
+another profile or a specific image. `scripts/vm/e2e-install.py --luks` installs
+a LUKS2 root, patches the guest GRUB config to use the serial console, answers
+the passphrase during the smoke boot, then runs the normal checks. `KAWORI_TEST_FS` picks `ext4` (default),
 `xfs` or `btrfs`. `KAWORI_TEST_BIOS=1` uses SeaBIOS instead
 of OVMF, and `KAWORI_TEST_AUTOLOGIN=1` logs the test user in before the smoke
 run. Add `--autologin` when calling

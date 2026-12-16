@@ -67,19 +67,36 @@ poweroff -f
 """
 
 
-def serve(repo, profile, trace=False, diag=False, hypr_shell=None, fs="ext4"):
+def serve(repo, profile, trace=False, diag=False, hypr_shell=None, fs="ext4", luks=False):
     runner = "bash -x kawori-install" if trace else "kawori-install"
     extra = f" --hypr-shell {hypr_shell}" if hypr_shell else ""
+    luks_opt = " --luks" if luks else ""
+    feed = "test\\ntest\\n\\ntest\\ntest\\n" if luks else "test\\ntest\\n\\n"
+    patch = ""
+    if luks:
+        patch = r"""
+  mkdir -p /mnt/bp
+  if mount /dev/vda2 /mnt/bp; then
+    cfg=/mnt/bp/grub/grub.cfg
+    if [ -f "$cfg" ]; then
+      sed -i 's/[[:space:]]quiet//g' "$cfg" || true
+      sed -i '/^[[:space:]]*linux[[:space:]]/ s/$/ console=tty0 console=ttyS0,115200/' "$cfg" || true
+      { printf 'insmod serial\nserial --unit=0 --speed=115200\nterminal_input console serial\nterminal_output console serial\n'; cat "$cfg"; } > /tmp/grub.patched
+      mv /tmp/grub.patched "$cfg"
+    fi
+    sync
+    umount /mnt/bp
+  fi"""
     if diag:
         install = DIAG
     else:
         install = f"""#!/bin/sh
 set -eu
-if printf 'test\\ntest\\n\\n' | {runner} \\
+if printf '{feed}' | {runner} \\
   --yes --online --disk /dev/vda --profile {profile} --user test \\
   --hostname kawori --timezone UTC --locale en_US.UTF-8 --keymap us \\
-  --fs {fs} --layout full --kernel linux-lts --no-recommended{extra}; then
-  echo KAWORI-INSTALL-OK
+  --fs {fs} --layout full --kernel linux-lts --no-recommended{extra}{luks_opt}; then
+  echo KAWORI-INSTALL-OK{patch}
 else
   echo KAWORI-INSTALL-FAIL
 fi
@@ -346,8 +363,9 @@ def install_phase(
     profile="xfce",
     hypr_shell=None,
     fs="ext4",
+    luks=False,
 ):
-    server = serve(repo, profile, trace, diag, hypr_shell, fs)
+    server = serve(repo, profile, trace, diag, hypr_shell, fs, luks)
     port = server.server_address[1]
     qemu = boot_qemu(
         disk,
@@ -472,7 +490,8 @@ def enable_autologin(agent, profile):
 
 
 def smoke_phase(
-    repo, disk, serial_sock, qga_sock, log_dir, uefi, profile="xfce", autologin=False
+    repo, disk, serial_sock, qga_sock, log_dir, uefi, profile="xfce", autologin=False,
+    luks=False,
 ):
     for path in (serial_sock, qga_sock):
         try:
@@ -489,13 +508,36 @@ def smoke_phase(
         log_dir / "e2e-smoke-qemu.log",
         "order=c",
         uefi,
-        log_dir / "e2e-smoke-serial.log",
+        None if luks else log_dir / "e2e-smoke-serial.log",
         graphics=True,
     )
+    serial = None
     try:
         end = time.monotonic() + 120
         while time.monotonic() < end and not qga_sock.exists():
             time.sleep(0.5)
+        if luks:
+            end = time.monotonic() + 120
+            while time.monotonic() < end and not serial_sock.exists():
+                time.sleep(0.5)
+            serial = Serial(serial_sock, log_dir / "e2e-smoke-serial.log")
+            end = time.monotonic() + 240
+            pressed = False
+            sent = False
+            while time.monotonic() < end:
+                serial.read_for(1)
+                plain = ANSI.sub(b"", bytes(serial.buf))
+                if not pressed and b"GNU GRUB" in plain:
+                    serial.send("\n")
+                    pressed = True
+                if b"assphrase" in plain.lower():
+                    serial.send("test\n")
+                    sent = True
+                    break
+            if not sent:
+                print("smoke: no LUKS passphrase prompt", file=sys.stderr)
+                return 1
+            print("smoke: LUKS passphrase sent", flush=True)
         agent = QGA(qga_sock)
         try:
             if not agent.wait(300):
@@ -546,6 +588,8 @@ def smoke_phase(
         finally:
             agent.close()
     finally:
+        if serial:
+            serial.close()
         server.shutdown()
         server.server_close()
         if qemu.poll() is None:
@@ -564,6 +608,11 @@ def main():
     ap.add_argument("--profile", default="xfce")
     ap.add_argument("--fs", choices=("ext4", "xfs", "btrfs"), default="ext4")
     ap.add_argument("--hypr-shell", choices=("caelestia", "end4"))
+    ap.add_argument(
+        "--luks",
+        action="store_true",
+        help="install with a LUKS2 root and patch GRUB to ask over serial",
+    )
     ap.add_argument("--install-timeout", type=int, default=3600)
     ap.add_argument(
         "--keep", action="store_true", help="keep a failed disk for inspection"
@@ -637,6 +686,7 @@ def main():
             uefi,
             ns.profile,
             ns.autologin,
+            ns.luks,
         )
     fresh_disk(disk)
     try:
@@ -654,6 +704,7 @@ def main():
             ns.profile,
             ns.hypr_shell,
             ns.fs,
+            ns.luks,
         )
         if rc != 0 or ns.diag:
             return rc
@@ -666,6 +717,7 @@ def main():
             uefi,
             ns.profile,
             ns.autologin,
+            ns.luks,
         )
     finally:
         if not ns.keep:

@@ -39,7 +39,7 @@ If you only read one section, read [Immediate queue](#immediate-queue).
 | --- | --- | --- | --- |
 | Base | Artix rolling, pacman, glibc, OpenRC, Arch `extra`/`multilib` | One QEMU/UEFI install reached a working Caelestia session | Production repository, mirroring, upgrade policy |
 | ISO | Offline and online variants remastered from the pinned Artix image; the base image is re-verified at build time | The image behind the Caelestia install booted; no full boot matrix | Full boot matrix, signed images, release notes |
-| Installer | GPT, UEFI/BIOS, ext4/XFS/Btrfs, swapfile, LUKS2 root, manual layout, profiles; validation and cleanup fixes in the tree | Caelestia install; fresh XFCE installs on UEFI and BIOS | XFS, Btrfs, LUKS, manual layout, other profiles |
+| Installer | GPT, UEFI/BIOS, ext4/XFS/Btrfs, swapfile, LUKS2 root, manual layout, profiles; validation and cleanup fixes in the tree | Caelestia; fresh XFCE installs on UEFI/BIOS with ext4, XFS, Btrfs and LUKS2; all profile sessions | Manual layout, real hardware |
 | Desktops | XFCE, Plasma 6, Cinnamon, MATE, LXQt, Hyprland, none | Caelestia, XFCE, Cinnamon, MATE, LXQt, Plasma, none, fresh end-4 | Hyprland session-level check at the greeter |
 | Hyprland | greetd/tuigreet, Caelestia, end-4, rice, ydotool, OpenRC bits | Caelestia in QEMU/UEFI | end-4, BIOS, hardware, light/dark, input |
 | `rei` / `rias` | Packaged; `rias` 0.1.0 in the repository | `rei` checks passed in the Caelestia smoke run | AUR edge cases, recovery, broader usage |
@@ -204,7 +204,7 @@ profile. None of it has a recorded VM run yet.
 - [ ] UEFI install creates `/boot/efi` and a GRUB EFI entry.
 - [ ] BIOS install writes the `i386-pc` core.
 - [ ] ext4, XFS and Btrfs roots boot.
-- [ ] LUKS2 root prompts for the passphrase and boots.
+- [x] LUKS2 root prompts for the passphrase and boots (XFCE/UEFI, 2026-12-16).
 - [ ] Manual layout works with an existing ESP and root partition.
 - [ ] Manual layout refuses invalid or conflicting partitions.
 - [ ] The user is in `wheel` and `sudo` works.

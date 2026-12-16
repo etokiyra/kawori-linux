@@ -30,3 +30,24 @@ out/kawori-online-x86_64-20261216.iso
 Built with `kawori-rice 0.3.1-8`, `kawori-desktop-x11 0.1.0-2`,
 `kawori-greeter 0.1.0-4` and `kawori-installer 0.1.0-34`. Both `sha256sum -c`
 checks pass.
+
+## Fresh XFCE install on LUKS2
+
+Installed from the serial test image with `--profile xfce --luks --autologin`:
+
+- Layout: `vda1` ESP, `vda2` ext4 `/boot`, `vda3` `crypto_LUKS` 2 mapped to
+  `/dev/mapper/kawori-root` (ext4 root).
+- The harness patched the installed GRUB config from the live guest to add
+  the serial console and `console=ttyS0`, then answered
+  `Enter passphrase for /dev/vda3:` with the test passphrase on boot.
+- Installed system booted, LightDM logged `test` in, and smoke reported
+  **42 pass, 2 warn, 0 fail** (`sshd` stopped, no Spice channel).
+
+Confirmed from the guest cmdline and mounts:
+
+```text
+cryptdevice=UUID=d202668a-...:kawori-root ... console=tty0 console=ttyS0,115200
+/dev/mapper/kawori-root ext4 22G
+/dev/vda2 ext4 973.4M /boot
+/dev/vda3 crypto_LUKS 2
+```
