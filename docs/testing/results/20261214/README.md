@@ -339,3 +339,9 @@ Verified on the installed release-image disk: `xrandr` reports `Virtual-1`,
 `monitorVirtual-1` contains the Hanami wallpaper, the screenshot is near-black
 Hanami colours instead of XFCE blue, and the check prints
 `ok XFCE wallpaper (Virtual-1)`.
+
+### Release-image retest
+
+The rebuilt release image (`5a2d1b9f…`, with `kawori-rice 0.3.1-8` and
+`xorg-xrandr`) was installed with the XFCE profile and tested by the user:
+the theme and the Hanami wallpaper applied correctly on first login.
