@@ -345,3 +345,18 @@ Hanami colours instead of XFCE blue, and the check prints
 The rebuilt release image (`5a2d1b9f…`, with `kawori-rice 0.3.1-8` and
 `xorg-xrandr`) was installed with the XFCE profile and tested by the user:
 the theme and the Hanami wallpaper applied correctly on first login.
+
+## LightDM Kawori-Greeter theme
+
+`kawori-greeter 0.1.0-4` adds the `Kawori-Greeter` GTK theme for
+`lightdm-gtk-greeter`: a translucent login card over the Hanami wallpaper,
+rounded fields, a muted `#D8A7A0` accent button and dark panels. The installer
+writes `/etc/lightdm/lightdm-gtk-greeter.conf.d/10-kawori.conf` with mode
+`644` in a `755` directory instead of owning the package's config file.
+
+Verified on the XFCE disk: the greeter reads the drop-in
+(`[Configuration] Reading file .../10-kawori.conf`), renders the Hanami
+wallpaper with the `test` login window, and the screenshot contains the
+accent button (`76x33`, 2142 exact `#D8A7A0` pixels). Two issues were fixed
+during testing: the drop-in directory needed `755` for the `lightdm` user, and
+`#login_window .button` outranked `#login_button`, hiding the accent fill.

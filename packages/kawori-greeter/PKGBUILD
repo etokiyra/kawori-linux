@@ -1,7 +1,7 @@
 # Maintainer: Kawori Linux <etokiyra@users.noreply.github.com>
 pkgname=kawori-greeter
 pkgver=0.1.0
-pkgrel=2
+pkgrel=4
 pkgdesc="Neutral Hanami greeter theme for SDDM and LightDM"
 arch=('any')
 url="https://kaworilinux.org"
@@ -15,4 +15,8 @@ package() {
     "$pkgdir/usr/share/sddm/themes/kawori/theme.conf"
   install -Dm644 "$startdir/files/sddm/kawori/Main.qml" \
     "$pkgdir/usr/share/sddm/themes/kawori/Main.qml"
+  install -Dm644 "$startdir/files/themes/Kawori-Greeter/index.theme" \
+    "$pkgdir/usr/share/themes/Kawori-Greeter/index.theme"
+  install -Dm644 "$startdir/files/themes/Kawori-Greeter/gtk-3.0/gtk.css" \
+    "$pkgdir/usr/share/themes/Kawori-Greeter/gtk-3.0/gtk.css"
 }

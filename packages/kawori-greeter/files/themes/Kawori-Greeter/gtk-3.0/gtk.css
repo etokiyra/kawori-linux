@@ -1,0 +1,129 @@
+/* Kawori-Greeter: neutral Hanami styling for lightdm-gtk-greeter.
+ * The greeter paints the wallpaper behind this; the theme only draws a
+ * translucent card, rounded fields, a muted accent button and dark panels. */
+
+.lightdm-gtk-greeter {
+    background-color: rgba(16, 13, 16, 0.18);
+    color: #f4ede8;
+}
+
+#panel_window {
+    background-color: rgba(16, 13, 16, 0.72);
+    color: #e8dfd9;
+    border: none;
+    box-shadow: none;
+    text-shadow: none;
+}
+
+#panel_window menubar,
+#panel_window .menubar,
+#panel_window .menuitem {
+    background-color: transparent;
+    color: #e8dfd9;
+    text-shadow: none;
+    box-shadow: none;
+}
+
+#panel_window .menuitem:hover {
+    color: #d8a7a0;
+}
+
+menu,
+.menu {
+    background-color: #1b1519;
+    color: #f4ede8;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 10px;
+    padding: 6px;
+}
+
+menuitem,
+.menuitem {
+    color: #f4ede8;
+    border-radius: 6px;
+    padding: 6px 10px;
+}
+
+menuitem:hover,
+.menuitem:hover {
+    background-color: rgba(216, 167, 160, 0.18);
+}
+
+#login_window,
+#shutdown_dialog,
+#restart_dialog {
+    background-color: rgba(18, 15, 18, 0.86);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 24px;
+    box-shadow: 0 18px 60px rgba(0, 0, 0, 0.5);
+    color: #f4ede8;
+}
+
+#content_frame,
+#buttonbox_frame {
+    background-color: transparent;
+    border: none;
+    box-shadow: none;
+}
+
+#login_window .entry {
+    background-color: rgba(255, 255, 255, 0.10);
+    background-image: none;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 10px;
+    color: #f4ede8;
+    padding: 8px 12px;
+    box-shadow: none;
+}
+
+#login_window .entry:focus {
+    border-color: #d8a7a0;
+}
+
+#login_window .button,
+#shutdown_dialog .button,
+#restart_dialog .button {
+    background-color: rgba(255, 255, 255, 0.08);
+    background-image: none;
+    border: 1px solid rgba(255, 255, 255, 0.10);
+    border-radius: 10px;
+    color: #f4ede8;
+    box-shadow: none;
+    padding: 8px 18px;
+}
+
+#login_window .button:hover,
+#shutdown_dialog .button:hover,
+#restart_dialog .button:hover {
+    background-color: rgba(255, 255, 255, 0.14);
+}
+
+#login_window #login_button,
+#login_window .button.default {
+    background-color: #d8a7a0;
+    background-image: none;
+    color: #171313;
+    border: none;
+    border-radius: 10px;
+    box-shadow: none;
+    padding: 8px 18px;
+}
+
+#login_window #login_button:hover,
+#login_window .button.default:hover {
+    background-color: #e3b7b0;
+}
+
+#login_window #user_combobox {
+    color: #f4ede8;
+}
+
+#greeter_infobar {
+    background-color: rgba(80, 32, 32, 0.88);
+    border-radius: 10px;
+    color: #f4ede8;
+}
+
+#greeter_infobar label {
+    color: #f4ede8;
+}

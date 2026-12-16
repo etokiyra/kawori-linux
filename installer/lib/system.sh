@@ -327,19 +327,25 @@ EOF
 user-session=$session
 session-wrapper=/usr/bin/kawori-lightdm-session
 EOF
-			cat > "$KAWORI_TARGET/etc/lightdm/lightdm-gtk-greeter.conf" <<'EOF'
+			mkdir -p "$KAWORI_TARGET/etc/lightdm/lightdm-gtk-greeter.conf.d"
+			chmod 755 "$KAWORI_TARGET/etc/lightdm" \
+				"$KAWORI_TARGET/etc/lightdm/lightdm-gtk-greeter.conf.d"
+			cat > "$KAWORI_TARGET/etc/lightdm/lightdm-gtk-greeter.conf.d/10-kawori.conf" <<'EOF'
 [greeter]
 background=/usr/share/backgrounds/kawori/kawori-dark-3840x2160.png
-theme-name=Arc-Dark
+theme-name=Kawori-Greeter
 icon-theme-name=Papirus-Dark
 cursor-theme-name=Bibata-Modern-Ice
 font-name=Inter 10
 xft-antialias=1
 xft-hintstyle=hintslight
 xft-rgba=rgb
+hide-user-image=true
+position=50% 50%
 indicators=~host;~spacer;~clock;~spacer;~session;~power
 clock-format=%H:%M
 EOF
+			chmod 644 "$KAWORI_TARGET/etc/lightdm/lightdm-gtk-greeter.conf.d/10-kawori.conf"
 			;;
 	esac
 
