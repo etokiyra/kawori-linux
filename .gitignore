@@ -34,3 +34,6 @@ src/
 
 # makepkg VCS source cache for the rei package
 /packages/rei/rei/
+
+__pycache__/
+*.pyc
