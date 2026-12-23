@@ -19,9 +19,9 @@ short version: write like a person, not a product page.
   the daemon has no `*-openrc` package; prefer `*-openrc` from Artix.
 - **Use GPL-2.0-compatible code.** Keep copyright headers when adapting
   scripts.
-- **Never put destructive installer code behind a default path.** The
-  installer must default to a dry-run/plan. Destructive steps require an
-  explicit flag and a confirmation.
+- **Confirm before destroying data.** The normal installer is interactive and
+  must not format anything before its explicit erase confirmation. `--dry-run`
+  changes nothing; unattended erasure requires the explicit `--yes` flag.
 - **Test in QEMU.** A change to the installer, services or ISO is not done
   until it has booted in a VM.
 

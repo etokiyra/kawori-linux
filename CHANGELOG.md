@@ -97,8 +97,8 @@ format may change before the first release.
   drop the Kawori key), and disables `hwclock` in the live image to avoid the
   ~50 second RTC wait in QEMU.
 - The installer profiles are now XFCE (default), KDE Plasma 6, Cinnamon,
-  MATE, LXQt and Hyprland, plus the no-desktop profile. Hyprland is online-only
-  and asks for Caelestia or end-4.
+  MATE, LXQt, Hyprland and experimental COSMIC, plus the no-desktop profile.
+  Hyprland is online-only and asks for Caelestia or end-4.
 - `rei` is now a Rust package manager backed directly by `libalpm`, not a
   wrapper around the pacman binary. It adds a transaction summary, parallel
   prefetching, lowercase shortcuts, recursive AUR dependency builds, a PKGBUILD
@@ -162,6 +162,28 @@ format may change before the first release.
 - `void-mklive`, `xbps-src`, `kawori-src.sh` and the static XBPS tooling.
 
 ### Fixed
+
+- `make test-lint` now has a recipe and actually runs `scripts/test-lint.sh`.
+- The installer requires the Kawori public key and mandatory package
+  signatures instead of falling back to `Optional TrustAll`. The ISO snapshot
+  is preferred only during installation; the finished target prefers the
+  remote repository so updates are not pinned to the image.
+- Manual layouts canonicalize every selected partition, reject aliases for the
+  same partition, require FAT for a preserved ESP, refuse `/` or an already
+  mounted target, and check swap capacity before formatting.
+- Missing required services, system accounts and live-image provisioning steps
+  now fail instead of producing a false-success install or ISO. Build signals
+  stop the ISO build after cleanup rather than letting it resume.
+- Installer logs are refreshed on the target on success and failure, including
+  late shell and bootloader stages.
+- COSMIC appears in the interactive profile menu, and internal package lists
+  are no longer advertised as profiles.
+- Wi-Fi password fallback uses `nmcli --ask` over stdin rather than exposing
+  the PSK in process arguments; escaped colons and backslashes in SSIDs are
+  parsed correctly.
+- The VM smoke test fails on stopped required services/display managers and,
+  with autologin, on a missing login session, D-Bus bus or audio. The install
+  harness requires an explicit success marker.
 
 - XFCE wallpapers are set on the real connected output (`monitorVirtual-1`,
   `monitorHDMI-1`, ...) from `xrandr`, not only `monitor0`. XFCE ignored the

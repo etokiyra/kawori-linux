@@ -30,8 +30,8 @@ documentation, not a requirement: packages build independently, and
 - `kawori-base` — the base metapackage plus the NetworkManager drop-in.
 - `kawori-desktop-common` — shared desktop, portal, audio and font packages.
 - `kawori-desktop-x11` — Xorg server, xinit and the X11 input driver.
-- `kawori-desktop-{xfce,plasma,cinnamon,mate,lxqt,hyprland,none}` — desktop
-  profile metapackages.
+- `kawori-desktop-{xfce,plasma,cinnamon,mate,lxqt,hyprland,cosmic,none}` —
+  desktop profile metapackages.
 - `kawori-installer` — the installer and its live-environment dependencies.
 - `rei`, `rias`, `yay-bin` — package helpers built from upstream git or
   release tarballs.

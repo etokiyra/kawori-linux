@@ -49,6 +49,8 @@ project README is [`../README.md`](../README.md).
   D-Bus session for every desktop.
 - [`decisions/0008-hyprland-profile.md`](decisions/0008-hyprland-profile.md) — the
   Hyprland profile with Caelestia and end-4.
+- [`decisions/0010-gnome-openrc.md`](decisions/0010-gnome-openrc.md) — why GNOME
+  is not shipped in the current OpenRC profile set.
 
 ## Roadmap and changelog
 

@@ -60,7 +60,7 @@ A small pacman repository built from `packages/`:
 | `kawori-cursors` | Bibata Modern Ice cursor theme. |
 | `kawori-rice` | Hanami wallpapers, Plasma/GTK palettes, fonts, first-login hook and `/etc/skel` config. |
 | `kawori-desktop-common` | Shared desktop, Xorg, portal, font and audio dependencies. |
-| `kawori-desktop-*` | XFCE, Plasma, Cinnamon, MATE, LXQt, Hyprland and no-desktop metapackages. |
+| `kawori-desktop-*` | XFCE, Plasma, Cinnamon, MATE, LXQt, Hyprland, COSMIC and no-desktop metapackages. |
 | `kawori-installer` | The installer and the tools it needs in the live environment. |
 | `rei` | libalpm-backed package manager with an AUR workflow. |
 | `rias` | Imperative nixpkgs package manager, installed only with `--rias`. |
@@ -84,8 +84,10 @@ The ISO carries the signed overlay at `/var/db/kawori/repo`. The offline ISO
 also carries a self-contained no-desktop bundle at `/var/db/kawori/offline`.
 The installer copies the overlay and the Kawori public key into the target and
 configures both the local snapshot and `https://kaworilinux.org/repo` in the
-target's `/etc/pacman.conf`. Artix packages come from the offline bundle or
-from the Artix mirrors, depending on the selected install mode.
+target's `/etc/pacman.conf`. The snapshot is first during installation; the
+finished target uses the remote repository first so updates are not pinned to
+the ISO. Artix packages come from the offline bundle or from the Artix mirrors,
+depending on the selected install mode.
 
 ### File ownership and branding
 
@@ -167,8 +169,9 @@ session wrappers that start `dbus-run-session` for the desktop.
 
 ## Known risks and open work
 
-1. **Installer validation.** UEFI/BIOS first boot, LUKS, XFS, Btrfs and manual
-   partitioning still need the full QEMU matrix and real-hardware tests.
+1. **Installer validation.** UEFI/BIOS, ext4/XFS/Btrfs and LUKS2 have recorded
+   QEMU results. Manual partitioning, alternate kernels, failure injection and
+   real-hardware tests remain open.
 2. **Live remaster.** The rootfs repack and chroot provisioning require a full
    build on every Artix base update. There is no shortcut that avoids testing
    the rebuilt image.

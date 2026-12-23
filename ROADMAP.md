@@ -17,13 +17,13 @@ Checkbox legend:
 ## The short version
 
 Kawori has an Artix OpenRC base, a pacman installer, two ISO variants, a signed
-development repository, six installer profiles plus a no-desktop profile, and
+development repository, seven desktop profiles plus a no-desktop profile, and
 a rice. Testing ISOs are public. There is no signed release.
 
-The evidence is still thin: a Caelestia install in QEMU/UEFI (2026-12-10), and
-fresh XFCE installs from the serial test image on UEFI and BIOS plus Cinnamon,
-MATE, LXQt, Plasma, none-profile and end-4 installs (2026-12-14). Everything else in the matrix is work to
-do. Code in the tree is not a result.
+Recorded evidence includes Caelestia and end-4, COSMIC, every other desktop
+profile, XFCE on UEFI/BIOS with ext4/XFS/Btrfs, and LUKS2 root (2026-12-14 to
+2026-12-16). Manual layouts, alternate kernels, failure injection, hardware and
+many desktop details still need results. Code in the tree is not a result.
 
 The next release is not gated on new features. It is gated on running the
 existing tree through the matrix, fixing what breaks, and publishing a signed
@@ -40,7 +40,7 @@ If you only read one section, read [Immediate queue](#immediate-queue).
 | Base | Artix rolling, pacman, glibc, OpenRC, Arch `extra`/`multilib` | One QEMU/UEFI install reached a working Caelestia session | Production repository, mirroring, upgrade policy |
 | ISO | Offline and online variants remastered from the pinned Artix image; the base image is re-verified at build time | The image behind the Caelestia install booted; no full boot matrix | Full boot matrix, signed images, release notes |
 | Installer | GPT, UEFI/BIOS, ext4/XFS/Btrfs, swapfile, LUKS2 root, manual layout, profiles; validation and cleanup fixes in the tree | Caelestia; fresh XFCE installs on UEFI/BIOS with ext4, XFS, Btrfs and LUKS2; all profile sessions | Manual layout, real hardware |
-| Desktops | XFCE, Plasma 6, Cinnamon, MATE, LXQt, Hyprland, none | Caelestia, XFCE, Cinnamon, MATE, LXQt, Plasma, none, fresh end-4 | Hyprland session-level check at the greeter |
+| Desktops | XFCE, Plasma 6, Cinnamon, MATE, LXQt, Hyprland, COSMIC, none | Caelestia, end-4, COSMIC, XFCE, Cinnamon, MATE, LXQt, Plasma and none sessions | COSMIC app-level and palette/accent checks |
 | Hyprland | greetd/tuigreet, Caelestia, end-4, rice, ydotool, OpenRC bits | Caelestia in QEMU/UEFI | end-4, BIOS, hardware, light/dark, input |
 | `rei` / `rias` | Packaged; `rias` 0.1.0 in the repository | `rei` checks passed in the Caelestia smoke run | AUR edge cases, recovery, broader usage |
 | Website | Test ISOs, signed repo, wiki, FAQ, install guide | Published | Voice, stale claims, duplication with `docs/` |
@@ -75,9 +75,10 @@ explain why.
 3. Validate UEFI, BIOS, ext4, XFS, Btrfs, LUKS2 and manual layout.
 4. Boot every desktop profile once and record the evidence.
 5. Produce a production signing key and sign the first supported image.
-6. Add the COSMIC profile.
-7. Run a GNOME-on-OpenRC research spike, then decide whether to maintain the
-   patch set.
+6. Finish COSMIC application-level and palette/accent validation; keep it
+   experimental until it survives two release cycles.
+7. Carry out the GNOME-on-OpenRC decision in ADR 0010; do not ship a broken
+   profile.
 8. Fork `7.3.y` as `linux-kawori` once 7.3 is formally LTS.
 9. Add more Hyprland shells after the shell adapter exists.
 
@@ -239,7 +240,7 @@ profile. None of it has a recorded VM run yet.
 - [ ] `kawori-hyprland-setup` is idempotent.
 - [ ] `kawori-theme light|dark|auto` switches wallpaper and palette.
 - [~] `ydotoold` uses `/run/ydotoold` instead of `/tmp`.
-- [~] `i2c-dev` and `uinput` are added to `/etc/modules` by the package hook.
+- [~] `i2c-dev` and `uinput` are requested through `/etc/modules-load.d`.
 - [~] A generated `hyprland.lua` is backed up instead of deleted.
 - [ ] `ydotool` works from the session.
 - [ ] GTK apps use Papirus and Bibata Modern Ice.

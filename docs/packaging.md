@@ -73,19 +73,22 @@ signatures, that every package has a database entry, and that the fingerprint
 in `kawori.asc` matches the signing key. `scripts/build-offline-repo.sh` also
 verifies every package signature before it signs the offline index.
 
-The ISO carries the repository at `/var/db/kawori/repo`. The installer writes
-this into the target's `/etc/pacman.conf`:
+The ISO carries the repository at `/var/db/kawori/repo`. Installation uses
+that snapshot first so the package set matches the image. After the last package
+transaction, the installer leaves this remote-first configuration on the
+target:
 
 ```ini
 [kawori]
 SigLevel = Required DatabaseOptional
-Server = file:///var/db/kawori/repo
 Server = https://kaworilinux.org/repo
+Server = file:///var/db/kawori/repo
 ```
 
 Installed systems import the Kawori key with `pacman-key --add` and
 `pacman-key --lsign-key`. The key fingerprint is shipped as
-`/usr/share/kawori/kawori-keyid`.
+`/usr/share/kawori/kawori-keyid`. Missing keys or trust failures abort the
+install; package verification never falls back to `TrustAll`.
 
 ## Versioning
 

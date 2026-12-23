@@ -1,10 +1,11 @@
 # Services
 
-Kawori does not ship init scripts. It uses **Artix's native OpenRC service
-packages** (`dbus-openrc`, `elogind-openrc`, `networkmanager-openrc`,
-`bluez-openrc`, `lightdm-openrc`, `sddm-openrc`, and so on). Those packages are
-pulled in by `kawori-base` and the desktop profiles. Writing another service
-layer would be duplicate work with worse coverage.
+Kawori uses **Artix's native OpenRC service packages** (`dbus-openrc`,
+`elogind-openrc`, `networkmanager-openrc`, `bluez-openrc`, `lightdm-openrc`,
+`sddm-openrc`, and so on), pulled in by `kawori-base` and the desktop profiles.
+The one current exception is `ydotoold`: upstream ships only a systemd user
+unit, so `kawori-desktop-hyprland` provides a small OpenRC script. Kawori does
+not maintain a second general service layer.
 
 ## Enabled by the installer
 
@@ -19,7 +20,7 @@ layer would be duplicate work with worse coverage.
 | `bluetoothd` | `default` | `bluez-openrc` | unless Bluetooth is disabled |
 | `lightdm` | `default` | `lightdm-openrc` | XFCE, Cinnamon, MATE, LXQt |
 | `sddm` | `default` | `sddm-openrc` | Plasma |
-| `greetd` | `default` | `greetd-openrc` | Hyprland |
+| `greetd` | `default` | `greetd-openrc` | Hyprland and COSMIC |
 | `ydotoold` | `default` | shipped by `kawori-desktop-hyprland` | Hyprland |
 | `modules` | `boot` | `openrc` | Hyprland (`i2c-dev`, `uinput`) |
 | `spice-vdagentd` | `default` | `spice-vdagent-openrc` | `--vm-guest` |

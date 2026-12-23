@@ -48,7 +48,7 @@ kawori-install
 
 | Option | Meaning |
 | --- | --- |
-| `--profile NAME` | `xfce` (default), `plasma`, `cinnamon`, `mate`, `lxqt`, `hyprland`, `none` |
+| `--profile NAME` | `xfce` (default), `plasma`, `cinnamon`, `mate`, `lxqt`, `hyprland`, `cosmic`, `none` |
 | `--online` / `--offline` | Installation source; offline is no-desktop only and needs the offline ISO |
 | `--disk DEVICE` | Target disk, e.g. `/dev/vda`, `/dev/nvme0n1` or a `/dev/disk/by-id/...` path |
 | `--hostname NAME` | Default `kawori` |
@@ -78,10 +78,11 @@ kawori-install
 | `--dry-run` / `--plan` | Print the plan without changing anything |
 
 Manual layout is an advanced path. It formats the selected root and `/boot`
-partitions; the ESP is kept unless `--format-esp` is given. With `--yes`,
-manual layout also needs the partition arguments explicitly. `--disk` resolves
-`/dev/disk/by-id/...` symlinks before it builds partition paths or compares the
-target against the running root disk.
+partitions; a FAT ESP is kept unless `--format-esp` is given. A non-FAT ESP must
+be formatted explicitly. Partition paths are canonicalized before duplicate
+selections are checked. With `--yes`, manual layout also needs the partition
+arguments explicitly. `--disk` resolves `/dev/disk/by-id/...` symlinks before it
+builds partition paths or compares the target against the running root disk.
 
 `--timezone`, `--locale` and `--keymap` are validated before anything is
 written; an invalid value stops the install with the accepted examples. The
@@ -112,8 +113,8 @@ OpenRC, where there is no `systemd --user` to provide one.
 ## Kernels
 
 Kawori uses the kernels Artix ships today. A Kawori-maintained kernel is
-planned after 1.0; see [`ROADMAP.md`](../ROADMAP.md). It is not an installer
-option yet.
+planned after 1.0 (see [`ROADMAP.md`](../ROADMAP.md)) and is not an installer
+option yet; the three choices below all come from Artix.
 
 | Choice | Notes |
 | --- | --- |
@@ -152,7 +153,10 @@ choose online in the menu, or pass `--online`, to install a desktop. The
 offline bundle contains the full no-desktop dependency closure; desktop
 profiles still require the online mode. After an offline install, the target
 gets the normal online repository configuration for future updates, plus a copy
-of the offline snapshot under `/var/db/kawori/offline`.
+of the offline snapshot under `/var/db/kawori/offline`. During installation the
+local Kawori snapshot is preferred so packages match the image. The finished
+target prefers `https://kaworilinux.org/repo`, with the local snapshot as a
+fallback, so later updates are not pinned to the ISO.
 
 ## What the installer does
 

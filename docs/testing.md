@@ -1,9 +1,10 @@
 # Testing
 
 Kawori is pre-alpha. Test in QEMU first and on disposable hardware only. The
-matrix below is work to do, not a claim that it has been done. Recorded results
-are a Caelestia install in QEMU/UEFI and a fresh XFCE install from the serial
-test image.
+matrix below is work to do, not a claim that every cell has been done. Recorded
+results under `docs/testing/results/` include all current desktop profiles,
+UEFI and BIOS XFCE installs, ext4/XFS/Btrfs, and LUKS2 root. Manual layouts,
+alternate kernels, failure injection and real hardware remain open.
 
 ## Test matrix
 
@@ -14,8 +15,8 @@ test image.
 | Encryption | unencrypted, LUKS2 root with separate `/boot` |
 | Layout | full disk, manual partitions |
 | Kernel | `linux-lts`, `linux`, `linux-zen` |
-| Desktops | XFCE, Plasma, Cinnamon, MATE, LXQt, Hyprland (Caelestia/end-4), no-desktop |
-| Display manager | LightDM (XFCE/Cinnamon/MATE/LXQt), SDDM (Plasma), greetd/tuigreet (Hyprland) |
+| Desktops | XFCE, Plasma, Cinnamon, MATE, LXQt, Hyprland (Caelestia/end-4), COSMIC, no-desktop |
+| Display manager | LightDM (XFCE/Cinnamon/MATE/LXQt), SDDM (Plasma), greetd/tuigreet (Hyprland), greetd/cosmic-greeter (COSMIC) |
 | Hardware | QEMU, one physical UEFI machine, one BIOS machine |
 
 ## Live image

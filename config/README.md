@@ -38,10 +38,11 @@ wpctl status
 - XFCE/Cinnamon/MATE/LXQt: LightDM.
 - Plasma: SDDM.
 - Hyprland: greetd with tuigreet.
+- COSMIC: greetd with cosmic-greeter.
 
 Examples for autologin are in `config/desktop/`. Both files use the
 placeholder user `CHANGEME`; replace it with the real desktop user's name
 before copying the file into place (`autologin-user=` for LightDM,
 `User=` for SDDM). The installer writes the matching `user-session` and
 `session-wrapper=/usr/bin/kawori-lightdm-session` for LightDM, and the greetd
-config for Hyprland. It does not enable autologin.
+configs for Hyprland and COSMIC. It does not enable autologin.
