@@ -84,7 +84,7 @@ wifi_connect_psk() {
 		tmpdir="$(mktemp -d "${TMPDIR:-/tmp}/kawori-wifi.XXXXXX")" || tmpdir=""
 	fi
 	if [ -n "$tmpdir" ]; then
-		conn_id="kawori-$(printf '%s' "$ssid" | tr -c 'A-Za-z0-9_.-' '_')"
+		conn_id="kawori-install-$$"
 		keyfile="$tmpdir/$conn_id.nmconnection"
 		(
 			umask 077
@@ -119,7 +119,9 @@ EOF
 		nmcli connection delete "$conn_id" >/dev/null 2>&1 || true
 		warn "could not connect with a keyfile; falling back to nmcli device wifi connect"
 	fi
-	nmcli device wifi connect "$ssid" password "$password"
+	# Keep the secret out of argv even for values the keyfile parser cannot
+	# represent. printf is a bash builtin; nmcli reads the PSK from stdin.
+	printf '%s\n' "$password" | nmcli --ask device wifi connect "$ssid"
 }
 
 wifi_connect() {
