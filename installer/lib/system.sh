@@ -40,11 +40,10 @@ target_run_user() {
 enable_service() {
 	local svc="$1" runlevel="$2"
 	if [ ! -e "$KAWORI_TARGET/etc/init.d/$svc" ]; then
-		warn "service $svc is not installed; skipping"
-		return 0
+		die "required service $svc is not installed"
 	fi
 	target_chroot rc-update add "$svc" "$runlevel" >/dev/null 2>&1 ||
-		warn "could not enable $svc in $runlevel"
+		die "could not enable required service $svc in $runlevel"
 }
 
 disable_service() {
@@ -55,7 +54,8 @@ disable_service() {
 ensure_target_group() {
 	local group="$1"
 	target_chroot getent group "$group" >/dev/null 2>&1 && return 0
-	target_chroot groupadd -r "$group" 2>/dev/null || true
+	target_chroot groupadd -r "$group" 2>/dev/null ||
+		die "could not create required group $group"
 }
 
 ensure_target_user() {
@@ -63,7 +63,8 @@ ensure_target_user() {
 	target_chroot getent passwd "$user" >/dev/null 2>&1 && return 0
 	ensure_target_group "$group"
 	target_chroot useradd -r ${uid:+-u "$uid"} -g "$group" \
-		-d "$home" -s /bin/false -c "$user" "$user" 2>/dev/null || true
+		-d "$home" -s /bin/false -c "$user" "$user" 2>/dev/null ||
+		die "could not create required system user $user"
 }
 
 set_target_password() {
@@ -184,7 +185,7 @@ EOF
 	done
 	if ! target_chroot id "$USERNAME" >/dev/null 2>&1; then
 		target_chroot useradd -m \
-			-G wheel,audio,video,input,network,bluetooth,optical,storage,power \
+			-G wheel,audio,video,input,network,bluetooth,optical,storage,power,lp,scanner \
 			-s /bin/bash -c "$USERNAME" "$USERNAME" ||
 			die "could not create user $USERNAME"
 	fi
@@ -259,13 +260,15 @@ EOF
 			if ! target_chroot id greeter >/dev/null 2>&1; then
 				target_chroot useradd -r -g greeter -d /var/lib/greetd \
 					-s /bin/bash -c "greetd greeter" greeter ||
-					warn "could not create the greetd greeter user"
+					die "could not create the greetd greeter user"
 			fi
-			target_chroot usermod -aG video,render greeter >/dev/null 2>&1 || true
+			ensure_target_group render
+			target_chroot usermod -aG video,render greeter >/dev/null 2>&1 ||
+				die "could not grant the COSMIC greeter access to graphics devices"
 			mkdir -p "$KAWORI_TARGET/var/lib/greetd" \
 				"$KAWORI_TARGET/etc/greetd"
 			target_chroot chown greeter:greeter /var/lib/greetd \
-				2>/dev/null || true
+				2>/dev/null || die "could not set permissions on /var/lib/greetd"
 			cat > "$KAWORI_TARGET/etc/greetd/config.toml" <<'EOF'
 [terminal]
 # tty1-tty6 belong to OpenRC's agetty; greetd owns tty7.
@@ -289,14 +292,16 @@ EOF
 			if ! target_chroot id greeter >/dev/null 2>&1; then
 				target_chroot useradd -r -g greeter -d /var/lib/greetd \
 					-s /bin/bash -c "greetd greeter" greeter ||
-					warn "could not create the greetd greeter user"
+					die "could not create the greetd greeter user"
 			fi
-			target_chroot usermod -aG video greeter >/dev/null 2>&1 || true
+			target_chroot usermod -aG video greeter >/dev/null 2>&1 ||
+				die "could not grant the Hyprland greeter access to graphics devices"
 			mkdir -p "$KAWORI_TARGET/var/lib/greetd" \
 				"$KAWORI_TARGET/var/cache/tuigreet" \
 				"$KAWORI_TARGET/etc/greetd"
 			target_chroot chown greeter:greeter /var/lib/greetd \
-				/var/cache/tuigreet 2>/dev/null || true
+				/var/cache/tuigreet 2>/dev/null ||
+				die "could not set greeter state directory permissions"
 
 			cat > "$KAWORI_TARGET/etc/greetd/config.toml" <<'EOF'
 [terminal]
