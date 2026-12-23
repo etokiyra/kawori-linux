@@ -145,8 +145,18 @@ offline_install_defaults() {
 	INSTALL_RIAS=0
 }
 
+copy_install_log() {
+	if [ -f /tmp/kawori-install.log ] && mountpoint -q "$KAWORI_TARGET" 2>/dev/null; then
+		mkdir -p "$KAWORI_TARGET/var/log"
+		cp -f /tmp/kawori-install.log "$KAWORI_TARGET/var/log/kawori-install.log" ||
+			warn "could not preserve the installer log on the target"
+		chmod 600 "$KAWORI_TARGET/var/log/kawori-install.log"
+	fi
+}
+
 cleanup() {
 	set +e
+	copy_install_log
 	hypr_cleanup
 	rm -f "${KAWORI_TARGET:-/mnt}/etc/sudoers.d/99-kawori-rias" 2>/dev/null || true
 	rm -f "${KAWORI_TARGET:-/mnt}/etc/sudoers.d/99-kawori-hyprland" 2>/dev/null || true
@@ -569,11 +579,12 @@ install_hypr_shell
 install_rias
 install_bootloader
 
+log "Installation finished."
+copy_install_log
 sync
 resolv_conf_cleanup
 umount_pseudo "$KAWORI_TARGET"
 disk_umount
 trap - EXIT INT TERM
 
-log "Installation finished."
 log "Remove the installation media and reboot."

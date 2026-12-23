@@ -357,12 +357,9 @@ install_hypr_shell() {
 		caelestia) hypr_install_caelestia ;;
 	esac
 
-	# configure_system copied the log before this step; refresh it so
-	# AUR/end-4 failures are visible in the installed system.
-	if [ -f /tmp/kawori-install.log ]; then
-		cp -f /tmp/kawori-install.log \
-			"$KAWORI_TARGET/var/log/kawori-install.log" 2>/dev/null || true
-	fi
+	# Refresh the intermediate log so AUR/end-4 failures are visible even if a
+	# later bootloader step aborts the install.
+	copy_install_log
 
 	rm -f "$sudoers"
 	hypr_sudo_askpass_cleanup

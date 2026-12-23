@@ -354,10 +354,8 @@ EOF
 			;;
 	esac
 
-	# Keep the installer's log in the target for post-install debugging.
-	if [ -f /tmp/kawori-install.log ]; then
-		cp -f /tmp/kawori-install.log "$KAWORI_TARGET/var/log/kawori-install.log" 2>/dev/null || true
-	fi
+	# Keep an intermediate log; the entrypoint refreshes it on every exit.
+	copy_install_log
 }
 
 # Put back whatever resolver the target had before the install-time copy.

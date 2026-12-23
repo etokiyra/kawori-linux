@@ -291,10 +291,7 @@ install_rias() {
 	fi
 	rm -f "$sudoers"
 
-	if [ -f /tmp/kawori-install.log ]; then
-		cp -f /tmp/kawori-install.log \
-			"$KAWORI_TARGET/var/log/kawori-install.log" 2>/dev/null || true
-	fi
+	copy_install_log
 }
 
 install_repo_copy() {
