@@ -1,51 +1,60 @@
 # 2026-12-23 audit checkpoint
 
-**State: manual-input rejection tests passed; desktop and offline verification
-is still in progress. This is not a release.** The paused checkpoint and its
-manual-validation defect have been resolved, with further runtime tests still
-required.
+**State: manual UEFI XFCE installation and first login passed smoke
+(`pass=46 warn=1 fail=0`) on installer `0.1.0-47`; clean-shutdown rerun,
+negative retest on the rebuilt image, and offline/LUKS verification are still
+pending. This is not a release.** The paused checkpoint and its
+manual-validation defect were resolved, and successful installation exposed
+one real service-name bug that is now fixed.
 
 ## Source and artifacts
 
 - Initial safety checkpoint: `9613648` (`chore: checkpoint pre-audit working
   state`), including the pre-existing VM harness changes.
-- Source fixes after that checkpoint: 23 commits through `7497f0d`, plus this
-  resume checkpoint.
-- Installer package at the first negative run: `kawori-installer 0.1.0-45`.
-  The shared manual-validation defect identified below was fixed in commit
-  `d4a0e97`; the passing retest uses `kawori-installer 0.1.0-46`.
-- Built and signed all 20 overlay packages; `make verify-repo` passed for every
-  package, both repository indexes, database entries, and the public key.
+- Source fixes after that checkpoint include `d4a0e97` (manual validation
+  success return), `5cf85b0` (root-cause notes), `dfefb59` (negative-suite
+  evidence), `d62207f` (explicit vfat mount for the manual ESP), `fb1cdcc`
+  (correct `spice-vdagent` service name plus target GPG-agent cleanup),
+  `2b2ba6b` (guest-shutdown disconnect handling), and `90fcf68` (idempotent
+  display-manager autologin restart).
+- Installer package at the passing negative run: `kawori-installer 0.1.0-46`.
+  The service-name fix is in `0.1.0-47`.
+- Built and signed all 20 overlay packages; `make verify-repo` passed for
+  every package, both repository indexes, database entries, and the public key.
 - Test ISO: `out/kawori-test-offline-x86_64-20261223.iso` (generated, not
   committed).
-- Current fixed-image SHA-256:
+- Current `0.1.0-47` image SHA-256:
+  `4860bfb242180cb136e94085ab779401d24d1164fe5ee7881a8d17e69ec27768`.
+  The earlier `0.1.0-46` image used by the negative pass had SHA-256
   `ae833bff99e4a290925d2ae5f0fc725bdd32120dfedfac8590982f8971d8c44a`.
-  (The initial failed-manual-validation image had hash `4274b709…fc5849`.)
 - Negative-run logs are preserved in `build/test/negative-vm/` (generated and
-  ignored). The harness that produced them is tracked as
-  `scripts/vm/preflight-negative.py` and `scripts/vm/preflight-negative.sh`.
+  ignored). They are from the `0.1.0-46` image; the negative suite has not yet
+  been rerun on `0.1.0-47`.
+- Latest full manual-install serial log:
+  `build/test/e2e-install-serial.log`. `build/test/fresh-smoke.json` currently
+  reflects the failed smoke-only retest below, not the earlier passing full
+  run.
+- Disposable manual disk remains at `/tmp/opencode/kawori-manual.qcow2`
+  (4.3 GiB) and can be reused for a smoke-only retest.
 - No QEMU or ISO-build process is active at this checkpoint. No host disk or
   bootloader was written.
 
 ## Static and build checks completed
 
-- `make test-lint`: voice plus 37 shell files passed. ShellCheck, shfmt and
-  namcap were unavailable locally and were reported as skipped, not passed.
-- Python AST checks and `bash -n` on every PKGBUILD passed.
-- Markdown relative-link check passed.
-- All 217 unique external dependency names resolved in the configured repos.
-- `make check` passed, including KVM, QEMU and OVMF.
-- The first ISO attempt reached rootfs repacking and was terminated by the
-  external 600-second command timeout. The second attempt completed the ISO
-  and checksum above. Live provisioning, including the new mandatory key,
-  branding, account, service and serial-getty steps, succeeded.
-- A diagnostic VM using the older 2026-12-14 serial image returned 0 after
-  live boot, scratch GPT partitioning, FAT formatting/mounting and power-off.
-  This validated the harness only; it did not validate the new fixes.
+- `make test-lint`: voice plus 38 shell files passed. Python AST checked for
+  `scripts/vm/e2e-install.py`; `git diff --check` clean. ShellCheck, shfmt
+  and namcap were unavailable locally and reported as skipped, not passed.
+- Earlier checks: Python AST and `bash -n` on PKGBUILDs, Markdown relative
+  links, all 217 external dependency names resolved, and `make check`
+  (KVM, QEMU, OVMF).
+- Signed 20-package repository built and verified with `make verify-repo`.
+- ISO build completed with the dedicated passwordless helper
+  `sudo -n /usr/local/libexec/kawori-build-iso offline`; repacking exceeded
+  600 seconds and must not be given a short external timeout.
 
-## Negative VM result: PASS
+## Negative VM result: PASS on `0.1.0-46`
 
-The fixed ISO booted to the live root shell. `scripts/vm/preflight-negative.sh`
+The `0.1.0-46` ISO booted to the live root shell. `scripts/vm/preflight-negative.sh`
 created an ext4 root containing `keep-me`, then attempted six installs that
 must fail before formatting. All six produced their expected rejection messages
 and preserved every sentinel/mount:
@@ -58,22 +67,67 @@ and preserved every sentinel/mount:
 - pre-mounted `/mnt`, with that pre-existing mount left mounted.
 
 The final output was `KAWORI-NEGATIVE-PASS`; the passing serial and QEMU logs
-are in `build/test/negative-vm/`.
+are in `build/test/negative-vm/`. The earlier image failed four of these
+silently because `validate_partition` ended with `is_root_disk ... && die ...`:
+a safe disk returned 1, so `set -e` aborted before the intended validation.
+Commit `d4a0e97` adds an explicit success return.
 
-The initial image instead returned `KAWORI-NEGATIVE-FAIL` after four silent
-aborts. Their common cause was `validate_partition` ending with
-`is_root_disk ... && die ...`: a safe disk returned 1, so `set -e` aborted
-before the intended validation. Commit `d4a0e97` adds an explicit success
-return. The passing run above is the runtime retest of that fix.
+## Manual XFCE install on `0.1.0-47`
 
-## Tests not yet run on the new ISO
+Command:
 
-- Successful UEFI manual-layout XFCE install, reboot, first graphical login,
-  remote-first repo assertion, complete private installer log and clean guest
-  shutdown.
-- Disconnected offline LUKS2/no-desktop install and installed-system smoke.
-- Any successful desktop install from this ISO, alternate kernels, real Wi-Fi,
-  Bluetooth/audio hardware, physical firmware, suspend/resume or second-login
+```sh
+./scripts/vm/e2e-install.py \
+  --iso out/kawori-test-offline-x86_64-20261223.iso \
+  --layout manual --autologin \
+  --disk /tmp/opencode/kawori-manual.qcow2
+```
+
+The first attempt with `0.1.0-47` reached service configuration and failed
+with `required service spice-vdagentd is not installed`; the package installs
+`/etc/init.d/spice-vdagent`. Commit `fb1cdcc` corrects the installer and smoke
+test, adds target GPG-agent cleanup before unmounting, and rebuilt the image
+above. The strict mandatory-service check exposed a real bug that the previous
+warning-only path hid.
+
+The subsequent full run succeeded through installation and first login:
+
+- manual partitions, base packages, `linux-lts`, XFCE profile and VM guest
+  packages installed;
+- the existing manual ESP marker was preserved;
+- LightDM started and the XFCE session bus was reachable; audio checks passed;
+- the Kawori repo is configured remote-first;
+- the installer log is present, private, and includes the bootloader stage;
+- smoke result: `pass=46 warn=1 fail=0`; the one warning was
+  `spice-vdagent stopped (VM guest channel missing?)`, expected in this VM.
+
+After the passing smoke summary, the harness reported
+`smoke: guest did not power off cleanly: [Errno 104] Connection reset by peer`.
+The guest agent disconnected while the guest powered off. Commit `2b2ba6b`
+changes shutdown to fire-and-forget `guest-exec` and to judge success by
+QEMU's actual exit status; that modified shutdown path has not yet been rerun.
+
+A `--smoke-only --autologin` retest was then attempted against the same disk.
+It failed with `pass=41 warn=1 fail=4` (`lightdm installed but not running`,
+missing graphical session bus, `wpctl`/`pactl` failures). The cause is in the
+test harness: `enable_autologin` unconditionally ran `rc-service lightdm
+restart` even though the persisted autologin config had already started a
+session, killing the session under test. Commit `90fcf68` makes drop-in
+writes/restarts idempotent and is statically checked, but it has not yet been
+verified in a VM. This failed retest is why `fresh-smoke.json` and the smoke
+logs currently show failures.
+
+## Tests not yet run or still needed
+
+- Rerun full manual UEFI XFCE install or `--smoke-only --autologin` with the
+  idempotent harness fix; verify clean guest shutdown and that a second
+  boot/retest does not restart a live session.
+- Rerun the destructive-input negative suite on the rebuilt `0.1.0-47` ISO.
+- Refresh `build/offline` with `make offline-repo`, then run disconnected
+  offline LUKS2/no-desktop install, reboot and smoke:
+  `./scripts/vm/e2e-install.py --iso out/kawori-test-offline-x86_64-20261223.iso --offline --luks --disk /tmp/opencode/kawori-offline-luks.qcow2`.
+- Alternate kernels, BIOS combinations, other desktops, real Wi-Fi,
+  Bluetooth/audio hardware, physical firmware, suspend/resume and second-login
   testing.
 
 ## Resume here
@@ -83,18 +137,19 @@ cd /home/kiyra/Projects/kawori-linux
 make test-lint
 make verify-repo
 
-# Re-run the passing destructive-input rejection suite.
+# Verify the idempotent smoke-only path and clean shutdown using the existing disk.
+./scripts/vm/e2e-install.py \
+  --iso out/kawori-test-offline-x86_64-20261223.iso \
+  --layout manual --autologin --smoke-only \
+  --disk /tmp/opencode/kawori-manual.qcow2
+
+# Rerun the passing destructive-input rejection suite on the rebuilt image.
 python3 scripts/vm/preflight-negative.py \
   out/kawori-test-offline-x86_64-20261223.iso
 # Log: /tmp/opencode/kawori-negative-vm/serial.log
 
-# After the negative harness passes: successful manual install + first login.
-./scripts/vm/e2e-install.py \
-  --iso out/kawori-test-offline-x86_64-20261223.iso \
-  --layout manual --autologin \
-  --disk /tmp/opencode/kawori-manual.qcow2
-
-# Then: disconnected offline install, LUKS2, no desktop, reboot and smoke.
+# Refresh the offline package snapshot before the disconnected LUKS test.
+make offline-repo
 ./scripts/vm/e2e-install.py \
   --iso out/kawori-test-offline-x86_64-20261223.iso \
   --offline --luks \
@@ -110,5 +165,6 @@ sudo -n /usr/local/libexec/kawori-build-iso offline
 ```
 
 The dedicated helper works without a password; plain `sudo -n make iso-offline`
-does not. Repacking can exceed ten minutes, so do not impose the earlier
-600-second external timeout.
+does not. Repacking can exceed ten minutes, so do not impose an earlier
+600-second external timeout. This is a pre-alpha test image: it is public and
+unsigned, and no signed release exists.
