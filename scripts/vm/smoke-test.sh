@@ -415,8 +415,15 @@ if [ "$IS_ROOT" -eq 1 ] || [ -n "$SUDO" ]; then
 else
 	warn "dmesg needs root"
 fi
-[ -f /var/log/kawori-install.log ] && ok "installer log present" ||
+if [ -f /var/log/kawori-install.log ]; then
+	ok "installer log present"
+	run_shell "installer log is private" \
+		"test \"\$(stat -c %a /var/log/kawori-install.log)\" = 600"
+	run_shell "installer log includes the bootloader stage" \
+		"grep -q 'Installing GRUB' /var/log/kawori-install.log"
+else
 	warn "installer log missing"
+fi
 if [ -f /var/log/rc.log ]; then
 	grep -iE 'error|failed' /var/log/rc.log 2>/dev/null | tail -10 |
 		sed 's/^/  /'
