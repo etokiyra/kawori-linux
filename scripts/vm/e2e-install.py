@@ -19,6 +19,7 @@ import base64
 import http.server
 import json
 import re
+import shlex
 import socket
 import subprocess
 import sys
@@ -552,27 +553,48 @@ def install_phase(
 LIGHTDM_PROFILES = {"xfce", "cinnamon", "mate", "lxqt", "gnome"}
 
 
+def ensure_dropin(agent, conf, desired, service):
+    """Write a display-manager drop-in and restart only when needed.
+
+    Re-running the smoke phase used to restart LightDM/SDDM while an
+    autologin session was already active, killing the session the smoke test
+    was about to inspect.
+    """
+    parent = str(Path(conf).parent)
+    tmp = f"{conf}.new"
+    command = (
+        f"mkdir -p {shlex.quote(parent)}; "
+        f"printf %s {shlex.quote(desired)} > {shlex.quote(tmp)}; "
+        f"if ! cmp -s {shlex.quote(tmp)} {shlex.quote(conf)}; then "
+        f"mv {shlex.quote(tmp)} {shlex.quote(conf)}; "
+        f"rc-service {shlex.quote(service)} restart; "
+        f"else rm -f {shlex.quote(tmp)}; "
+        f"test -S /run/user/1000/bus || "
+        f"rc-service {shlex.quote(service)} restart; fi"
+    )
+    return agent.run(command, timeout=180)
+
+
 def enable_autologin(agent, profile):
     if profile in LIGHTDM_PROFILES:
         conf = "/etc/lightdm/lightdm.conf.d/99-kawori-test-autologin.conf"
         session = "kawori-gnome" if profile == "gnome" else profile
         agent.run(
             "getent group autologin >/dev/null || groupadd -r autologin; "
-            "usermod -aG autologin test; "
-            "mkdir -p /etc/lightdm/lightdm.conf.d && "
-            f"printf '[Seat:*]\\nautologin-user=test\\nautologin-user-timeout=0\\n"
-            f"autologin-session={session}\\n' > {conf} && "
-            "rc-service lightdm restart",
+            "usermod -aG autologin test",
             timeout=180,
         )
+        desired = (
+            "[Seat:*]\n"
+            "autologin-user=test\n"
+            "autologin-user-timeout=0\n"
+            f"autologin-session={session}\n"
+        )
+        ensure_dropin(agent, conf, desired, "lightdm")
     elif profile == "plasma":
-        agent.run(
-            "mkdir -p /etc/sddm.conf.d && "
-            "printf '[Autologin]\\nUser=test\\nSession=plasma\\n' "
-            "> /etc/sddm.conf.d/99-kawori-test-autologin.conf && "
-            "rc-service sddm restart",
-            timeout=180,
-        )
+        conf = "/etc/sddm.conf.d/99-kawori-test-autologin.conf"
+        desired = "[Autologin]\nUser=test\nSession=plasma\n"
+        ensure_dropin(agent, conf, desired, "sddm")
     elif profile in ("hyprland", "cosmic"):
         session = {
             "hyprland": "/usr/bin/kawori-hyprland-session",
