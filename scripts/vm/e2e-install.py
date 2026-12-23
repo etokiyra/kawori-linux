@@ -711,15 +711,36 @@ def smoke_phase(
                     )
             result = 0 if code == 0 else 1
             if result == 0:
+                shutdown_error = None
                 try:
-                    agent.run("sync; nohup poweroff >/dev/null 2>&1 &", timeout=30)
+                    reply = agent.command(
+                        "guest-exec",
+                        path="/bin/sh",
+                        arg=["-c", "sync; nohup poweroff >/dev/null 2>&1 &"],
+                    )
+                    if "return" not in reply:
+                        raise RuntimeError(str(reply))
+                except (RuntimeError, OSError, ValueError, KeyError) as exc:
+                    # The guest can close the agent channel before QGA sends a
+                    # reply. QEMU's actual exit is the authoritative result.
+                    shutdown_error = exc
+                try:
                     qemu.wait(timeout=180)
-                except (RuntimeError, OSError, subprocess.TimeoutExpired) as exc:
+                except subprocess.TimeoutExpired:
                     print(
-                        f"smoke: guest did not power off cleanly: {exc}",
+                        "smoke: guest did not power off after 180 seconds: "
+                        f"{shutdown_error or 'no guest-exec reply'}",
                         file=sys.stderr,
                     )
                     return 1
+                if qemu.returncode != 0:
+                    print(
+                        f"smoke: QEMU exited with status {qemu.returncode} during shutdown",
+                        file=sys.stderr,
+                    )
+                    return 1
+                if shutdown_error:
+                    print("smoke: guest agent disconnected during shutdown", flush=True)
                 print("smoke: guest powered off cleanly", flush=True)
             return result
         finally:
