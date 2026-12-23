@@ -30,12 +30,15 @@ profile_packages() {
 }
 
 kawori_repo_siglevel() {
-	[ -f "$KAWORI_KEY" ] && printf 'Required DatabaseOptional' ||
-		printf 'Optional TrustAll'
+	# Package signatures are mandatory. Never turn a missing key into an
+	# unauthenticated remote repository on the installed system.
+	printf 'Required DatabaseOptional'
 }
 
 target_prepare() {
 	[ -d "$KAWORI_LIVE_REPO" ] || die "Kawori package repo not found at $KAWORI_LIVE_REPO"
+	[ -r "$KAWORI_KEY" ] ||
+		die "Kawori public key not found at $KAWORI_KEY; refusing to configure an untrusted repository"
 	if [ "${INSTALL_MODE:-online}" = offline ]; then
 		[ -d "$KAWORI_OFFLINE_REPO" ] ||
 			die "offline package repo not found at $KAWORI_OFFLINE_REPO"
@@ -82,23 +85,20 @@ target_prepare() {
 		--populate artix >/dev/null 2>&1 ||
 		warn "could not populate the Artix keyring in the target"
 
-	if [ -f "$KAWORI_KEY" ]; then
-		pacman-key --gpgdir "$KAWORI_TARGET/etc/pacman.d/gnupg" \
-			--add "$KAWORI_KEY" >/dev/null 2>&1 || true
-		local keyid=""
-		[ -r "$KAWORI_KEYID_FILE" ] && keyid="$(head -1 "$KAWORI_KEYID_FILE")"
-		if [ -z "$keyid" ]; then
-			keyid="$(gpg --with-colons --import-options show-only \
-				--import "$KAWORI_KEY" 2>/dev/null |
-				awk -F: '/^fpr:/ {print $10; exit}')"
-		fi
-		if [ -n "$keyid" ]; then
-			pacman-key --gpgdir "$KAWORI_TARGET/etc/pacman.d/gnupg" \
-				--lsign-key "$keyid" >/dev/null 2>&1 || true
-		fi
-	else
-		warn "Kawori public key not found; the local repo is trusted without signatures"
+	pacman-key --gpgdir "$KAWORI_TARGET/etc/pacman.d/gnupg" \
+		--add "$KAWORI_KEY" >/dev/null 2>&1 ||
+		die "could not import the Kawori public key into the target keyring"
+	local keyid=""
+	[ -r "$KAWORI_KEYID_FILE" ] && keyid="$(head -1 "$KAWORI_KEYID_FILE")"
+	if [ -z "$keyid" ]; then
+		keyid="$(gpg --with-colons --import-options show-only \
+			--import "$KAWORI_KEY" 2>/dev/null |
+			awk -F: '/^fpr:/ {print $10; exit}')"
 	fi
+	[ -n "$keyid" ] || die "could not determine the Kawori signing key fingerprint"
+	pacman-key --gpgdir "$KAWORI_TARGET/etc/pacman.d/gnupg" \
+		--lsign-key "$keyid" >/dev/null 2>&1 ||
+		die "could not locally trust the Kawori signing key"
 }
 
 write_offline_pacman_conf() {

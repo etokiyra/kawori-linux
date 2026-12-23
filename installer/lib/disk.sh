@@ -212,6 +212,8 @@ installer_preflight() {
 
 	[ -d "$KAWORI_PACKAGE_REPO" ] ||
 		die "package repo not found at $KAWORI_PACKAGE_REPO"
+	[ -r "${KAWORI_KEY:-/usr/share/kawori/kawori.gpg}" ] ||
+		die "Kawori public key not found at ${KAWORI_KEY:-/usr/share/kawori/kawori.gpg}; refusing to erase the target"
 
 	shopt -s nullglob
 	local -a profile_pkgs=("$KAWORI_PACKAGE_REPO"/kawori-desktop-"$PROFILE"-*.pkg.tar.zst)
