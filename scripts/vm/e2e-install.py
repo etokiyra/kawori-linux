@@ -704,7 +704,19 @@ def smoke_phase(
                     (log_dir / "e2e-smoke-human.txt").write_text(
                         text.split("BEGIN-JSON")[0]
                     )
-            return 0 if code == 0 else 1
+            result = 0 if code == 0 else 1
+            if result == 0:
+                try:
+                    agent.run("sync; nohup poweroff >/dev/null 2>&1 &", timeout=30)
+                    qemu.wait(timeout=180)
+                except (RuntimeError, OSError, subprocess.TimeoutExpired) as exc:
+                    print(
+                        f"smoke: guest did not power off cleanly: {exc}",
+                        file=sys.stderr,
+                    )
+                    return 1
+                print("smoke: guest powered off cleanly", flush=True)
+            return result
         finally:
             agent.close()
     finally:

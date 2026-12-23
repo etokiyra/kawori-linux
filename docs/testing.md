@@ -148,7 +148,8 @@ profile, transfers the install script over serial, and installs with no guest
 NIC; the installed-system smoke boot re-enables networking.
 `KAWORI_TEST_BIOS=1` uses SeaBIOS instead of OVMF, and
 `KAWORI_TEST_AUTOLOGIN=1` logs the test user in before the smoke run. Autologin
-also makes missing session, D-Bus and audio checks fatal. Add `--autologin` when calling
+also makes missing session, D-Bus and audio checks fatal. Successful runs must
+also complete a guest-initiated clean power-off. Add `--autologin` when calling
 `scripts/vm/e2e-install.py` directly to log `test` in before the smoke run; it
 creates the `autologin` group that LightDM's PAM stack expects and starts a
 graphics seat, so the session, D-Bus and audio checks run.
