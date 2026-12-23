@@ -45,7 +45,7 @@ banner() {
 
 profile_menu() {
 	local current="${1:-xfce}" default=1 i=1 choice
-	local names=(xfce plasma cinnamon mate lxqt hyprland none)
+	local names=(xfce plasma cinnamon mate lxqt hyprland cosmic none)
 	local descs=(
 		"XFCE 4.20 — light X11 desktop (recommended)"
 		"KDE Plasma 6 — Wayland/X11 desktop"
@@ -53,6 +53,7 @@ profile_menu() {
 		"MATE — classic GTK desktop, X11"
 		"LXQt — lightweight Qt desktop, X11"
 		"Hyprland — Wayland compositor; Caelestia or end-4 shell"
+		"COSMIC — experimental Wayland desktop"
 		"No desktop — configured base system only"
 	)
 	for i in "${!names[@]}"; do
@@ -325,7 +326,7 @@ available_profiles() {
 	for f in "$PROFILEDIR"/*.list; do
 		[ -e "$f" ] || continue
 		basename "$f" .list
-	done | grep -v '^common$' | tr '\n' ' '
+	done | grep -Ev '^(common|recommended)$' | tr '\n' ' '
 }
 
 # /dev/vda -> /dev/vda1, /dev/nvme0n1 -> /dev/nvme0n1p1
