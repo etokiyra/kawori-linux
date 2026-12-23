@@ -63,6 +63,9 @@ validate_partition() {
 	is_mounted "$part" && die "$role is already mounted: $part"
 	is_root_disk "$(parent_disk "$part")" &&
 		die "$role is on the disk containing the running root filesystem"
+	# The checks above intentionally return non-zero when a partition is safe.
+	# Do not leak that status to the caller under set -e.
+	return 0
 }
 
 manual_select() {

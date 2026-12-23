@@ -163,6 +163,10 @@ format may change before the first release.
 
 ### Fixed
 
+- Manual partition validation returns success for a safe partition instead of
+  leaking the running-root check's false status and aborting under `set -e`.
+  This previously stopped every manual install before its first validation
+  error or confirmation.
 - `make test-lint` now has a recipe and actually runs `scripts/test-lint.sh`.
 - The installer requires the Kawori public key and mandatory package
   signatures instead of falling back to `Optional TrustAll`. The ISO snapshot
