@@ -60,6 +60,34 @@ wifi_valid_ssid() {
 	return 0
 }
 
+# Split SSID:SECURITY without treating nmcli's escaped \\: and \\\\ sequences
+# as field separators. Results are returned in globals to preserve all bytes
+# except the control characters rejected by wifi_valid_ssid.
+wifi_parse_network_line() {
+	local raw="$1" char ssid="" security="" escaped=0 split=0 i
+	WIFI_PARSED_SSID=""
+	WIFI_PARSED_SECURITY=""
+	for ((i = 0; i < ${#raw}; i++)); do
+		char="${raw:i:1}"
+		if [ "$split" -eq 1 ]; then
+			security+="$char"
+		elif [ "$escaped" -eq 1 ]; then
+			ssid+="$char"
+			escaped=0
+		elif [ "$char" = "\\" ]; then
+			escaped=1
+		elif [ "$char" = ":" ]; then
+			split=1
+		else
+			ssid+="$char"
+		fi
+	done
+	[ "$split" -eq 1 ] || return 1
+	[ "$escaped" -eq 0 ] || ssid+="\\"
+	WIFI_PARSED_SSID="$ssid"
+	WIFI_PARSED_SECURITY="$security"
+}
+
 # Values that the NetworkManager keyfile parser cannot represent safely:
 # backslashes are escapes, newlines are control data, and leading/trailing
 # spaces are trimmed.
@@ -125,8 +153,9 @@ EOF
 }
 
 wifi_connect() {
-	local ssid choice password security i
+	local ssid choice password security i line
 	local -a ssids=() securities=()
+	local -A seen_ssids=()
 
 	command -v rfkill >/dev/null 2>&1 && rfkill unblock wifi >/dev/null 2>&1 || true
 	nmcli radio wifi on >/dev/null 2>&1 || true
@@ -136,12 +165,15 @@ wifi_connect() {
 
 	while IFS= read -r line; do
 		[ -n "$line" ] || continue
-		ssid="${line%%:*}"
-		security="${line#*:}"
+		wifi_parse_network_line "$line" || continue
+		ssid="$WIFI_PARSED_SSID"
+		security="$WIFI_PARSED_SECURITY"
+		[ -n "$ssid" ] || continue
+		[ -z "${seen_ssids[$ssid]+x}" ] || continue
+		seen_ssids[$ssid]=1
 		ssids+=("$ssid")
 		securities+=("$security")
-	done < <(nmcli -t -f SSID,SECURITY device wifi list 2>/dev/null |
-		awk -F: 'NF >= 2 && $1 != "" && !seen[$1]++')
+	done < <(nmcli -t -f SSID,SECURITY device wifi list 2>/dev/null)
 
 	if [ "${#ssids[@]}" -eq 0 ]; then
 		warn "no Wi-Fi networks found"
