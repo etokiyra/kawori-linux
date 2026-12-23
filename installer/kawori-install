@@ -438,8 +438,8 @@ case "$FILESYSTEM" in
 	ext4|xfs|btrfs) ;;
 	*) die "filesystem must be 'ext4', 'xfs' or 'btrfs'" ;;
 esac
-[[ "${KAWORI_SWAP_SIZE:-}" =~ ^[1-9][0-9]*[GM]$ ]] ||
-	die "swap size must be like 4G or 4096M"
+[[ "${KAWORI_SWAP_SIZE:-}" =~ ^[1-9][0-9]{0,8}[GM]$ ]] ||
+	die "swap size must be like 4G or 4096M (without leading zeroes)"
 if [ "$LAYOUT" = "full" ] &&
 	{ [ -n "$ROOT_PART_ARG" ] || [ -n "$ESP_PART_ARG" ] || [ -n "$BOOT_PART_ARG" ]; }; then
 	die "--root-part/--esp-part/--boot-part require --layout manual"

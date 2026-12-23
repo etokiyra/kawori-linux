@@ -235,14 +235,27 @@ installer_preflight() {
 			die "no network connection; connect with nmcli and retry"
 	fi
 
-	local bytes
+	local bytes root_mb swap_mb
 	if [ "${LAYOUT:-full}" = "full" ]; then
 		bytes="$(lsblk -bno SIZE "$TARGET_DISK" | head -1)"
+		root_mb=$((bytes / 1048576 - 2)) # GPT backup/header and alignment
+		if is_uefi; then
+			root_mb=$((root_mb - 512))
+		else
+			root_mb=$((root_mb - 1))
+		fi
+		[ "${USE_LUKS:-0}" -eq 0 ] || root_mb=$((root_mb - 1024))
 	else
 		bytes="$(lsblk -bno SIZE "$ROOT_PART" | head -1)"
+		root_mb=$((bytes / 1048576))
 	fi
-	if [ -n "$bytes" ] && [ "$bytes" -lt $((8 * 1024 * 1024 * 1024)) ]; then
-		warn "target is smaller than 8 GiB; the install may not fit"
+	[ -n "$bytes" ] || die "could not determine the target size"
+	swap_mb="$(swap_size_mb)"
+	if [ "$root_mb" -le "$swap_mb" ]; then
+		die "target leaves ${root_mb} MiB for root, but the swapfile needs ${swap_mb} MiB; use a larger target or smaller --swap-size"
+	fi
+	if [ $((root_mb - swap_mb)) -lt 8192 ]; then
+		warn "target leaves less than 8 GiB for the system after swap; the install may not fit"
 	fi
 }
 
@@ -327,8 +340,8 @@ make_root_filesystem() {
 
 swap_size_mb() {
 	case "${KAWORI_SWAP_SIZE:-4G}" in
-		*G) printf '%s' "$(( ${KAWORI_SWAP_SIZE%G} * 1024 ))" ;;
-		*M) printf '%s' "${KAWORI_SWAP_SIZE%M}" ;;
+		*G) printf '%s' "$((10#${KAWORI_SWAP_SIZE%G} * 1024))" ;;
+		*M) printf '%s' "$((10#${KAWORI_SWAP_SIZE%M}))" ;;
 		*) die "KAWORI_SWAP_SIZE must be like 2G or 4096M" ;;
 	esac
 }
