@@ -75,6 +75,9 @@ iso-offline:
 vm:
 	./scripts/vm/run-vm.sh
 
+test-lint:
+	./scripts/test-lint.sh
+
 test:
 	@mkdir -p "$(dir $(KAWORI_TEST_JSON))"
 	scp -P $(KAWORI_VM_SSH_PORT) scripts/vm/smoke-test.sh \
