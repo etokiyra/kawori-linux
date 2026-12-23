@@ -40,6 +40,7 @@ done
 PASS=0
 WARN=0
 FAIL=0
+REQUIRE_SESSION="${KAWORI_SMOKE_REQUIRE_SESSION:-0}"
 CURRENT_SECTION="general"
 declare -a RESULTS=()
 
@@ -63,6 +64,13 @@ section() { CURRENT_SECTION="$*"; printf '\n== %s ==\n' "$*"; }
 ok() { PASS=$((PASS + 1)); record pass "$*"; printf '  ok    %s\n' "$*"; }
 warn() { WARN=$((WARN + 1)); record warn "$*"; printf '  warn  %s\n' "$*"; }
 fail() { FAIL=$((FAIL + 1)); record fail "$*"; printf '  fail  %s\n' "$*"; }
+session_problem() {
+	if [ "$REQUIRE_SESSION" = 1 ]; then
+		fail "$@"
+	else
+		warn "$@"
+	fi
+}
 note() { printf '        %s\n' "$*"; }
 
 write_json() {
@@ -236,22 +244,28 @@ nmcli device status 2>/dev/null | sed 's/^/  /'
 
 section "OpenRC services"
 rc-status --all 2>/dev/null | sed 's/^/  /'
-for svc in dbus elogind NetworkManager bluetoothd chrony cronie acpid sshd; do
+for svc in dbus elogind NetworkManager chrony cronie acpid; do
 	if root_run rc-service "$svc" status >/dev/null 2>&1; then
 		ok "$svc running"
 	else
-		case "$svc" in
-			bluetoothd) warn "$svc stopped (optional)" ;;
-			chrony|cronie|acpid|sshd) warn "$svc stopped" ;;
-			*) fail "$svc stopped" ;;
-		esac
+		fail "$svc stopped"
 	fi
 done
-for svc in greetd ydotoold; do
+for svc in bluetoothd sshd; do
 	if root_run rc-service "$svc" status >/dev/null 2>&1; then
 		ok "$svc running"
-	elif [ -e "/etc/init.d/$svc" ]; then
-		warn "$svc stopped"
+	elif [ "$svc" = bluetoothd ]; then
+		warn "$svc stopped (optional or unavailable)"
+	else
+		note "sshd stopped (not enabled by default)"
+	fi
+done
+for svc in lightdm sddm greetd ydotoold; do
+	[ -e "/etc/init.d/$svc" ] || continue
+	if root_run rc-service "$svc" status >/dev/null 2>&1; then
+		ok "$svc running"
+	else
+		fail "$svc installed but not running"
 	fi
 done
 if grep -q hypervisor /proc/cpuinfo 2>/dev/null; then
@@ -275,7 +289,7 @@ if have loginctl; then
 		loginctl show-session "$sid" -p Type -p Active -p Remote 2>/dev/null |
 			sed 's/^/  /'
 	else
-		warn "no login session for $TARGET_USER"
+		session_problem "no login session for $TARGET_USER"
 	fi
 else
 	warn "loginctl is not available"
@@ -313,17 +327,17 @@ if [ -n "$dbus_addr" ]; then
 		>/dev/null 2>&1; then
 		ok "session bus reachable"
 	else
-		warn "session bus address exists but is not reachable"
+		session_problem "session bus address exists but is not reachable"
 	fi
 else
-	warn "could not find the graphical session bus address"
+	session_problem "could not find the graphical session bus address"
 fi
 if have Hyprland || have hyprctl; then
 	if have hyprctl && hyprctl version >/dev/null 2>&1; then
 		ok "Hyprland compositor responding"
 		hyprctl version 2>/dev/null | head -2 | sed 's/^/  /'
 	else
-		warn "Hyprland is installed but hyprctl cannot reach a compositor"
+		session_problem "Hyprland is installed but hyprctl cannot reach a compositor"
 	fi
 	for tool in start-hyprland caelestia qs yay; do
 		have "$tool" && ok "$tool installed"
@@ -336,7 +350,7 @@ if have Hyprland || have hyprctl; then
 		ok "Caelestia user config present"
 fi
 [ -d "/run/user/$UID_NUM" ] && ok "user runtime directory present" ||
-	warn "no /run/user/$UID_NUM"
+	session_problem "no /run/user/$UID_NUM"
 
 section "Audio"
 if [ -d "/run/user/$UID_NUM" ]; then
@@ -344,13 +358,13 @@ if [ -d "/run/user/$UID_NUM" ]; then
 		ok "PipeWire/WirePlumber responding"
 		user_run wpctl status 2>/dev/null | head -8 | sed 's/^/  /'
 	else
-		warn "wpctl failed (is the desktop session running?)"
+		session_problem "wpctl failed (is the desktop session running?)"
 	fi
 	if have pactl; then
 		if user_run pactl info >/dev/null 2>&1; then
 			ok "PulseAudio compatibility responding"
 		else
-			warn "pactl failed"
+			session_problem "pactl failed"
 		fi
 	else
 		note "pactl is not installed (PipeWire only)"

@@ -75,38 +75,22 @@ def manual_prep_script(layout, uefi, luks):
         "sgdisk --zap-all /dev/vda",
     ]
     if uefi:
-        lines.append(
-            "sgdisk -n 1:0:+512M -t 1:ef00 -c 1:EXISTING_ESP /dev/vda"
-        )
+        lines.append("sgdisk -n 1:0:+512M -t 1:ef00 -c 1:EXISTING_ESP /dev/vda")
         if luks:
-            lines.append(
-                "sgdisk -n 2:0:+1G -t 2:8300 -c 2:EXISTING_BOOT /dev/vda"
-            )
-            lines.append(
-                "sgdisk -n 3:0:0 -t 3:8300 -c 3:EXISTING_ROOT /dev/vda"
-            )
+            lines.append("sgdisk -n 2:0:+1G -t 2:8300 -c 2:EXISTING_BOOT /dev/vda")
+            lines.append("sgdisk -n 3:0:0 -t 3:8300 -c 3:EXISTING_ROOT /dev/vda")
             root, esp, boot = "/dev/vda3", "/dev/vda1", " --boot-part /dev/vda2"
         else:
-            lines.append(
-                "sgdisk -n 2:0:0 -t 2:8300 -c 2:EXISTING_ROOT /dev/vda"
-            )
+            lines.append("sgdisk -n 2:0:0 -t 2:8300 -c 2:EXISTING_ROOT /dev/vda")
             root, esp, boot = "/dev/vda2", "/dev/vda1", ""
     else:
-        lines.append(
-            "sgdisk -n 1:0:+1M -t 1:ef02 -c 1:EXISTING_BIOS /dev/vda"
-        )
+        lines.append("sgdisk -n 1:0:+1M -t 1:ef02 -c 1:EXISTING_BIOS /dev/vda")
         if luks:
-            lines.append(
-                "sgdisk -n 2:0:+1G -t 2:8300 -c 2:EXISTING_BOOT /dev/vda"
-            )
-            lines.append(
-                "sgdisk -n 3:0:0 -t 3:8300 -c 3:EXISTING_ROOT /dev/vda"
-            )
+            lines.append("sgdisk -n 2:0:+1G -t 2:8300 -c 2:EXISTING_BOOT /dev/vda")
+            lines.append("sgdisk -n 3:0:0 -t 3:8300 -c 3:EXISTING_ROOT /dev/vda")
             root, esp, boot = "/dev/vda3", "", " --boot-part /dev/vda2"
         else:
-            lines.append(
-                "sgdisk -n 2:0:0 -t 2:8300 -c 2:EXISTING_ROOT /dev/vda"
-            )
+            lines.append("sgdisk -n 2:0:0 -t 2:8300 -c 2:EXISTING_ROOT /dev/vda")
             root, esp, boot = "/dev/vda2", "", ""
     lines += [
         "partprobe /dev/vda",
@@ -155,7 +139,11 @@ def serve(
     layout_opts = " --layout full"
     if layout == "manual":
         prep = manual_prep_script(layout, uefi, luks)
-        manual = "printf '%s' '" + prep.replace("'", "'\\''") + "' > /tmp/kawori-manual-prep.sh\nsh /tmp/kawori-manual-prep.sh\n"
+        manual = (
+            "printf '%s' '"
+            + prep.replace("'", "'\\''")
+            + "' > /tmp/kawori-manual-prep.sh\nsh /tmp/kawori-manual-prep.sh\n"
+        )
         layout_opts = " $(cat /tmp/kawori-layout-opts)"
     patch = ""
     if luks:
@@ -571,7 +559,7 @@ def enable_autologin(agent, profile):
         }[profile]
         agent.run(
             "grep -q '^\\[initial_session\\]' /etc/greetd/config.toml || "
-            "printf '\\n[initial_session]\\ncommand = \"%s\"\\nuser = \"test\"\\n' "
+            'printf \'\\n[initial_session]\\ncommand = "%s"\\nuser = "test"\\n\' '
             f"{session} >> /etc/greetd/config.toml; "
             "rc-service greetd restart",
             timeout=180,
@@ -586,8 +574,16 @@ def enable_autologin(agent, profile):
 
 
 def smoke_phase(
-    repo, disk, serial_sock, qga_sock, log_dir, uefi, profile="xfce", autologin=False,
-    luks=False, layout="full",
+    repo,
+    disk,
+    serial_sock,
+    qga_sock,
+    log_dir,
+    uefi,
+    profile="xfce",
+    autologin=False,
+    luks=False,
+    layout="full",
 ):
     for path in (serial_sock, qga_sock):
         try:
@@ -653,9 +649,10 @@ def smoke_phase(
             if autologin:
                 enable_autologin(agent, profile)
             url = f"http://10.0.2.2:{port}/smoke-test.sh"
+            require_session = "KAWORI_SMOKE_REQUIRE_SESSION=1 " if autologin else ""
             command = (
                 f"curl -fsSL {url} -o /tmp/kawori-smoke.sh && "
-                "SUDO_USER=test bash /tmp/kawori-smoke.sh --json /tmp/kawori-smoke.json; "
+                f"{require_session}SUDO_USER=test bash /tmp/kawori-smoke.sh --json /tmp/kawori-smoke.json; "
                 "rc=$?; echo; echo BEGIN-JSON; cat /tmp/kawori-smoke.json; "
                 "echo; echo END-JSON; exit $rc"
             )
