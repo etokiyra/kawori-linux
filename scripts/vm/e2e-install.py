@@ -98,7 +98,7 @@ def manual_prep_script(layout, uefi, luks):
     ]
     if uefi:
         lines += [
-            "mkfs.fat -F32 -n EXISTING_ESP /dev/vda1",
+            "mkfs.fat -F32 -n EXISTESP /dev/vda1",
             "mkdir -p /mnt/esp",
             "mount /dev/vda1 /mnt/esp",
             "printf 'manual\\n' > /mnt/esp/kawori-manual-marker",
