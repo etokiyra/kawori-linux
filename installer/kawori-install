@@ -572,11 +572,11 @@ install_kernel
 install_profile
 install_recommended
 install_vm_guest
-finalize_target_repos
 
 configure_system
 install_hypr_shell
 install_rias
+finalize_target_repos
 install_bootloader
 
 log "Installation finished."

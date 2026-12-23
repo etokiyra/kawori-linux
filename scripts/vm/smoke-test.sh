@@ -220,6 +220,15 @@ if grep -q '^\[kawori\]' /etc/pacman.conf 2>/dev/null; then
 else
 	fail "kawori repo missing from /etc/pacman.conf"
 fi
+repo_first_server="$(awk '
+	$0 == "[kawori]" { inrepo = 1; next }
+	/^\[/ { inrepo = 0 }
+	inrepo && /^Server[[:space:]]*=/ { print $3; exit }
+' /etc/pacman.conf 2>/dev/null)"
+case "$repo_first_server" in
+	http://*|https://*) ok "Kawori updates prefer the remote repository" ;;
+	*) fail "Kawori update source is not remote-first: ${repo_first_server:-missing}" ;;
+esac
 [ -s /etc/pacman.d/gnupg/trustdb.gpg ] && ok "pacman keyring present" ||
 	fail "pacman keyring missing"
 

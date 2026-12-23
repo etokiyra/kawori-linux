@@ -115,15 +115,17 @@ EOF
 }
 
 finalize_target_repos() {
+	# The ISO snapshot makes installation predictable. Once every package
+	# transaction is done, prefer the remote database so normal updates are not
+	# pinned forever to the snapshot shipped on the image.
+	write_target_pacman_conf remote-first
 	if [ "${INSTALL_MODE:-online}" = offline ]; then
-		write_target_pacman_conf
 		rm -f "$KAWORI_TARGET/etc/pacman-offline.conf"
-		# The pacman config changed; the next transaction must re-sync.
-		KAWORI_PACMAN_SYNCED=0
 	fi
 }
 
 write_target_pacman_conf() {
+	local order="${1:-local-first}"
 	local conf="$KAWORI_TARGET/etc/pacman.conf"
 	if [ -f /etc/pacman.conf ]; then
 		cp -f /etc/pacman.conf "$conf"
@@ -165,13 +167,12 @@ write_target_pacman_conf() {
 	fi
 	# Drop any repository stanza a previous run added, then append cleanly.
 	sed -i '/^\[kawori\]/,/^$/d' "$conf"
-	cat >> "$conf" <<EOF
-
-[kawori]
-SigLevel = $(kawori_repo_siglevel)
-Server = file://$KAWORI_LIVE_REPO
-Server = $KAWORI_REMOTE_REPO
-EOF
+	{
+		printf '\n[kawori]\nSigLevel = %s\n' "$(kawori_repo_siglevel)"
+		[ "$order" = remote-first ] && printf 'Server = %s\n' "$KAWORI_REMOTE_REPO"
+		printf 'Server = file://%s\n' "$KAWORI_LIVE_REPO"
+		[ "$order" = remote-first ] || printf 'Server = %s\n' "$KAWORI_REMOTE_REPO"
+	} >> "$conf"
 }
 
 remote_repo_online() {
