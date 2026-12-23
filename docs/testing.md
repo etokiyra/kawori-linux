@@ -141,10 +141,12 @@ Set `KAWORI_TEST_PROFILE` (default `xfce`), `KAWORI_TEST_HYPR_SHELL`
 (`caelestia` or `end4`), `KAWORI_TEST_DISK` and `KAWORI_TEST_ISO` to test
 another profile or a specific image. `scripts/vm/e2e-install.py --luks` installs
 a LUKS2 root, patches the guest GRUB config to use the serial console, answers
-the passphrase during the smoke boot, then runs the normal checks. `KAWORI_TEST_FS` picks `ext4` (default),
-`xfs` or `btrfs`. `KAWORI_TEST_BIOS=1` uses SeaBIOS instead
-of OVMF, and `KAWORI_TEST_AUTOLOGIN=1` logs the test user in before the smoke
-run. Add `--autologin` when calling
+the passphrase during the smoke boot, then runs the normal checks. `KAWORI_TEST_FS` picks `ext4` (default), `xfs` or `btrfs`, and
+`KAWORI_TEST_LAYOUT=manual` pre-creates existing partitions and verifies that
+an existing UEFI ESP marker survives. `KAWORI_TEST_LUKS=1` selects LUKS2;
+`KAWORI_TEST_BIOS=1` uses SeaBIOS instead of OVMF, and
+`KAWORI_TEST_AUTOLOGIN=1` logs the test user in before the smoke run. Autologin
+also makes missing session, D-Bus and audio checks fatal. Add `--autologin` when calling
 `scripts/vm/e2e-install.py` directly to log `test` in before the smoke run; it
 creates the `autologin` group that LightDM's PAM stack expects and starts a
 graphics seat, so the session, D-Bus and audio checks run.

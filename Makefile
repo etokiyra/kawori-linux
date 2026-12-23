@@ -18,6 +18,8 @@ KAWORI_TEST_ISO ?=
 KAWORI_TEST_BIOS ?=
 KAWORI_TEST_AUTOLOGIN ?=
 KAWORI_TEST_FS ?= ext4
+KAWORI_TEST_LAYOUT ?= full
+KAWORI_TEST_LUKS ?=
 
 .PHONY: help check fetch packages offline-repo verify-repo pkgs iso iso-online iso-offline vm test test-lint test-fresh publish clean distclean
 
@@ -92,8 +94,9 @@ test:
 	exit $$status
 
 test-fresh:
-	@args="--profile $(KAWORI_TEST_PROFILE) --fs $(KAWORI_TEST_FS) --disk $(KAWORI_TEST_DISK)"; \
+	@args="--profile $(KAWORI_TEST_PROFILE) --fs $(KAWORI_TEST_FS) --layout $(KAWORI_TEST_LAYOUT) --disk $(KAWORI_TEST_DISK)"; \
 	if [ -n "$(KAWORI_TEST_ISO)" ]; then args="$$args --iso $(KAWORI_TEST_ISO)"; fi; \
+	if [ -n "$(KAWORI_TEST_LUKS)" ]; then args="$$args --luks"; fi; \
 	if [ -n "$(KAWORI_TEST_HYPR_SHELL)" ]; then \
 		args="$$args --hypr-shell $(KAWORI_TEST_HYPR_SHELL)"; \
 	fi; \
