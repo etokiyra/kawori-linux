@@ -1,8 +1,9 @@
 # 2026-12-23 audit checkpoint
 
-**State: paused mid-verification. This is not a completed test report and not a
-release.** The working tree is being checkpointed so the audit can resume
-without losing either the fixes or the unresolved VM failure.
+**State: manual-input rejection tests passed; desktop and offline verification
+is still in progress. This is not a release.** The paused checkpoint and its
+manual-validation defect have been resolved, with further runtime tests still
+required.
 
 ## Source and artifacts
 
@@ -11,14 +12,15 @@ without losing either the fixes or the unresolved VM failure.
 - Source fixes after that checkpoint: 23 commits through `7497f0d`, plus this
   resume checkpoint.
 - Installer package at the first negative run: `kawori-installer 0.1.0-45`.
-  The shared manual-validation defect identified below is fixed in commit
-  `d4a0e97`, producing `kawori-installer 0.1.0-46`; runtime retest is pending.
+  The shared manual-validation defect identified below was fixed in commit
+  `d4a0e97`; the passing retest uses `kawori-installer 0.1.0-46`.
 - Built and signed all 20 overlay packages; `make verify-repo` passed for every
   package, both repository indexes, database entries, and the public key.
 - Test ISO: `out/kawori-test-offline-x86_64-20261223.iso` (generated, not
   committed).
-- ISO SHA-256:
-  `4274b7092f5c11d860c855c4773e9884a042848e80c399d5b129cfa476fc5849`.
+- Current fixed-image SHA-256:
+  `ae833bff99e4a290925d2ae5f0fc725bdd32120dfedfac8590982f8971d8c44a`.
+  (The initial failed-manual-validation image had hash `4274b709…fc5849`.)
 - Negative-run logs are preserved in `build/test/negative-vm/` (generated and
   ignored). The harness that produced them is tracked as
   `scripts/vm/preflight-negative.py` and `scripts/vm/preflight-negative.sh`.
@@ -41,32 +43,28 @@ without losing either the fixes or the unresolved VM failure.
   live boot, scratch GPT partitioning, FAT formatting/mounting and power-off.
   This validated the harness only; it did not validate the new fixes.
 
-## Negative VM result: FAIL, investigation required
+## Negative VM result: PASS
 
-The new ISO booted to the live root shell. `scripts/vm/preflight-negative.sh`
+The fixed ISO booted to the live root shell. `scripts/vm/preflight-negative.sh`
 created an ext4 root containing `keep-me`, then attempted six installs that
-must fail before formatting. Every case rejected and every sentinel check was
-preserved. The missing-key and oversized-swap cases also produced their exact
-expected errors. These four cases were rejected and preserved the sentinel but
-did **not** produce the expected error text, so the overall result is
-`KAWORI-NEGATIVE-FAIL`:
+must fail before formatting. All six produced their expected rejection messages
+and preserved every sentinel/mount:
 
-| Case | Runtime evidence | Still open |
-| --- | --- | --- |
-| Non-FAT manual ESP | Rejected; root marker preserved | Expected `not FAT` message missing |
-| Same partition through by-label alias | Rejected; root marker preserved | Expected duplicate-partition message missing |
-| `KAWORI_TARGET=/` | Rejected; root marker and live root preserved | Expected running-root refusal message missing |
-| Pre-mounted `/mnt` | Rejected; root marker and tmpfs mount preserved | Expected mounted-target message missing |
+- non-FAT manual ESP;
+- root and ESP aliased to the same partition;
+- missing Kawori signing key;
+- oversized swap request;
+- `KAWORI_TARGET=/`, with the live root left mounted;
+- pre-mounted `/mnt`, with that pre-existing mount left mounted.
 
-**Root cause found after this checkpoint:** all four message mismatches were
-one early-exit defect, not four independent failures or a `tee` flush problem.
-`validate_partition` ended with `is_root_disk ... && die ...`; a safe disk made
-that function return 1, so `set -e` aborted before the intended validation and
-before `print_plan`. Full-disk missing-key and oversized-swap checks did not use
-that helper and therefore reached their expected errors. Commit `d4a0e97` adds
-an explicit success return. A mocked safe-path status check passed, but the
-negative suite and a successful manual install still must verify the fix in a
-VM. Do not treat the initial `KAWORI-NEGATIVE-FAIL` as a retest of that commit.
+The final output was `KAWORI-NEGATIVE-PASS`; the passing serial and QEMU logs
+are in `build/test/negative-vm/`.
+
+The initial image instead returned `KAWORI-NEGATIVE-FAIL` after four silent
+aborts. Their common cause was `validate_partition` ending with
+`is_root_disk ... && die ...`: a safe disk returned 1, so `set -e` aborted
+before the intended validation. Commit `d4a0e97` adds an explicit success
+return. The passing run above is the runtime retest of that fix.
 
 ## Tests not yet run on the new ISO
 
@@ -85,7 +83,7 @@ cd /home/kiyra/Projects/kawori-linux
 make test-lint
 make verify-repo
 
-# Reproduce the unresolved negative result and inspect its serial log.
+# Re-run the passing destructive-input rejection suite.
 python3 scripts/vm/preflight-negative.py \
   out/kawori-test-offline-x86_64-20261223.iso
 # Log: /tmp/opencode/kawori-negative-vm/serial.log
