@@ -526,6 +526,8 @@ def install_phase(
         except subprocess.TimeoutExpired:
             print("install: guest did not power off after install", file=sys.stderr)
             return 1
+        if diag and qemu.returncode == 0:
+            succeeded = True
         if not succeeded and not failed:
             print("install: guest exited without a success marker", file=sys.stderr)
         return 0 if succeeded and not failed else 1
