@@ -192,7 +192,9 @@ cleanup() {
 	done
 	set -e
 }
-trap cleanup EXIT INT TERM
+trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
 setup_chroot
 # The host resolver config is only needed during the chroot. Save whatever the
 # rootfs shipped so it can be restored before the image is repacked.
