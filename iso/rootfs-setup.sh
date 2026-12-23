@@ -29,13 +29,23 @@ if [ ! -s /etc/pacman.d/gnupg/pubring.gpg ]; then
 		log "warning: pacman-key --populate artix failed"
 fi
 
-	log "importing the Kawori signing key"
-if [ -f "$KEY" ]; then
-	pacman-key --add "$KEY" >/dev/null 2>&1 || true
-	if [ -s "$KEYID_FILE" ]; then
-		pacman-key --lsign-key "$(head -1 "$KEYID_FILE")" >/dev/null 2>&1 || true
-	fi
-fi
+log "importing the Kawori signing key"
+[ -f "$KEY" ] || {
+	log "error: Kawori public key is missing"
+	exit 1
+}
+[ -s "$KEYID_FILE" ] || {
+	log "error: Kawori signing key ID is missing"
+	exit 1
+}
+pacman-key --add "$KEY" >/dev/null 2>&1 || {
+	log "error: could not import the Kawori public key"
+	exit 1
+}
+pacman-key --lsign-key "$(head -1 "$KEYID_FILE")" >/dev/null 2>&1 || {
+	log "error: could not locally trust the Kawori signing key"
+	exit 1
+}
 
 # Artix's live image recreates the keyring in a tmpfs at boot, which would
 # drop the Kawori key and make `pacman -Sy` fail on the Kawori database
@@ -142,7 +152,10 @@ log "testing rei in the live image"
 
 log "applying live branding"
 if [ -x /usr/bin/kawori-apply-branding ]; then
-	/usr/bin/kawori-apply-branding || true
+	/usr/bin/kawori-apply-branding || {
+		log "error: could not apply Kawori branding"
+		exit 1
+	}
 fi
 
 # The Artix live image rewrites /etc/issue with fastfetch and appends its own
@@ -154,12 +167,18 @@ rm -f /etc/local.d/branding.start /etc/issue.live /etc/buildinfo
 # The base image ships an `artix` live account with a known password. Kawori
 # logs in as root/kawori, so remove it.
 if id artix >/dev/null 2>&1; then
-	userdel artix >/dev/null 2>&1 || true
+	userdel artix >/dev/null 2>&1 || {
+		log "error: could not remove the Artix live account"
+		exit 1
+	}
 	rm -rf /home/artix
 fi
 
 printf 'kawori-live\n' > /etc/hostname
-printf 'root:kawori\n' | chpasswd || true
+printf 'root:kawori\n' | chpasswd || {
+	log "error: could not set the live root password"
+	exit 1
+}
 
 log "writing the live login notes"
 # Idempotent: the script may run again on an already prepared rootfs.
@@ -178,9 +197,18 @@ EOF
 fi
 
 log "enabling live services"
-rc-update add dbus default >/dev/null 2>&1 || true
-rc-update add elogind boot >/dev/null 2>&1 || true
-rc-update add NetworkManager default >/dev/null 2>&1 || true
+rc-update add dbus default >/dev/null 2>&1 || {
+	log "error: could not enable dbus in the live image"
+	exit 1
+}
+rc-update add elogind boot >/dev/null 2>&1 || {
+	log "error: could not enable elogind in the live image"
+	exit 1
+}
+rc-update add NetworkManager default >/dev/null 2>&1 || {
+	log "error: could not enable NetworkManager in the live image"
+	exit 1
+}
 # The base image may use dhcpcd for its own live network; NetworkManager owns
 # networking on Kawori.
 rc-update del dhcpcd default >/dev/null 2>&1 || true
@@ -205,7 +233,10 @@ baud="115200"
 term_type="vt100"
 agetty_options="--noclear"
 EOF
-	rc-update add agetty.ttyS0 default >/dev/null 2>&1 || true
+	rc-update add agetty.ttyS0 default >/dev/null 2>&1 || {
+		log "error: could not enable the serial getty"
+		exit 1
+	}
 fi
 
 # Artix ships its own installer launcher on the desktop ISOs; the base image
