@@ -10,7 +10,9 @@ without losing either the fixes or the unresolved VM failure.
   state`), including the pre-existing VM harness changes.
 - Source fixes after that checkpoint: 23 commits through `7497f0d`, plus this
   resume checkpoint.
-- Current installer package: `kawori-installer 0.1.0-45`.
+- Installer package at the first negative run: `kawori-installer 0.1.0-45`.
+  The shared manual-validation defect identified below is fixed in commit
+  `d4a0e97`, producing `kawori-installer 0.1.0-46`; runtime retest is pending.
 - Built and signed all 20 overlay packages; `make verify-repo` passed for every
   package, both repository indexes, database entries, and the public key.
 - Test ISO: `out/kawori-test-offline-x86_64-20261223.iso` (generated, not
@@ -56,11 +58,15 @@ did **not** produce the expected error text, so the overall result is
 | `KAWORI_TARGET=/` | Rejected; root marker and live root preserved | Expected running-root refusal message missing |
 | Pre-mounted `/mnt` | Rejected; root marker and tmpfs mount preserved | Expected mounted-target message missing |
 
-Inspect the installer rejection path and its `tee` process substitution before
-claiming these cases passed. Determine whether the message loss is only a
-harness/output-flush issue or an installer error-reporting bug. The negative
-script already waits one second after installer exit; that did not resolve the
-four mismatches.
+**Root cause found after this checkpoint:** all four message mismatches were
+one early-exit defect, not four independent failures or a `tee` flush problem.
+`validate_partition` ended with `is_root_disk ... && die ...`; a safe disk made
+that function return 1, so `set -e` aborted before the intended validation and
+before `print_plan`. Full-disk missing-key and oversized-swap checks did not use
+that helper and therefore reached their expected errors. Commit `d4a0e97` adds
+an explicit success return. A mocked safe-path status check passed, but the
+negative suite and a successful manual install still must verify the fix in a
+VM. Do not treat the initial `KAWORI-NEGATIVE-FAIL` as a retest of that commit.
 
 ## Tests not yet run on the new ISO
 
