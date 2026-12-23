@@ -23,7 +23,7 @@ not maintain a second general service layer.
 | `greetd` | `default` | `greetd-openrc` | Hyprland and COSMIC |
 | `ydotoold` | `default` | shipped by `kawori-desktop-hyprland` | Hyprland |
 | `modules` | `boot` | `openrc` | Hyprland (`i2c-dev`, `uinput`) |
-| `spice-vdagentd` | `default` | `spice-vdagent-openrc` | `--vm-guest` |
+| `spice-vdagent` | `default` | `spice-vdagent-openrc` | `--vm-guest` |
 | `qemu-guest-agent` | `default` | `qemu-guest-agent-openrc` | `--vm-guest` |
 
 `PROFILE=none` enables no display manager. The installer also disables
@@ -74,6 +74,6 @@ sudo rc-service sshd start
 
 ## VM guest integration
 
-The installer detects a hypervisor and enables `spice-vdagentd` and
+The installer detects a hypervisor and enables `spice-vdagent` and
 `qemu-guest-agent` when `--vm-guest` is used (the default in a VM). This gives
 clipboard sharing, resolution changes and graceful shutdown in QEMU.

@@ -172,7 +172,7 @@ ARGS+=(
 )
 
 # QEMU 6.1+ can relay the SPICE vdagent protocol to the GTK clipboard.
-# The guest still needs spice-vdagent and spice-vdagentd running.
+# The guest still needs the spice-vdagent daemon and its OpenRC service running.
 if qemu-system-x86_64 -chardev help 2>&1 | grep -q qemu-vdagent; then
 	ARGS+=(
 		-device virtio-serial-pci

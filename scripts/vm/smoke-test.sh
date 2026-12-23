@@ -278,7 +278,7 @@ for svc in lightdm sddm greetd ydotoold; do
 	fi
 done
 if grep -q hypervisor /proc/cpuinfo 2>/dev/null; then
-	for svc in qemu-guest-agent spice-vdagentd; do
+	for svc in qemu-guest-agent spice-vdagent; do
 		if root_run rc-service "$svc" status >/dev/null 2>&1 ||
 			rc-service "$svc" status >/dev/null 2>&1; then
 			ok "$svc running"

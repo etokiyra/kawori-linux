@@ -219,7 +219,7 @@ EOF
 	fi
 
 	if [ "${ENABLE_VM_GUEST:-0}" -eq 1 ]; then
-		enable_service spice-vdagentd default
+		enable_service spice-vdagent default
 		enable_service qemu-guest-agent default
 	fi
 
@@ -356,6 +356,16 @@ EOF
 
 	# Keep an intermediate log; the entrypoint refreshes it on every exit.
 	copy_install_log
+}
+
+# pacman-key can leave GPG agents holding the target's bind-mounted /dev open.
+# Stop only agents using this target keyring before unmounting it.
+target_agent_cleanup() {
+	local gnupg="$KAWORI_TARGET/etc/pacman.d/gnupg"
+	[ -d "$gnupg" ] || return 0
+	command -v gpgconf >/dev/null 2>&1 || return 0
+	gpgconf --homedir "$gnupg" --kill gpg-agent >/dev/null 2>&1 || true
+	gpgconf --homedir "$gnupg" --kill dirmngr >/dev/null 2>&1 || true
 }
 
 # Put back whatever resolver the target had before the install-time copy.
