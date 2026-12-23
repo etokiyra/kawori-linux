@@ -100,7 +100,8 @@ def manual_prep_script(layout, uefi, luks):
         lines += [
             "mkfs.fat -F32 -n EXISTESP /dev/vda1",
             "mkdir -p /mnt/esp",
-            "mount /dev/vda1 /mnt/esp",
+            "modprobe vfat 2>/dev/null || true",
+            "mount -t vfat /dev/vda1 /mnt/esp",
             "printf 'manual\\n' > /mnt/esp/kawori-manual-marker",
             "sync",
             "umount /mnt/esp",
@@ -146,7 +147,9 @@ def serve(
         manual = (
             "printf '%s' '"
             + prep.replace("'", "'\\''")
-            + "' > /tmp/kawori-manual-prep.sh\nsh /tmp/kawori-manual-prep.sh\n"
+            + "' > /tmp/kawori-manual-prep.sh\n"
+            + "sh /tmp/kawori-manual-prep.sh || "
+            + "{ echo KAWORI-INSTALL-FAIL; sync; poweroff -f; exit 1; }\n"
         )
         layout_opts = " $(cat /tmp/kawori-layout-opts)"
     patch = ""
