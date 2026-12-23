@@ -143,7 +143,9 @@ another profile or a specific image. `scripts/vm/e2e-install.py --luks` installs
 a LUKS2 root, patches the guest GRUB config to use the serial console, answers
 the passphrase during the smoke boot, then runs the normal checks. `KAWORI_TEST_FS` picks `ext4` (default), `xfs` or `btrfs`, and
 `KAWORI_TEST_LAYOUT=manual` pre-creates existing partitions and verifies that
-an existing UEFI ESP marker survives. `KAWORI_TEST_LUKS=1` selects LUKS2;
+an existing UEFI ESP marker survives. `KAWORI_TEST_LUKS=1` selects LUKS2. `KAWORI_TEST_OFFLINE=1` selects the `none`
+profile, transfers the install script over serial, and installs with no guest
+NIC; the installed-system smoke boot re-enables networking.
 `KAWORI_TEST_BIOS=1` uses SeaBIOS instead of OVMF, and
 `KAWORI_TEST_AUTOLOGIN=1` logs the test user in before the smoke run. Autologin
 also makes missing session, D-Bus and audio checks fatal. Add `--autologin` when calling

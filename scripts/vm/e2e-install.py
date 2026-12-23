@@ -130,7 +130,11 @@ def serve(
     luks=False,
     layout="full",
     uefi=True,
+    offline=False,
 ):
+    mode = "offline" if offline else "online"
+    if offline:
+        profile = "none"
     runner = "bash -x kawori-install" if trace else "kawori-install"
     extra = f" --hypr-shell {hypr_shell}" if hypr_shell else ""
     luks_opt = " --luks" if luks else ""
@@ -166,7 +170,7 @@ def serve(
         install = f"""#!/bin/sh
 set -eu
 {manual}if printf '{feed}' | {runner} \\
-  --yes --online --disk /dev/vda --profile {profile} --user test \\
+  --yes --{mode} --disk /dev/vda --profile {profile} --user test \\
   --hostname kawori --timezone UTC --locale en_US.UTF-8 --keymap us \\
   --fs {fs}{layout_opts} --kernel linux-lts --no-recommended{extra}{luks_opt}; then
   echo KAWORI-INSTALL-OK{patch}
@@ -198,6 +202,7 @@ poweroff -f
 
     server = http.server.ThreadingHTTPServer(("0.0.0.0", 0), Handler)
     threading.Thread(target=server.serve_forever, daemon=True).start()
+    server.install_script = install
     return server
 
 
@@ -334,6 +339,7 @@ def boot_qemu(
     uefi,
     serial_file=None,
     graphics=False,
+    network=True,
 ):
     args = [
         "qemu-system-x86_64",
@@ -361,8 +367,6 @@ def boot_qemu(
         f"file:{serial_file}"
         if serial_file
         else f"unix:{serial_sock},server=on,wait=off",
-        "-nic",
-        "user,model=virtio-net-pci",
         "-device",
         "virtio-serial-pci",
         "-chardev",
@@ -370,6 +374,7 @@ def boot_qemu(
         "-device",
         "virtserialport,chardev=qga0,name=org.qemu.guest_agent.0",
     ]
+    args += ["-nic", "user,model=virtio-net-pci" if network else "none"]
     if graphics:
         args += ["-device", "virtio-vga", "-usb", "-device", "usb-tablet"]
     else:
@@ -438,6 +443,7 @@ def install_phase(
     fs="ext4",
     luks=False,
     layout="full",
+    offline=False,
 ):
     server = serve(
         repo,
@@ -449,6 +455,7 @@ def install_phase(
         luks,
         layout,
         uefi is not None,
+        offline,
     )
     port = server.server_address[1]
     qemu = boot_qemu(
@@ -460,6 +467,7 @@ def install_phase(
         "order=d,menu=on",
         uefi,
         graphics=uefi is None,
+        network=not offline,
     )
     serial = None
     try:
@@ -481,8 +489,12 @@ def install_phase(
             print("install: no root shell", file=sys.stderr)
             return 1
         serial.clear()
-        url = f"http://10.0.2.2:{port}/run-install.sh"
-        serial.send(f"curl -fsSL {url} | sh\n")
+        if offline:
+            payload = base64.b64encode(server.install_script).decode()
+            serial.send(f"printf '%s' '{payload}' | base64 -d | sh\n")
+        else:
+            url = f"http://10.0.2.2:{port}/run-install.sh"
+            serial.send(f"curl -fsSL {url} | sh\n")
         print("install: started", flush=True)
 
         end = time.monotonic() + timeout
@@ -723,6 +735,11 @@ def main():
     )
     ap.add_argument("--hypr-shell", choices=("caelestia", "end4"))
     ap.add_argument(
+        "--offline",
+        action="store_true",
+        help="install the none profile from the ISO with no guest NIC",
+    )
+    ap.add_argument(
         "--luks",
         action="store_true",
         help="install with a LUKS2 root and patch GRUB to ask over serial",
@@ -757,6 +774,8 @@ def main():
         help="reuse build/test/e2e-OVMF_VARS.fd and the existing disk",
     )
     ns = ap.parse_args()
+    if ns.offline:
+        ns.profile = "none"
 
     repo = Path(__file__).resolve().parents[2]
     iso = Path(ns.iso) if ns.iso else newest_iso(repo)
@@ -821,6 +840,7 @@ def main():
             ns.fs,
             ns.luks,
             ns.layout,
+            ns.offline,
         )
         if rc != 0 or ns.diag:
             return rc

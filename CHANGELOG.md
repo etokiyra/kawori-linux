@@ -186,7 +186,8 @@ format may change before the first release.
   parsed correctly.
 - The VM smoke test fails on stopped required services/display managers and,
   with autologin, on a missing login session, D-Bus bus or audio. The install
-  harness requires an explicit success marker.
+  harness requires an explicit success marker and can install offline with no
+  guest NIC, transferring its script over serial instead of HTTP.
 
 - XFCE wallpapers are set on the real connected output (`monitorVirtual-1`,
   `monitorHDMI-1`, ...) from `xrandr`, not only `monitor0`. XFCE ignored the
