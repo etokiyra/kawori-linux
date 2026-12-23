@@ -67,11 +67,96 @@ poweroff -f
 """
 
 
-def serve(repo, profile, trace=False, diag=False, hypr_shell=None, fs="ext4", luks=False):
+def manual_prep_script(layout, uefi, luks):
+    """Create existing partitions in the live guest before a manual install."""
+    lines = [
+        "#!/bin/sh",
+        "set -eu",
+        "sgdisk --zap-all /dev/vda",
+    ]
+    if uefi:
+        lines.append(
+            "sgdisk -n 1:0:+512M -t 1:ef00 -c 1:EXISTING_ESP /dev/vda"
+        )
+        if luks:
+            lines.append(
+                "sgdisk -n 2:0:+1G -t 2:8300 -c 2:EXISTING_BOOT /dev/vda"
+            )
+            lines.append(
+                "sgdisk -n 3:0:0 -t 3:8300 -c 3:EXISTING_ROOT /dev/vda"
+            )
+            root, esp, boot = "/dev/vda3", "/dev/vda1", " --boot-part /dev/vda2"
+        else:
+            lines.append(
+                "sgdisk -n 2:0:0 -t 2:8300 -c 2:EXISTING_ROOT /dev/vda"
+            )
+            root, esp, boot = "/dev/vda2", "/dev/vda1", ""
+    else:
+        lines.append(
+            "sgdisk -n 1:0:+1M -t 1:ef02 -c 1:EXISTING_BIOS /dev/vda"
+        )
+        if luks:
+            lines.append(
+                "sgdisk -n 2:0:+1G -t 2:8300 -c 2:EXISTING_BOOT /dev/vda"
+            )
+            lines.append(
+                "sgdisk -n 3:0:0 -t 3:8300 -c 3:EXISTING_ROOT /dev/vda"
+            )
+            root, esp, boot = "/dev/vda3", "", " --boot-part /dev/vda2"
+        else:
+            lines.append(
+                "sgdisk -n 2:0:0 -t 2:8300 -c 2:EXISTING_ROOT /dev/vda"
+            )
+            root, esp, boot = "/dev/vda2", "", ""
+    lines += [
+        "partprobe /dev/vda",
+        "udevadm settle",
+    ]
+    if uefi:
+        lines += [
+            "mkfs.fat -F32 -n EXISTING_ESP /dev/vda1",
+            "mkdir -p /mnt/esp",
+            "mount /dev/vda1 /mnt/esp",
+            "printf 'manual\\n' > /mnt/esp/kawori-manual-marker",
+            "sync",
+            "umount /mnt/esp",
+        ]
+    lines.append(
+        "printf '%s' '"
+        + " ".join(
+            [
+                "--layout manual",
+                f"--root-part {root}",
+                f"--esp-part {esp}" if esp else "",
+                boot.strip(),
+            ]
+        ).strip()
+        + "' > /tmp/kawori-layout-opts"
+    )
+    return "\n".join(lines) + "\n"
+
+
+def serve(
+    repo,
+    profile,
+    trace=False,
+    diag=False,
+    hypr_shell=None,
+    fs="ext4",
+    luks=False,
+    layout="full",
+    uefi=True,
+):
     runner = "bash -x kawori-install" if trace else "kawori-install"
     extra = f" --hypr-shell {hypr_shell}" if hypr_shell else ""
     luks_opt = " --luks" if luks else ""
     feed = "test\\ntest\\n\\ntest\\ntest\\n" if luks else "test\\ntest\\n\\n"
+    manual = ""
+    layout_opts = " --layout full"
+    if layout == "manual":
+        prep = manual_prep_script(layout, uefi, luks)
+        manual = "printf '%s' '" + prep.replace("'", "'\\''") + "' > /tmp/kawori-manual-prep.sh\nsh /tmp/kawori-manual-prep.sh\n"
+        layout_opts = " $(cat /tmp/kawori-layout-opts)"
     patch = ""
     if luks:
         patch = r"""
@@ -92,10 +177,10 @@ def serve(repo, profile, trace=False, diag=False, hypr_shell=None, fs="ext4", lu
     else:
         install = f"""#!/bin/sh
 set -eu
-if printf '{feed}' | {runner} \\
+{manual}if printf '{feed}' | {runner} \\
   --yes --online --disk /dev/vda --profile {profile} --user test \\
   --hostname kawori --timezone UTC --locale en_US.UTF-8 --keymap us \\
-  --fs {fs} --layout full --kernel linux-lts --no-recommended{extra}{luks_opt}; then
+  --fs {fs}{layout_opts} --kernel linux-lts --no-recommended{extra}{luks_opt}; then
   echo KAWORI-INSTALL-OK{patch}
 else
   echo KAWORI-INSTALL-FAIL
@@ -364,8 +449,19 @@ def install_phase(
     hypr_shell=None,
     fs="ext4",
     luks=False,
+    layout="full",
 ):
-    server = serve(repo, profile, trace, diag, hypr_shell, fs, luks)
+    server = serve(
+        repo,
+        profile,
+        trace,
+        diag,
+        hypr_shell,
+        fs,
+        luks,
+        layout,
+        uefi is not None,
+    )
     port = server.server_address[1]
     qemu = boot_qemu(
         disk,
@@ -491,7 +587,7 @@ def enable_autologin(agent, profile):
 
 def smoke_phase(
     repo, disk, serial_sock, qga_sock, log_dir, uefi, profile="xfce", autologin=False,
-    luks=False,
+    luks=False, layout="full",
 ):
     for path in (serial_sock, qga_sock):
         try:
@@ -543,6 +639,17 @@ def smoke_phase(
             if not agent.wait(300):
                 print("smoke: guest agent did not answer", file=sys.stderr)
                 return 1
+            if layout == "manual" and uefi is not None:
+                code, out, _ = agent.run(
+                    "cat /boot/efi/kawori-manual-marker 2>/dev/null"
+                )
+                if code != 0 or out.strip() != b"manual":
+                    print(
+                        "smoke: existing ESP was not preserved (marker missing)",
+                        file=sys.stderr,
+                    )
+                    return 1
+                print("smoke: existing ESP preserved", flush=True)
             if autologin:
                 enable_autologin(agent, profile)
             url = f"http://10.0.2.2:{port}/smoke-test.sh"
@@ -607,6 +714,12 @@ def main():
     ap.add_argument("--disk", default="/tmp/opencode/kawori-e2e.qcow2")
     ap.add_argument("--profile", default="xfce")
     ap.add_argument("--fs", choices=("ext4", "xfs", "btrfs"), default="ext4")
+    ap.add_argument(
+        "--layout",
+        choices=("full", "manual"),
+        default="full",
+        help="manual pre-creates partitions and installs with --layout manual",
+    )
     ap.add_argument("--hypr-shell", choices=("caelestia", "end4"))
     ap.add_argument(
         "--luks",
@@ -687,6 +800,7 @@ def main():
             ns.profile,
             ns.autologin,
             ns.luks,
+            ns.layout,
         )
     fresh_disk(disk)
     try:
@@ -705,6 +819,7 @@ def main():
             ns.hypr_shell,
             ns.fs,
             ns.luks,
+            ns.layout,
         )
         if rc != 0 or ns.diag:
             return rc
@@ -718,6 +833,7 @@ def main():
             ns.profile,
             ns.autologin,
             ns.luks,
+            ns.layout,
         )
     finally:
         if not ns.keep:
