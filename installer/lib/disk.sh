@@ -66,6 +66,7 @@ validate_partition() {
 }
 
 manual_select() {
+	local esp_type
 	if [ "${ASSUME_YES:-0}" -eq 1 ] && [ -z "${ROOT_PART_ARG:-}" ]; then
 		die "manual layout with --yes requires --root-part"
 	fi
@@ -76,6 +77,7 @@ manual_select() {
 
 	ROOT_PART="${ROOT_PART_ARG:-$(prompt 'Root partition (e.g. /dev/vda2)')}"
 	validate_partition "$ROOT_PART" "root"
+	ROOT_PART="$(readlink -f "$ROOT_PART")"
 	# GRUB_DISK is always a whole disk here; resolve by-id/by-path symlinks.
 	GRUB_DISK="$(readlink -f "$(parent_disk "$ROOT_PART")")"
 
@@ -85,6 +87,7 @@ manual_select() {
 		fi
 		ESP_PART="${ESP_PART_ARG:-$(prompt 'EFI System Partition (e.g. /dev/vda1)')}"
 		validate_partition "$ESP_PART" "ESP"
+		ESP_PART="$(readlink -f "$ESP_PART")"
 		[ "$ESP_PART" != "$ROOT_PART" ] || die "ESP and root cannot be the same partition"
 	else
 		ESP_PART=""
@@ -96,6 +99,7 @@ manual_select() {
 		fi
 		BOOT_PART="${BOOT_PART_ARG:-$(prompt 'Unencrypted /boot partition (ext4)')}"
 		validate_partition "$BOOT_PART" "boot"
+		BOOT_PART="$(readlink -f "$BOOT_PART")"
 		[ "$BOOT_PART" != "$ROOT_PART" ] || die "/boot and root cannot be the same partition"
 		[ "$BOOT_PART" != "$ESP_PART" ] || die "/boot and ESP cannot be the same partition"
 	else
@@ -103,7 +107,8 @@ manual_select() {
 	fi
 
 	if is_uefi; then
-		if [ -z "$(blkid -s TYPE -o value "$ESP_PART" 2>/dev/null)" ]; then
+		esp_type="$(blkid -s TYPE -o value "$ESP_PART" 2>/dev/null || true)"
+		if [ -z "$esp_type" ]; then
 			# A blank ESP cannot hold GRUB; format it unless explicitly told not to.
 			if [ "${FORMAT_ESP_SET:-0}" -eq 0 ]; then
 				FORMAT_ESP=1
@@ -114,6 +119,9 @@ manual_select() {
 			FORMAT_ESP=1
 		else
 			FORMAT_ESP=0
+		fi
+		if [ "${FORMAT_ESP:-0}" -eq 0 ] && [ "$esp_type" != vfat ]; then
+			die "ESP $ESP_PART has filesystem '${esp_type:-none}', not FAT; choose a FAT ESP or use --format-esp"
 		fi
 	else
 		if [ "${FORMAT_ESP_SET:-0}" -eq 1 ]; then
@@ -146,6 +154,9 @@ confirm_manual_destroy() {
 
 installer_preflight() {
 	[ "$(id -u)" -eq 0 ] || die "run the installer as root (sudo kawori-install ...)"
+	KAWORI_TARGET="$(readlink -f "$KAWORI_TARGET")"
+	[ "$KAWORI_TARGET" != "/" ] || die "refusing to install over the running root"
+	[ -d "$KAWORI_TARGET" ] || die "target mountpoint does not exist: $KAWORI_TARGET"
 	require_cmd wipefs
 	require_cmd blkid
 	require_cmd mount
@@ -185,12 +196,9 @@ installer_preflight() {
 		[ -b "$TARGET_DISK" ] || die "not a block device: $TARGET_DISK"
 		[ "$(lsblk -dno TYPE "$TARGET_DISK" 2>/dev/null)" = "disk" ] ||
 			die "full-disk layout requires a whole disk, not a partition: $TARGET_DISK"
-		[ "$KAWORI_TARGET" != "/" ] || die "refusing to install over the running root"
-		[ -d "$KAWORI_TARGET" ] || die "target mountpoint does not exist: $KAWORI_TARGET"
 		is_mounted "$TARGET_DISK" && die "$TARGET_DISK or one of its partitions is mounted"
 		is_root_disk "$TARGET_DISK" && die "$TARGET_DISK contains the running root filesystem"
 	else
-		[ -d "$KAWORI_TARGET" ] || die "target mountpoint does not exist: $KAWORI_TARGET"
 		[ -b "$ROOT_PART" ] || die "root partition is not a block device: $ROOT_PART"
 		is_mounted "$ROOT_PART" && die "root partition is already mounted: $ROOT_PART"
 		[ -n "${GRUB_DISK:-}" ] || die "manual layout did not select a disk"
@@ -206,8 +214,7 @@ installer_preflight() {
 	fi
 
 	if mountpoint -q "$KAWORI_TARGET"; then
-		warn "$KAWORI_TARGET is already mounted; unmounting it"
-		umount -R "$KAWORI_TARGET" || die "could not unmount $KAWORI_TARGET"
+		die "$KAWORI_TARGET is already mounted; unmount it before running the installer"
 	fi
 
 	[ -d "$KAWORI_PACKAGE_REPO" ] ||
