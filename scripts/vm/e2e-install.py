@@ -489,11 +489,13 @@ def install_phase(
         ok_token = b"KAWORI-INSTALL-OK"
         fail_token = b"KAWORI-INSTALL-FAIL"
         failed = False
+        succeeded = False
         while time.monotonic() < end:
             serial.read_for(2)
             plain = ANSI.sub(b"", bytes(serial.buf))
             if ok_token in plain or b"Installation finished" in plain:
                 print("install: finished", flush=True)
+                succeeded = True
                 break
             if fail_token in plain:
                 print(
@@ -512,7 +514,9 @@ def install_phase(
         except subprocess.TimeoutExpired:
             print("install: guest did not power off after install", file=sys.stderr)
             return 1
-        return 1 if failed else 0
+        if not succeeded and not failed:
+            print("install: guest exited without a success marker", file=sys.stderr)
+        return 0 if succeeded and not failed else 1
     finally:
         server.shutdown()
         server.server_close()
