@@ -176,7 +176,9 @@ format may change before the first release.
   stop the ISO build after cleanup rather than letting it resume.
 - Installer logs are refreshed on the target on success and failure, including
   late shell and bootloader stages. Final success also requires clean target
-  unmounting and LUKS closure; cleanup errors are no longer discarded.
+  unmounting and LUKS closure; cleanup errors are no longer discarded. Exit
+  cleanup tracks ownership and cannot unmount the live root or close a LUKS
+  mapping that this installer run did not open.
 - COSMIC appears in the interactive profile menu, and internal package lists
   are no longer advertised as profiles.
 - Wi-Fi password fallback uses `nmcli --ask` over stdin rather than exposing

@@ -400,6 +400,7 @@ disk_format() {
 		printf '%s' "$LUKS_PASSWORD" |
 			cryptsetup open --key-file - "$ROOT_PART" "$LUKS_NAME" ||
 			die "cryptsetup open failed"
+		KAWORI_LUKS_OPEN=1
 		LUKS_UUID="$(cryptsetup luksUUID "$ROOT_PART")"
 		[ -n "$LUKS_UUID" ] || die "could not read LUKS UUID"
 		ROOT_DEV="/dev/mapper/$LUKS_NAME"
@@ -422,6 +423,7 @@ disk_mount() {
 	log "Mounting target at $KAWORI_TARGET"
 	mkdir -p "$KAWORI_TARGET"
 	mount "$ROOT_DEV" "$KAWORI_TARGET"
+	KAWORI_TARGET_MOUNTED=1
 
 	if [ -n "${BOOT_PART:-}" ]; then
 		mkdir -p "$KAWORI_TARGET/boot"
@@ -446,17 +448,29 @@ disk_mount() {
 
 disk_umount() {
 	local status=0
-	if mountpoint -q "$KAWORI_TARGET" 2>/dev/null; then
-		umount -R "$KAWORI_TARGET" 2>/dev/null || {
-			warn "could not unmount the target at $KAWORI_TARGET"
-			status=1
-		}
+	if [ "${KAWORI_TARGET_MOUNTED:-0}" -eq 1 ]; then
+		if mountpoint -q "$KAWORI_TARGET" 2>/dev/null; then
+			if umount -R "$KAWORI_TARGET" 2>/dev/null; then
+				KAWORI_TARGET_MOUNTED=0
+			else
+				warn "could not unmount the target at $KAWORI_TARGET"
+				status=1
+			fi
+		else
+			KAWORI_TARGET_MOUNTED=0
+		fi
 	fi
-	if [ -n "${LUKS_NAME:-}" ] && [ -e "/dev/mapper/$LUKS_NAME" ]; then
-		cryptsetup close "$LUKS_NAME" 2>/dev/null || {
-			warn "could not close LUKS mapping $LUKS_NAME"
-			status=1
-		}
+	if [ "${KAWORI_LUKS_OPEN:-0}" -eq 1 ]; then
+		if [ -e "/dev/mapper/$LUKS_NAME" ]; then
+			if cryptsetup close "$LUKS_NAME" 2>/dev/null; then
+				KAWORI_LUKS_OPEN=0
+			else
+				warn "could not close LUKS mapping $LUKS_NAME"
+				status=1
+			fi
+		else
+			KAWORI_LUKS_OPEN=0
+		fi
 	fi
 	return "$status"
 }

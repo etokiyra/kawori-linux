@@ -7,6 +7,9 @@ SCRIPT_DIR="$(dirname "$SCRIPT_PATH")"
 LIBDIR="${SCRIPT_DIR}/lib"
 PROFILEDIR="${SCRIPT_DIR}/profiles"
 KAWORI_TARGET="${KAWORI_TARGET:-/mnt}"
+# Cleanup may only touch mounts and mappings created by this installer run.
+KAWORI_TARGET_MOUNTED=0
+KAWORI_LUKS_OPEN=0
 
 # shellcheck source=lib/common.sh
 . "${LIBDIR}/common.sh"
@@ -146,7 +149,8 @@ offline_install_defaults() {
 }
 
 copy_install_log() {
-	if [ -f /tmp/kawori-install.log ] && mountpoint -q "$KAWORI_TARGET" 2>/dev/null; then
+	if [ "${KAWORI_TARGET_MOUNTED:-0}" -eq 1 ] &&
+		[ -f /tmp/kawori-install.log ] && mountpoint -q "$KAWORI_TARGET" 2>/dev/null; then
 		mkdir -p "$KAWORI_TARGET/var/log"
 		cp -f /tmp/kawori-install.log "$KAWORI_TARGET/var/log/kawori-install.log" ||
 			warn "could not preserve the installer log on the target"
@@ -156,12 +160,14 @@ copy_install_log() {
 
 cleanup() {
 	set +e
-	copy_install_log
-	hypr_cleanup
-	rm -f "${KAWORI_TARGET:-/mnt}/etc/sudoers.d/99-kawori-rias" 2>/dev/null || true
-	rm -f "${KAWORI_TARGET:-/mnt}/etc/sudoers.d/99-kawori-hyprland" 2>/dev/null || true
-	resolv_conf_cleanup
-	umount_pseudo "${KAWORI_TARGET:-/mnt}"
+	if [ "${KAWORI_TARGET_MOUNTED:-0}" -eq 1 ]; then
+		copy_install_log
+		hypr_cleanup
+		rm -f "${KAWORI_TARGET:-/mnt}/etc/sudoers.d/99-kawori-rias" 2>/dev/null || true
+		rm -f "${KAWORI_TARGET:-/mnt}/etc/sudoers.d/99-kawori-hyprland" 2>/dev/null || true
+		resolv_conf_cleanup
+		umount_pseudo "${KAWORI_TARGET:-/mnt}"
+	fi
 	disk_umount
 }
 
