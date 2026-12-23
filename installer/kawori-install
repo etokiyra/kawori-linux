@@ -579,12 +579,15 @@ install_rias
 finalize_target_repos
 install_bootloader
 
-log "Installation finished."
 copy_install_log
 sync
 resolv_conf_cleanup
-umount_pseudo "$KAWORI_TARGET"
-disk_umount
+unmount_status=0
+umount_pseudo "$KAWORI_TARGET" || unmount_status=1
+disk_umount || unmount_status=1
+[ "$unmount_status" -eq 0 ] ||
+	die "installation is written, but the target could not be unmounted cleanly; do not remove the installation media yet"
 trap - EXIT INT TERM
 
+log "Installation finished."
 log "Remove the installation media and reboot."

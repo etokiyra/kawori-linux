@@ -356,12 +356,16 @@ mount_pseudo() {
 }
 
 umount_pseudo() {
-	local target="$1"
+	local target="$1" status=0
 	for d in sys proc dev; do
 		if mountpoint -q "$target/$d"; then
-			umount -R "$target/$d" 2>/dev/null || true
+			umount -R "$target/$d" 2>/dev/null || {
+				warn "could not unmount $target/$d"
+				status=1
+			}
 		fi
 	done
+	return "$status"
 }
 
 print_plan() {

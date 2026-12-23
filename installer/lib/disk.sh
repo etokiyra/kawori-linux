@@ -445,10 +445,18 @@ disk_mount() {
 }
 
 disk_umount() {
+	local status=0
 	if mountpoint -q "$KAWORI_TARGET" 2>/dev/null; then
-		umount -R "$KAWORI_TARGET" 2>/dev/null || true
+		umount -R "$KAWORI_TARGET" 2>/dev/null || {
+			warn "could not unmount the target at $KAWORI_TARGET"
+			status=1
+		}
 	fi
 	if [ -n "${LUKS_NAME:-}" ] && [ -e "/dev/mapper/$LUKS_NAME" ]; then
-		cryptsetup close "$LUKS_NAME" 2>/dev/null || true
+		cryptsetup close "$LUKS_NAME" 2>/dev/null || {
+			warn "could not close LUKS mapping $LUKS_NAME"
+			status=1
+		}
 	fi
+	return "$status"
 }
