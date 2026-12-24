@@ -780,7 +780,11 @@ def enable_autologin(agent, profile):
             "if ! grep -q '^\\[initial_session\\]' /etc/greetd/config.toml; then "
             'printf \'\\n[initial_session]\\ncommand = "%s"\\nuser = "test"\\n\' '
             f"{session} >> /etc/greetd/config.toml; "
-            "rc-service greetd restart; fi",
+            "rc-service greetd stop >/dev/null 2>&1 || true; "
+            "sleep 2; "
+            "pkill -u greeter >/dev/null 2>&1 || true; "
+            "sleep 1; "
+            "rc-service greetd start >/dev/null 2>&1 || true; fi",
             timeout=180,
         )
     else:
