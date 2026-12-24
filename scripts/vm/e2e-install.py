@@ -133,6 +133,7 @@ def serve(
     layout="full",
     uefi=True,
     offline=False,
+    kernel="linux-lts",
 ):
     mode = "offline" if offline else "online"
     if offline:
@@ -176,7 +177,7 @@ set -eu
 {manual}if printf '{feed}' | {runner} \\
   --yes --{mode} --disk /dev/vda --profile {profile} --user test \\
   --hostname kawori --timezone UTC --locale en_US.UTF-8 --keymap us \\
-  --fs {fs}{layout_opts} --kernel linux-lts --no-recommended{extra}{luks_opt}; then
+  --fs {fs}{layout_opts} --kernel {kernel} --no-recommended{extra}{luks_opt}; then
   echo KAWORI-INSTALL-OK{patch}
 else
   echo KAWORI-INSTALL-FAIL
@@ -257,12 +258,20 @@ class Serial:
 
 
 class QGA:
-    def __init__(self, path):
+    def __init__(self, path, connect_timeout=30):
         self.path = Path(path)
         self.sock = None
         self.file = None
         self.next_id = 1
-        self.connect()
+        end = time.monotonic() + connect_timeout
+        while True:
+            try:
+                self.connect()
+                break
+            except OSError:
+                if time.monotonic() >= end:
+                    raise
+                time.sleep(0.5)
 
     def connect(self):
         self.close()
@@ -448,6 +457,7 @@ def install_phase(
     luks=False,
     layout="full",
     offline=False,
+    kernel="linux-lts",
 ):
     server = serve(
         repo,
@@ -460,6 +470,7 @@ def install_phase(
         layout,
         uefi is not None,
         offline,
+        kernel,
     )
     port = server.server_address[1]
     qemu = boot_qemu(
@@ -804,6 +815,11 @@ def main():
     ap.add_argument("--profile", default="xfce")
     ap.add_argument("--fs", choices=("ext4", "xfs", "btrfs"), default="ext4")
     ap.add_argument(
+        "--kernel",
+        choices=("linux-lts", "linux", "linux-zen"),
+        default="linux-lts",
+    )
+    ap.add_argument(
         "--layout",
         choices=("full", "manual"),
         default="full",
@@ -917,6 +933,7 @@ def main():
             ns.luks,
             ns.layout,
             ns.offline,
+            ns.kernel,
         )
         if rc != 0 or ns.diag:
             return rc
