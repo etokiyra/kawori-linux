@@ -7,7 +7,10 @@ all desktop profiles, and both Hyprland shell variants. The online-variant
 image was also built and smoke-tested. Release-named offline and online ISOs
 were built and checksum-verified; they have not been installed from the
 release-named files themselves. This is a pre-alpha test image, unsigned and
-not a release.** No publish was performed.
+not a release.** The release-named offline and online ISOs and the 20-package
+signed overlay were published on 2026-12-24 at
+`https://dl.kaworilinux.org/` and `https://kaworilinux.org/repo/`
+respectively; the serial test images and logs remain local.
 
 ## Artifacts
 
