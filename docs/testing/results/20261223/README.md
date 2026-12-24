@@ -1,5 +1,8 @@
 # 2026-12-23 audit checkpoint
 
+> Historical checkpoint. Current state and resume commands are in the
+> [2026-12-24 checkpoint](../20261224/README.md).
+
 **State: manual UEFI XFCE installation and first login passed smoke
 (`pass=46 warn=1 fail=0`) on installer `0.1.0-47`; clean-shutdown rerun,
 negative retest on the rebuilt image, and offline/LUKS verification are still
