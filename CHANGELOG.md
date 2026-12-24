@@ -193,6 +193,9 @@ format may change before the first release.
 - Wi-Fi password fallback uses `nmcli --ask` over stdin rather than exposing
   the PSK in process arguments; escaped colons and backslashes in SSIDs are
   parsed correctly.
+- Hyprland shell setup relaxes sudo `verifypw` for its temporary NOPASSWD
+  rule, so `rei`'s `sudo -v` succeeds even though the wheel rule requires a
+  password; Caelestia's AUR build dependencies can now be installed.
 - The VM smoke test fails on stopped required services/display managers and,
   with autologin, on a missing login session, D-Bus bus or audio. The install
   harness requires an explicit success marker, verifies a guest-initiated clean

@@ -329,7 +329,11 @@ install_hypr_shell() {
 
 	local sudoers="$KAWORI_TARGET/etc/sudoers.d/99-kawori-hyprland"
 	mkdir -p "$KAWORI_TARGET/etc/sudoers.d"
-	printf '%s ALL=(ALL) NOPASSWD: ALL\n' "$USERNAME" > "$sudoers"
+	# `sudo -v` still prompts when the user is also in wheel (whose entry
+	# requires a password) unless verifypw is relaxed for this temporary run.
+	# rei validates sudo with -v before installing AUR build dependencies.
+	printf 'Defaults:%s verifypw=never\n%s ALL=(ALL) NOPASSWD: ALL\n' \
+		"$USERNAME" "$USERNAME" > "$sudoers"
 	chmod 440 "$sudoers"
 
 	# If the temporary rule is not honoured (for example a sudoers

@@ -20,7 +20,7 @@ cleanup_sudoers() {
 if ! sudo -n true 2>/dev/null; then
 	sudo -v || { echo "sudo authentication failed" >&2; exit 1; }
 fi
-printf '%s ALL=(ALL) NOPASSWD: ALL\n' "$user" |
+printf 'Defaults:%s verifypw=never\n%s ALL=(ALL) NOPASSWD: ALL\n' "$user" "$user" |
 	sudo tee "$sudoers" >/dev/null
 sudo chmod 440 "$sudoers"
 trap cleanup_sudoers EXIT INT TERM
