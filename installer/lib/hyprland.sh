@@ -268,7 +268,7 @@ hypr_install_caelestia() {
 			caelestia install --noconfirm --aur-helper yay
 		'; then
 		# The Hanami scheme must live in caelestia-cli's package data.
-		if [ -x "$KAWORI_TARGET/usr/bin/kawori-caelestia-scheme-install" ]; then
+		if target_chroot test -x /usr/bin/kawori-caelestia-scheme-install; then
 			target_chroot /usr/bin/kawori-caelestia-scheme-install ||
 				warn "could not install the Hanami Caelestia scheme"
 			# Pre-seed the scheme and wallpaper so the first Hyprland start
@@ -281,8 +281,8 @@ hypr_install_caelestia() {
 		fi
 		hypr_remove_fallback_config
 		hypr_add_theme_hook ".config/caelestia/hypr-user.lua"
-		if [ -x "$KAWORI_TARGET/usr/bin/caelestia" ] &&
-			[ -x "$KAWORI_TARGET/usr/bin/qs" ] &&
+		if target_chroot test -x /usr/bin/caelestia &&
+			target_chroot test -x /usr/bin/qs &&
 			[ -f "$KAWORI_TARGET/home/$USERNAME/.config/hypr/hyprland.lua" ]; then
 			ok "Caelestia installed"
 		else

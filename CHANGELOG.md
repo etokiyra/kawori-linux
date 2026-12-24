@@ -181,7 +181,8 @@ format may change before the first release.
   now fail instead of producing a false-success install or ISO. The VM service
   uses the packaged name `spice-vdagent` (not `spice-vdagentd`), and target
   pacman GPG agents—including ones launched by package scriptlets inside the
-  target chroot—are stopped before unmounting. Build signals stop the ISO
+  target chroot—are stopped before unmounting; remaining target-rooted
+  processes are also terminated before final unmount. Build signals stop the ISO
   build after cleanup rather than letting it resume.
 - Installer logs are refreshed on the target on success and failure, including
   late shell and bootloader stages. Final success also requires clean target
@@ -195,7 +196,9 @@ format may change before the first release.
   parsed correctly.
 - Hyprland shell setup relaxes sudo `verifypw` for its temporary NOPASSWD
   rule, so `rei`'s `sudo -v` succeeds even though the wheel rule requires a
-  password; Caelestia's AUR build dependencies can now be installed.
+  password; Caelestia's AUR build dependencies can now be installed. Caelestia
+  completion checks run inside the target chroot so the absolute `qs` symlink
+  resolves correctly.
 - The VM smoke test fails on stopped required services/display managers and,
   with autologin, on a missing login session, D-Bus bus or audio. The install
   harness requires an explicit success marker, verifies a guest-initiated clean

@@ -378,6 +378,48 @@ target_agent_cleanup() {
 	fi
 }
 
+# Upstream installers and package hooks can daemonize inside the target chroot.
+# Find processes rooted in (or executing/cwd under) this target so cleanup only
+# affects the installation target and not unrelated host processes.
+target_pid_inside() {
+	local pid="$1" target="$2" root exe cwd
+	root="$(readlink "/proc/$pid/root" 2>/dev/null || true)"
+	exe="$(readlink "/proc/$pid/exe" 2>/dev/null || true)"
+	cwd="$(readlink "/proc/$pid/cwd" 2>/dev/null || true)"
+	case "$root" in "$target"|"$target"/*) return 0 ;; esac
+	case "$exe" in "$target"/*) return 0 ;; esac
+	case "$cwd" in "$target"|"$target"/*) return 0 ;; esac
+	return 1
+}
+
+target_process_cleanup() {
+	local target="${KAWORI_TARGET:-/mnt}" proc pid
+	local -a pids=() remaining=()
+	[ "${KAWORI_TARGET_MOUNTED:-0}" -eq 1 ] || return 0
+	[ "$target" != "/" ] || return 0
+	target="$(readlink -f "$target" 2>/dev/null || printf '%s' "$target")"
+	for proc in /proc/[0-9]*; do
+		pid="${proc#/proc/}"
+		[ "$pid" != "$$" ] || continue
+		if target_pid_inside "$pid" "$target"; then
+			pids+=("$pid")
+		fi
+	done
+	[ "${#pids[@]}" -gt 0 ] || return 0
+	kill -TERM "${pids[@]}" 2>/dev/null || true
+	for _ in 1 2 3 4 5 6 7 8 9 10; do
+		remaining=()
+		for pid in "${pids[@]}"; do
+			if [ -d "/proc/$pid" ] && target_pid_inside "$pid" "$target"; then
+				remaining+=("$pid")
+			fi
+		done
+		[ "${#remaining[@]}" -eq 0 ] && return 0
+		sleep 0.1
+	done
+	kill -KILL "${remaining[@]}" 2>/dev/null || true
+}
+
 # Put back whatever resolver the target had before the install-time copy.
 # With no original, remove the copied file only if it is unchanged.
 resolv_conf_cleanup() {
