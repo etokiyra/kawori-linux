@@ -509,6 +509,11 @@ def launch_with_serial_progress(
             graphics,
             network,
         )
+        # Installed BIOS guests may not write to serial at all because GRUB and
+        # the kernel use the graphical console. There is no OVMF early-boot
+        # hang to detect in that case; the guest agent is the readiness check.
+        if serial_file is not None and uefi is None:
+            return qemu, None
         serial = None
         progressed = False
         try:
