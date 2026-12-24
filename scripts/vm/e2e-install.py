@@ -703,11 +703,28 @@ def install_phase(
 LIGHTDM_PROFILES = {"xfce", "cinnamon", "mate", "lxqt", "gnome"}
 
 
-def wait_for_session_bus(agent, timeout=90):
-    """Wait for the graphical session's user bus to appear."""
+def wait_for_session_bus(agent, timeout=120):
+    """Wait for the graphical session's user bus to appear.
+
+    D-Bus session launchers such as dbus-run-session may place the socket
+    outside /run/user/UID/bus, so also inspect the session process's
+    environment like the smoke test does.
+    """
+    check = (
+        "if test -S /run/user/1000/bus; then exit 0; fi\n"
+        "for proc in Hyprland hyprland cosmic-session cosmic-comp "
+        "plasmashell kwin_wayland xfce4-session cinnamon-session cinnamon "
+        "mate-session lxqt-session; do\n"
+        '  pid=$(pgrep -u 1000 -x "$proc" 2>/dev/null | head -1)\n'
+        '  [ -n "$pid" ] && [ -r "/proc/$pid/environ" ] || continue\n'
+        "  if tr '\\0' '\\n' < \"/proc/$pid/environ\" | "
+        "grep -q '^DBUS_SESSION_BUS_ADDRESS=.'; then exit 0; fi\n"
+        "done\n"
+        "exit 1\n"
+    )
     end = time.monotonic() + timeout
     while time.monotonic() < end:
-        code, _, _ = agent.run("test -S /run/user/1000/bus")
+        code, _, _ = agent.run(check)
         if code == 0:
             return True
         time.sleep(2)
@@ -778,6 +795,12 @@ def enable_autologin(agent, profile):
         service = "sddm"
     else:
         service = "greetd"
+    # Never restart a display manager that is still running while its
+    # session starts up: that kills the active session under test.
+    status, _, _ = agent.run(f"rc-service {shlex.quote(service)} status")
+    if status == 0:
+        wait_for_session_bus(agent, timeout=30)
+        return
     agent.run(f"rc-service {shlex.quote(service)} restart", timeout=180)
     wait_for_session_bus(agent)
 
