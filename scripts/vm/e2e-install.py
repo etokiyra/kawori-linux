@@ -782,6 +782,7 @@ def enable_autologin(agent, profile):
             f"{session} >> /etc/greetd/config.toml; "
             "rc-service greetd stop >/dev/null 2>&1 || true; "
             "sleep 2; "
+            "pkill -x greetd >/dev/null 2>&1 || true; "
             "pkill -u greeter >/dev/null 2>&1 || true; "
             "sleep 1; "
             "rc-service greetd start >/dev/null 2>&1 || true; fi",
