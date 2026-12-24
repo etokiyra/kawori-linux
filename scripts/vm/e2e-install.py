@@ -553,8 +553,19 @@ def install_phase(
 LIGHTDM_PROFILES = {"xfce", "cinnamon", "mate", "lxqt", "gnome"}
 
 
+def wait_for_session_bus(agent, timeout=90):
+    """Wait for the graphical session's user bus to appear."""
+    end = time.monotonic() + timeout
+    while time.monotonic() < end:
+        code, _, _ = agent.run("test -S /run/user/1000/bus")
+        if code == 0:
+            return True
+        time.sleep(2)
+    return False
+
+
 def ensure_dropin(agent, conf, desired, service):
-    """Write a display-manager drop-in and restart only when needed.
+    """Write a display-manager drop-in and restart only when it changes.
 
     Re-running the smoke phase used to restart LightDM/SDDM while an
     autologin session was already active, killing the session the smoke test
@@ -568,9 +579,7 @@ def ensure_dropin(agent, conf, desired, service):
         f"if ! cmp -s {shlex.quote(tmp)} {shlex.quote(conf)}; then "
         f"mv {shlex.quote(tmp)} {shlex.quote(conf)}; "
         f"rc-service {shlex.quote(service)} restart; "
-        f"else rm -f {shlex.quote(tmp)}; "
-        f"test -S /run/user/1000/bus || "
-        f"rc-service {shlex.quote(service)} restart; fi"
+        f"else rm -f {shlex.quote(tmp)}; fi"
     )
     return agent.run(command, timeout=180)
 
@@ -609,11 +618,18 @@ def enable_autologin(agent, profile):
         )
     else:
         return
-    for _ in range(30):
-        code, _, _ = agent.run("test -S /run/user/1000/bus")
-        if code == 0:
-            return
-        time.sleep(2)
+    if wait_for_session_bus(agent):
+        return
+    # On a cold boot the display manager may still be starting. Give it one
+    # bounded restart only after the session failed to appear.
+    if profile in LIGHTDM_PROFILES:
+        service = "lightdm"
+    elif profile == "plasma":
+        service = "sddm"
+    else:
+        service = "greetd"
+    agent.run(f"rc-service {shlex.quote(service)} restart", timeout=180)
+    wait_for_session_bus(agent)
 
 
 def smoke_phase(
