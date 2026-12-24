@@ -218,10 +218,36 @@ class Serial:
         self.sock.connect(str(path))
         self.buf = bytearray()
         self.log = log.open("wb")
+        self._draining = False
 
     def close(self):
-        self.log.close()
+        self._draining = False
+        try:
+            self.log.close()
+        except ValueError:
+            pass
         self.sock.close()
+
+    def start_drain(self):
+        self._draining = True
+        threading.Thread(target=self._drain_loop, daemon=True).start()
+
+    def _drain_loop(self):
+        while self._draining:
+            try:
+                chunk = self.sock.recv(4096)
+            except socket.timeout:
+                continue
+            except OSError:
+                break
+            if not chunk:
+                break
+            self.buf += chunk
+            try:
+                self.log.write(chunk)
+                self.log.flush()
+            except ValueError:
+                break
 
     def read_for(self, seconds):
         end = time.monotonic() + seconds
@@ -642,6 +668,8 @@ def install_phase(
         else:
             print("install: timed out", file=sys.stderr)
             return 1
+        if serial:
+            serial.start_drain()
         try:
             qemu.wait(timeout=180)
         except subprocess.TimeoutExpired:
@@ -808,6 +836,9 @@ def smoke_phase(
                 print("smoke: no LUKS passphrase prompt", file=sys.stderr)
                 return 1
             print("smoke: LUKS passphrase sent", flush=True)
+            # Keep draining the serial console so shutdown output is captured
+            # and the chardev cannot block the guest.
+            serial.start_drain()
         agent = QGA(qga_sock)
         try:
             if not agent.wait(300):
@@ -884,9 +915,13 @@ def smoke_phase(
                 try:
                     qemu.wait(timeout=180)
                 except subprocess.TimeoutExpired:
+                    reason = (
+                        str(shutdown_error)
+                        if shutdown_error
+                        else "guest-exec accepted; poweroff did not complete"
+                    )
                     print(
-                        "smoke: guest did not power off after 180 seconds: "
-                        f"{shutdown_error or 'no guest-exec reply'}",
+                        f"smoke: guest did not power off after 180 seconds: {reason}",
                         file=sys.stderr,
                     )
                     return 1
