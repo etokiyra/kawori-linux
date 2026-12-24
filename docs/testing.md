@@ -3,14 +3,16 @@
 Kawori is pre-alpha. Test in QEMU first and on disposable hardware only. The
 matrix below is work to do, not a claim that every cell has been done. Recorded
 results under `docs/testing/results/` include all current desktop profiles,
-UEFI and BIOS XFCE installs, ext4/XFS/Btrfs, and LUKS2 root from earlier
-images. The final 2026-12-24 test image (`017f0795…19c8ef8`, installer
-`0.1.0-49`) additionally passed manual-layout UEFI XFCE install and second
-boot, the destructive-input rejection suite, and disconnected offline LUKS2
-`none` install/smoke with clean shutdown; its BIOS, XFS/Btrfs, alternate-kernel
-and desktop-profile reruns were still pending when work was paused. Alternate
-kernels on the latest image, the online ISO variant and real hardware remain
-open. See `docs/testing/results/20261224/README.md` for the checkpoint.
+UEFI and BIOS XFCE installs, ext4/XFS/Btrfs, all three kernels and LUKS2 root.
+The final 2026-12-24 test image (`4099b953…b4eb805`, installer `0.1.0-51`)
+passed manual-layout UEFI XFCE install and second boot, the destructive-input
+rejection suite, disconnected offline LUKS2 `none`, and all desktop profiles
+including Caelestia and end-4; an online-variant serial image also passed an
+online install. Release-named offline (`7514a2f4…7b311e`) and online
+(`61c56178…1186cf`) ISOs were built and checksum-verified but are unsigned
+and have not yet been booted from the release-named files. Real hardware and
+remaining failure injection remain open. See
+`docs/testing/results/20261224/README.md` for exact evidence and build split.
 
 ## Test matrix
 
