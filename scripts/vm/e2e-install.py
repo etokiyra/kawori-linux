@@ -621,10 +621,10 @@ def enable_autologin(agent, profile):
             "cosmic": "/usr/bin/kawori-cosmic-session",
         }[profile]
         agent.run(
-            "grep -q '^\\[initial_session\\]' /etc/greetd/config.toml || "
+            "if ! grep -q '^\\[initial_session\\]' /etc/greetd/config.toml; then "
             'printf \'\\n[initial_session]\\ncommand = "%s"\\nuser = "test"\\n\' '
             f"{session} >> /etc/greetd/config.toml; "
-            "rc-service greetd restart",
+            "rc-service greetd restart; fi",
             timeout=180,
         )
     else:
