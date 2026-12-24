@@ -121,6 +121,25 @@ finalize_target_repos() {
 	write_target_pacman_conf remote-first
 	if [ "${INSTALL_MODE:-online}" = offline ]; then
 		rm -f "$KAWORI_TARGET/etc/pacman-offline.conf"
+		# Offline installs only synced kawori-offline. Seed the configured
+		# repositories from the ISO snapshot so pacman works before the first
+		# online `pacman -Sy`, and use the target's copied Kawori repo for its
+		# database and signature.
+		local sync_dir="$KAWORI_TARGET/var/lib/pacman/sync"
+		mkdir -p "$sync_dir"
+		rm -f "$sync_dir"/kawori-offline.db "$sync_dir"/kawori-offline.db.sig \
+			"$sync_dir"/kawori-offline.files "$sync_dir"/kawori-offline.files.sig
+		if [ -d /var/lib/pacman/sync ]; then
+			cp -a /var/lib/pacman/sync/. "$sync_dir/"
+		fi
+		if [ -f "$KAWORI_TARGET/var/db/kawori/repo/kawori.db.tar.gz" ]; then
+			cp -f "$KAWORI_TARGET/var/db/kawori/repo/kawori.db.tar.gz" \
+				"$sync_dir/kawori.db"
+			if [ -f "$KAWORI_TARGET/var/db/kawori/repo/kawori.db.tar.gz.sig" ]; then
+				cp -f "$KAWORI_TARGET/var/db/kawori/repo/kawori.db.tar.gz.sig" \
+					"$sync_dir/kawori.db.sig"
+			fi
+		fi
 	fi
 }
 

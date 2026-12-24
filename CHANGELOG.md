@@ -171,7 +171,9 @@ format may change before the first release.
 - The installer requires the Kawori public key and mandatory package
   signatures instead of falling back to `Optional TrustAll`. The ISO snapshot
   is preferred only during installation; the finished target prefers the
-  remote repository so updates are not pinned to the image.
+  remote repository so updates are not pinned to the image. Offline installs
+  seed the target's configured repository sync databases from the ISO snapshot
+  and copied Kawori repo, so package queries work before the first online sync.
 - Manual layouts canonicalize every selected partition, reject aliases for the
   same partition, require FAT for a preserved ESP, refuse `/` or an already
   mounted target, and check swap capacity before formatting.
