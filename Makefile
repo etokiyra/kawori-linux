@@ -18,6 +18,7 @@ KAWORI_TEST_ISO ?=
 KAWORI_TEST_BIOS ?=
 KAWORI_TEST_AUTOLOGIN ?=
 KAWORI_TEST_FS ?= ext4
+KAWORI_TEST_KERNEL ?= linux-lts
 KAWORI_TEST_LAYOUT ?= full
 KAWORI_TEST_LUKS ?=
 KAWORI_TEST_OFFLINE ?=
@@ -96,6 +97,7 @@ test:
 
 test-fresh:
 	@args="--profile $(KAWORI_TEST_PROFILE) --fs $(KAWORI_TEST_FS) --layout $(KAWORI_TEST_LAYOUT) --disk $(KAWORI_TEST_DISK)"; \
+	if [ -n "$(KAWORI_TEST_KERNEL)" ]; then args="$$args --kernel $(KAWORI_TEST_KERNEL)"; fi; \
 	if [ -n "$(KAWORI_TEST_ISO)" ]; then args="$$args --iso $(KAWORI_TEST_ISO)"; fi; \
 	if [ -n "$(KAWORI_TEST_LUKS)" ]; then args="$$args --luks"; fi; \
 	if [ -n "$(KAWORI_TEST_OFFLINE)" ]; then args="$$args --offline"; fi; \

@@ -141,7 +141,7 @@ Set `KAWORI_TEST_PROFILE` (default `xfce`), `KAWORI_TEST_HYPR_SHELL`
 (`caelestia` or `end4`), `KAWORI_TEST_DISK` and `KAWORI_TEST_ISO` to test
 another profile or a specific image. `scripts/vm/e2e-install.py --luks` installs
 a LUKS2 root, patches the guest GRUB config to use the serial console, answers
-the passphrase during the smoke boot, then runs the normal checks. `KAWORI_TEST_FS` picks `ext4` (default), `xfs` or `btrfs`, and
+the passphrase during the smoke boot, then runs the normal checks. `KAWORI_TEST_FS` picks `ext4` (default), `xfs` or `btrfs`, `KAWORI_TEST_KERNEL` picks `linux-lts` (default), `linux` or `linux-zen`, and
 `KAWORI_TEST_LAYOUT=manual` pre-creates existing partitions and verifies that
 an existing UEFI ESP marker survives. `KAWORI_TEST_LUKS=1` selects LUKS2. `KAWORI_TEST_OFFLINE=1` selects the `none`
 profile, transfers the install script over serial, and installs with no guest
