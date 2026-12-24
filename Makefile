@@ -10,6 +10,7 @@ KAWORI_TEST_JSON ?= build/test/smoke.json
 # out/kawori-test-*.iso instead of replacing the release-named image.
 KAWORI_ISO_SERIAL ?= $(if $(wildcard build/iso-serial),1,0)
 KAWORI_ISO_TEST_OUT ?= $(if $(filter 1,$(KAWORI_ISO_SERIAL)),out/kawori-test-offline-x86_64-$(shell date -u +%Y%m%d).iso,)
+KAWORI_ONLINE_TEST_OUT ?= $(if $(filter 1,$(KAWORI_ISO_SERIAL)),out/kawori-test-online-x86_64-$(shell date -u +%Y%m%d).iso,)
 
 KAWORI_TEST_PROFILE ?= xfce
 KAWORI_TEST_HYPR_SHELL ?=
@@ -70,7 +71,8 @@ pkgs:
 iso: iso-offline
 
 iso-online:
-	KAWORI_ISO_VARIANT=online ./iso/build-iso.sh
+	KAWORI_SERIAL=$(KAWORI_ISO_SERIAL) KAWORI_OUT=$(KAWORI_ONLINE_TEST_OUT) \
+		KAWORI_ISO_VARIANT=online ./iso/build-iso.sh
 
 iso-offline:
 	KAWORI_SERIAL=$(KAWORI_ISO_SERIAL) KAWORI_OUT=$(KAWORI_ISO_TEST_OUT) \

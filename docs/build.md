@@ -168,11 +168,13 @@ a `build/iso-serial` marker first:
 ```sh
 touch build/iso-serial
 sudo make iso-offline   # out/kawori-test-offline-x86_64-YYYYMMDD.iso
+sudo make iso-online    # out/kawori-test-online-x86_64-YYYYMMDD.iso
 ```
 
 The marker sets `KAWORI_SERIAL=1`, adds `console=ttyS0` to the kernel command
 line and writes the image as `kawori-test-*`. Remove the marker before building
-a release image.
+a release image. `KAWORI_ISO_TEST_OUT` and `KAWORI_ONLINE_TEST_OUT` override the
+serial test paths.
 
 `make test-fresh` (`scripts/vm/e2e-install.py`) uses that image: it installs
 XFCE on a blank disk over the serial console, boots the installed disk, and
