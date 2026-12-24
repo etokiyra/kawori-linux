@@ -520,7 +520,7 @@ def install_phase(
         while time.monotonic() < end:
             serial.read_for(2)
             plain = ANSI.sub(b"", bytes(serial.buf))
-            if ok_token in plain or b"Installation finished" in plain:
+            if ok_token in plain:
                 print("install: finished", flush=True)
                 succeeded = True
                 break
