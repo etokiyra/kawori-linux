@@ -178,7 +178,8 @@ format may change before the first release.
 - Missing required services, system accounts and live-image provisioning steps
   now fail instead of producing a false-success install or ISO. The VM service
   uses the packaged name `spice-vdagent` (not `spice-vdagentd`), and target
-  pacman GPG agents are stopped before unmounting. Build signals stop the ISO
+  pacman GPG agents—including ones launched by package scriptlets inside the
+  target chroot—are stopped before unmounting. Build signals stop the ISO
   build after cleanup rather than letting it resume.
 - Installer logs are refreshed on the target on success and failure, including
   late shell and bootloader stages. Final success also requires clean target

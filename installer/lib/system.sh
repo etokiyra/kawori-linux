@@ -359,13 +359,23 @@ EOF
 }
 
 # pacman-key can leave GPG agents holding the target's bind-mounted /dev open.
-# Stop only agents using this target keyring before unmounting it.
+# Stop agents using this target keyring before unmounting it. Package scriptlets
+# also run pacman-key inside the target chroot; their socket directory lives
+# under the target's /run, so kill those agents from inside the chroot too.
 target_agent_cleanup() {
-	local gnupg="$KAWORI_TARGET/etc/pacman.d/gnupg"
+	local target="${KAWORI_TARGET:-/mnt}"
+	local gnupg="$target/etc/pacman.d/gnupg"
 	[ -d "$gnupg" ] || return 0
-	command -v gpgconf >/dev/null 2>&1 || return 0
-	gpgconf --homedir "$gnupg" --kill gpg-agent >/dev/null 2>&1 || true
-	gpgconf --homedir "$gnupg" --kill dirmngr >/dev/null 2>&1 || true
+	if command -v gpgconf >/dev/null 2>&1; then
+		gpgconf --homedir "$gnupg" --kill gpg-agent >/dev/null 2>&1 || true
+		gpgconf --homedir "$gnupg" --kill dirmngr >/dev/null 2>&1 || true
+	fi
+	if [ -x "$target/usr/bin/gpgconf" ]; then
+		target_chroot gpgconf --homedir /etc/pacman.d/gnupg \
+			--kill gpg-agent >/dev/null 2>&1 || true
+		target_chroot gpgconf --homedir /etc/pacman.d/gnupg \
+			--kill dirmngr >/dev/null 2>&1 || true
+	fi
 }
 
 # Put back whatever resolver the target had before the install-time copy.
