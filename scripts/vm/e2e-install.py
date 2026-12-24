@@ -440,6 +440,110 @@ def fresh_disk(disk):
     )
 
 
+def launch_with_serial_progress(
+    disk,
+    iso,
+    serial_sock,
+    qga_sock,
+    qemu_log,
+    boot,
+    uefi,
+    serial_file,
+    graphics,
+    network,
+    serial_log,
+    attempts=3,
+):
+    """Start QEMU and retry a silent firmware early-boot hang.
+
+    OVMF occasionally stalls before BdsDxe after printing only its terminal
+    initialization. A fresh QEMU process clears it, so retry when the serial
+    console shows no progress within 30 seconds.
+    """
+    for attempt in range(1, attempts + 1):
+        for path in (serial_sock, qga_sock):
+            try:
+                path.unlink()
+            except FileNotFoundError:
+                pass
+        if serial_file is not None:
+            try:
+                Path(serial_file).unlink()
+            except FileNotFoundError:
+                pass
+        qemu = boot_qemu(
+            disk,
+            iso,
+            serial_sock,
+            qga_sock,
+            qemu_log,
+            boot,
+            uefi,
+            serial_file,
+            graphics,
+            network,
+        )
+        serial = None
+        progressed = False
+        try:
+            if serial_file is None:
+                end = time.monotonic() + 30
+                while time.monotonic() < end and not serial_sock.exists():
+                    if qemu.poll() is not None:
+                        break
+                    time.sleep(0.1)
+                if serial_sock.exists():
+                    serial = Serial(serial_sock, serial_log)
+                    end = time.monotonic() + 30
+                    while time.monotonic() < end:
+                        serial.read_for(0.5)
+                        plain = ANSI.sub(b"", bytes(serial.buf))
+                        if (
+                            len(serial.buf) > 200
+                            or b"BdsDxe:" in plain
+                            or b"GNU GRUB" in plain
+                            or b"login:" in plain
+                        ):
+                            progressed = True
+                            break
+                        if qemu.poll() is not None:
+                            break
+            else:
+                end = time.monotonic() + 30
+                while time.monotonic() < end:
+                    try:
+                        data = Path(serial_file).read_bytes()
+                    except FileNotFoundError:
+                        data = b""
+                    plain = ANSI.sub(b"", data)
+                    if (
+                        len(data) > 200
+                        or b"BdsDxe:" in plain
+                        or b"GNU GRUB" in plain
+                        or b"login:" in plain
+                    ):
+                        progressed = True
+                        break
+                    if qemu.poll() is not None:
+                        break
+                    time.sleep(0.25)
+        except OSError:
+            progressed = False
+        if progressed:
+            return qemu, serial
+        if serial is not None:
+            serial.close()
+        if qemu.poll() is None:
+            qemu.terminate()
+            qemu.wait(timeout=10)
+        print(
+            f"boot: retrying after silent firmware start ({attempt}/{attempts})",
+            file=sys.stderr,
+            flush=True,
+        )
+    return None, None
+
+
 def install_phase(
     repo,
     iso,
@@ -473,23 +577,25 @@ def install_phase(
         kernel,
     )
     port = server.server_address[1]
-    qemu = boot_qemu(
-        disk,
-        iso,
-        serial_sock,
-        qga_sock,
-        log_dir / "e2e-install-qemu.log",
-        "order=d,menu=on",
-        uefi,
-        graphics=uefi is None,
-        network=not offline,
-    )
+    qemu = None
     serial = None
     try:
-        end = time.monotonic() + 120
-        while time.monotonic() < end and not serial_sock.exists():
-            time.sleep(0.5)
-        serial = Serial(serial_sock, log_dir / "e2e-install-serial.log")
+        qemu, serial = launch_with_serial_progress(
+            disk,
+            iso,
+            serial_sock,
+            qga_sock,
+            log_dir / "e2e-install-qemu.log",
+            "order=d,menu=on",
+            uefi,
+            None,
+            uefi is None,
+            not offline,
+            log_dir / "e2e-install-serial.log",
+        )
+        if qemu is None or serial is None:
+            print("install: virtual machine did not reach early boot", file=sys.stderr)
+            return 1
         if not serial.wait_for(b"login:", 420, boot_grub=True):
             print("install: no serial login prompt", file=sys.stderr)
             return 1
@@ -551,7 +657,7 @@ def install_phase(
         server.server_close()
         if serial:
             serial.close()
-        if qemu.poll() is None:
+        if qemu is not None and qemu.poll() is None:
             qemu.terminate()
             qemu.wait(timeout=10)
         for path in (serial_sock,):
@@ -662,27 +768,29 @@ def smoke_phase(
             pass
     server = serve(repo, "xfce")
     port = server.server_address[1]
-    qemu = boot_qemu(
-        disk,
-        None,
-        serial_sock,
-        qga_sock,
-        log_dir / "e2e-smoke-qemu.log",
-        "order=c",
-        uefi,
-        None if luks else log_dir / "e2e-smoke-serial.log",
-        graphics=True,
-    )
+    qemu = None
     serial = None
     try:
-        end = time.monotonic() + 120
-        while time.monotonic() < end and not qga_sock.exists():
-            time.sleep(0.5)
+        qemu, serial = launch_with_serial_progress(
+            disk,
+            None,
+            serial_sock,
+            qga_sock,
+            log_dir / "e2e-smoke-qemu.log",
+            "order=c",
+            uefi,
+            None if luks else log_dir / "e2e-smoke-serial.log",
+            True,
+            True,
+            log_dir / "e2e-smoke-serial.log",
+        )
+        if qemu is None:
+            print("smoke: virtual machine did not reach early boot", file=sys.stderr)
+            return 1
         if luks:
-            end = time.monotonic() + 120
-            while time.monotonic() < end and not serial_sock.exists():
-                time.sleep(0.5)
-            serial = Serial(serial_sock, log_dir / "e2e-smoke-serial.log")
+            if serial is None:
+                print("smoke: no serial console for LUKS boot", file=sys.stderr)
+                return 1
             end = time.monotonic() + 240
             pressed = False
             sent = False
@@ -799,7 +907,7 @@ def smoke_phase(
             serial.close()
         server.shutdown()
         server.server_close()
-        if qemu.poll() is None:
+        if qemu is not None and qemu.poll() is None:
             qemu.terminate()
             qemu.wait(timeout=10)
         try:
